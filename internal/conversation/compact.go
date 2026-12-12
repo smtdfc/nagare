@@ -2,7 +2,6 @@ package conversation
 
 import (
 	"context"
-	"fmt"
 	"strings"
 	"time"
 
@@ -10,48 +9,14 @@ import (
 	apperrors "github.com/smtdfc/nagare/core/errors"
 	"github.com/smtdfc/nagare/core/eventbus"
 	"github.com/smtdfc/nagare/core/modelprovider/adapters"
+	"github.com/smtdfc/nagare/core/prompt"
 	"github.com/smtdfc/nagare/core/queues"
 	"github.com/smtdfc/nagare/pkgs/message"
 )
 
 const compactKeepRecentMessages = 10
 
-const compactPrompt = "Summarize the conversation below so the assistant can continue seamlessly after compaction. Preserve goals, facts, decisions, file paths, commands, tool outcomes, open tasks, and user preferences. Be concise but complete, and do not add information that is not in the conversation."
-
-const compactSummaryPrefix = "[Conversation summary]"
-
-func truncateRunes(s string, limit int) string {
-	runes := []rune(s)
-	if len(runes) <= limit {
-		return s
-	}
-
-	return string(runes[:limit]) + "…"
-}
-
-func buildCompactionTranscript(messages []message.Message) string {
-	var builder strings.Builder
-	for _, msg := range messages {
-		var line string
-		switch v := msg.(type) {
-		case *message.TextMessage:
-			line = fmt.Sprintf("%s: %s", v.Role, truncateRunes(v.Content, 2000))
-		case *message.ToolCallMessage:
-			line = fmt.Sprintf("tool call: %s(%s)", v.Name, truncateRunes(v.RawArguments, 500))
-		case *message.ToolCallResultMessage:
-			line = fmt.Sprintf("tool result %s: %s", v.Name, truncateRunes(v.Result, 2000))
-		case *message.CronJobTriggerMessage:
-			line = fmt.Sprintf("cron job: %s", truncateRunes(v.Prompt, 500))
-		default:
-			// Reasoning and lifecycle messages carry no durable facts beyond the exchanges above.
-			continue
-		}
-		builder.WriteString(line)
-		builder.WriteString("\n\n")
-	}
-
-	return strings.TrimSpace(builder.String())
-}
+const summaryPrefix = "[Conversation summary]"
 
 func (w *Worker) handleCompactConversationEvent(ctx context.Context, data *eventbus.CompactConversation) {
 	channelID := ""
@@ -140,9 +105,14 @@ func (w *Worker) handleCompactConversationEvent(ctx context.Context, data *event
 		return
 	}
 
+	compactionPrompt, err := prompt.BuildCompactionPrompt(prompt.RenderTranscript(compacted))
+	if err != nil {
+		fail(apperrors.ErrCompactConversationFailed)
+		return
+	}
+
 	stream, err := adapter.Invoke(runCtx, []message.Message{
-		message.NewTextMessage(compactPrompt, message.System),
-		message.NewTextMessage(buildCompactionTranscript(compacted), message.User),
+		message.NewTextMessage(compactionPrompt, message.User),
 	}, &adapters.InvokeConfig{Model: model})
 	if err != nil {
 		fail(apperrors.ErrCompactConversationFailed)
@@ -172,7 +142,7 @@ func (w *Worker) handleCompactConversationEvent(ctx context.Context, data *event
 		return
 	}
 
-	summary := message.NewTextMessage(compactSummaryPrefix+"\n\n"+summaryText, message.System)
+	summary := message.NewTextMessage(summaryPrefix+"\n\n"+summaryText, message.System)
 
 	ids := make([]string, len(compacted))
 	for i, msg := range compacted {
