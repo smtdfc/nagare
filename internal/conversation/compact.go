@@ -105,15 +105,22 @@ func (w *Worker) handleCompactConversationEvent(ctx context.Context, data *event
 		return
 	}
 
-	compactionPrompt, err := prompt.BuildCompactionPrompt(prompt.RenderTranscript(compacted))
+	instruction, err := prompt.BuildCompactionPrompt()
 	if err != nil {
 		fail(apperrors.ErrCompactConversationFailed)
 		return
 	}
 
-	stream, err := adapter.Invoke(runCtx, []message.Message{
-		message.NewTextMessage(compactionPrompt, message.User),
-	}, &adapters.InvokeConfig{Model: model})
+	inputs := make([]message.Message, 0, len(compacted)+1)
+	inputs = append(inputs, message.NewTextMessage(instruction, message.System))
+	for _, msg := range compacted {
+		switch msg.(type) {
+		case *message.TextMessage, *message.ToolCallMessage, *message.ToolCallResultMessage, *message.CronJobTriggerMessage:
+			inputs = append(inputs, msg)
+		}
+	}
+
+	stream, err := adapter.Invoke(runCtx, inputs, &adapters.InvokeConfig{Model: model})
 	if err != nil {
 		fail(apperrors.ErrCompactConversationFailed)
 		return
