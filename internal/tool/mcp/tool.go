@@ -3,12 +3,8 @@ package mcp
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"strings"
-	"unicode/utf8"
-
-	mcp "github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/smtdfc/nagare/core/domains"
 	apperrors "github.com/smtdfc/nagare/core/errors"
@@ -18,9 +14,15 @@ import (
 
 const fallbackToolSchema = `{"type":"object","properties":{}}`
 
-type toolProxy struct {
-	manager     *Manager
+type MCPToolCaller interface {
+	ApprovalPolicy(serverID string) (string, error)
+	CallTool(ctx context.Context, serverID, toolName string, args map[string]any) (string, error)
+}
+
+type Tool struct {
+	caller      MCPToolCaller
 	serverID    string
+	serverName  string
 	toolName    string
 	exposedName string
 	description string
@@ -28,33 +30,7 @@ type toolProxy struct {
 	categories  []base.ToolCategory
 }
 
-func newToolProxy(manager *Manager, entry *session, tool *mcp.Tool, exposedName string) *toolProxy {
-	text := tool.Title
-	if text == "" {
-		text = tool.Description
-	}
-	if text == "" {
-		text = tool.Name
-	}
-	description := fmt.Sprintf("[MCP: %s] %s", entry.config.Name, text)
-
-	schema, _ := normalizeToolSchema(tool.InputSchema)
-
-	categories := make([]base.ToolCategory, len(entry.config.Categories))
-	copy(categories, entry.config.Categories)
-
-	return &toolProxy{
-		manager:     manager,
-		serverID:    entry.serverID,
-		toolName:    tool.Name,
-		exposedName: exposedName,
-		description: description,
-		inputSchema: schema,
-		categories:  categories,
-	}
-}
-
-func normalizeToolSchema(value any) (string, json.RawMessage) {
+func NormalizeToolSchema(value any) (string, json.RawMessage) {
 	if value == nil {
 		return fallbackToolSchema, json.RawMessage(fallbackToolSchema)
 	}
@@ -72,20 +48,50 @@ func normalizeToolSchema(value any) (string, json.RawMessage) {
 	return string(raw), raw
 }
 
-func (p *toolProxy) GetName() string {
-	return p.exposedName
+func NewTool(caller MCPToolCaller, serverID, serverName, toolName, exposedName, title, description string, inputSchema any, categories []string) *Tool {
+	text := title
+	if text == "" {
+		text = description
+	}
+	if text == "" {
+		text = toolName
+	}
+
+	schema, _ := NormalizeToolSchema(inputSchema)
+
+	cats := make([]base.ToolCategory, len(categories))
+	copy(cats, categories)
+
+	return &Tool{
+		caller:      caller,
+		serverID:    serverID,
+		serverName:  serverName,
+		toolName:    toolName,
+		exposedName: exposedName,
+		description: fmt.Sprintf("[MCP: %s] %s", serverName, text),
+		inputSchema: schema,
+		categories:  cats,
+	}
 }
 
-func (p *toolProxy) GetDescription() string {
-	return p.description
+func (t *Tool) ServerID() string {
+	return t.serverID
 }
 
-func (p *toolProxy) GetArgSchema() string {
-	return p.inputSchema
+func (t *Tool) GetName() string {
+	return t.exposedName
 }
 
-func (p *toolProxy) GetCategories() []base.ToolCategory {
-	return p.categories
+func (t *Tool) GetDescription() string {
+	return t.description
+}
+
+func (t *Tool) GetArgSchema() string {
+	return t.inputSchema
+}
+
+func (t *Tool) GetCategories() []base.ToolCategory {
+	return t.categories
 }
 
 func summarizeArgs(raw string) string {
@@ -97,48 +103,18 @@ func summarizeArgs(raw string) string {
 	return string(runes[:200]) + "..."
 }
 
-func truncateToolResult(text string) string {
-	if len(text) <= maxToolResultBytes {
-		return text
-	}
-	cut := text[:maxToolResultBytes]
-	for len(cut) > 0 && !utf8.ValidString(cut) {
-		cut = cut[:len(cut)-1]
-	}
-	return cut + "\n...[truncated]"
-}
-
-func extractTextContent(result *mcp.CallToolResult) string {
-	parts := make([]string, 0, len(result.Content))
-	for _, item := range result.Content {
-		switch v := item.(type) {
-		case *mcp.TextContent:
-			parts = append(parts, v.Text)
-		case *mcp.ImageContent:
-			parts = append(parts, "[image content omitted]")
-		case *mcp.AudioContent:
-			parts = append(parts, "[audio content omitted]")
-		case *mcp.EmbeddedResource:
-			parts = append(parts, "[embedded resource omitted]")
-		default:
-			parts = append(parts, "[content omitted]")
-		}
-	}
-	return strings.Join(parts, "\n")
-}
-
-func (p *toolProxy) Execute(ctx context.Context, argRaw string) (string, error) {
-	entry, config, client, err := p.manager.sessionForCall(p.serverID)
+func (t *Tool) Execute(ctx context.Context, argRaw string) (string, error) {
+	policy, err := t.caller.ApprovalPolicy(t.serverID)
 	if err != nil {
 		return "", err
 	}
 
-	switch config.ApprovalPolicy {
+	switch policy {
 	case domains.McpApprovalDeny:
 		return "", apperrors.ErrMcpToolDenied
 	case domains.McpApprovalAuto:
 	default:
-		prompt := fmt.Sprintf("[MCP:%s] %s(%s)", config.Name, p.toolName, summarizeArgs(argRaw))
+		prompt := fmt.Sprintf("[MCP:%s] %s(%s)", t.serverName, t.toolName, summarizeArgs(argRaw))
 		if _, err := hil.Request(ctx, prompt); err != nil {
 			return "", err
 		}
@@ -147,39 +123,12 @@ func (p *toolProxy) Execute(ctx context.Context, argRaw string) (string, error) 
 	var arguments map[string]any
 	if trimmed := strings.TrimSpace(argRaw); trimmed != "" {
 		if err := json.Unmarshal([]byte(trimmed), &arguments); err != nil {
-			return "", errors.Join(apperrors.ErrMcpCallFailed, fmt.Errorf("invalid tool arguments: %w", err))
+			return "", fmt.Errorf("invalid tool arguments: %w", err)
 		}
 	}
 	if arguments == nil {
 		arguments = map[string]any{}
 	}
 
-	callCtx, cancel := context.WithTimeout(ctx, defaultCallTimeout)
-	defer cancel()
-
-	entry.callMu.Lock()
-	result, err := client.CallTool(callCtx, &mcp.CallToolParams{Name: p.toolName, Arguments: arguments})
-	entry.callMu.Unlock()
-	if err != nil {
-		return "", errors.Join(apperrors.ErrMcpCallFailed, err)
-	}
-
-	text := ""
-	if result.StructuredContent != nil {
-		if raw, err := json.Marshal(result.StructuredContent); err == nil {
-			text = string(raw)
-		}
-	}
-	if text == "" {
-		text = extractTextContent(result)
-	}
-
-	if result.IsError {
-		if text == "" {
-			text = "mcp tool returned an error"
-		}
-		return "", fmt.Errorf("%s", truncateToolResult(text))
-	}
-
-	return truncateToolResult(text), nil
+	return t.caller.CallTool(ctx, t.serverID, t.toolName, arguments)
 }

@@ -17,6 +17,7 @@ import (
 	"github.com/smtdfc/nagare/core/domains"
 	apperrors "github.com/smtdfc/nagare/core/errors"
 	"github.com/smtdfc/nagare/core/tool"
+	toolmcp "github.com/smtdfc/nagare/core/tool/mcp"
 	"github.com/smtdfc/nagare/pkgs/helpers"
 	"github.com/smtdfc/nagare/pkgs/io"
 	"github.com/smtdfc/nagare/pkgs/logger"
@@ -174,13 +175,13 @@ func (m *Manager) listAndApplyLocked(ctx context.Context, entry *session) error 
 		exposed := ExposedToolName(entry.config.Name, discoveredTool.Name)
 		if registry != nil {
 			if existing := registry.FindByName(exposed); existing != nil {
-				if proxy, ok := existing.(*toolProxy); !ok || proxy.serverID != entry.serverID {
+				if proxy, ok := existing.(*toolmcp.Tool); !ok || proxy.ServerID() != entry.serverID {
 					exposed = exposed + "_" + helpers.ShortHash(entry.serverID)
 				}
 			}
 		}
 
-		proxy := newToolProxy(m, entry, discoveredTool, exposed)
+		proxy := toolmcp.NewTool(m, entry.serverID, entry.config.Name, discoveredTool.Name, exposed, discoveredTool.Title, discoveredTool.Description, discoveredTool.InputSchema, entry.config.Categories)
 		if registry != nil {
 			if err := registry.RegisterOwnedTool(proxy, owner, true); err != nil {
 				m.logger.Warn("register mcp tool failed", "server_id", entry.serverID, "tool", discoveredTool.Name, "err", err)
@@ -188,7 +189,7 @@ func (m *Manager) listAndApplyLocked(ctx context.Context, entry *session) error 
 			}
 		}
 
-		_, rawSchema := normalizeToolSchema(discoveredTool.InputSchema)
+		_, rawSchema := toolmcp.NormalizeToolSchema(discoveredTool.InputSchema)
 		domainTools = append(domainTools, &domains.McpTool{
 			Name:        discoveredTool.Name,
 			ExposedName: exposed,
@@ -547,6 +548,52 @@ func (m *Manager) sessionForCall(serverID string) (*session, *domains.McpServer,
 	}
 
 	return entry, entry.config, entry.client, nil
+}
+
+func (m *Manager) ApprovalPolicy(serverID string) (string, error) {
+	entry := m.getEntry(serverID)
+	if entry == nil {
+		return "", apperrors.ErrMcpServerDisconnected
+	}
+
+	entry.mu.Lock()
+	defer entry.mu.Unlock()
+
+	if entry.client == nil {
+		return "", apperrors.ErrMcpServerDisconnected
+	}
+
+	return entry.config.ApprovalPolicy, nil
+}
+
+func (m *Manager) CallTool(ctx context.Context, serverID, toolName string, args map[string]any) (string, error) {
+	entry, _, client, err := m.sessionForCall(serverID)
+	if err != nil {
+		return "", err
+	}
+	if args == nil {
+		args = map[string]any{}
+	}
+
+	callCtx, cancel := context.WithTimeout(ctx, defaultCallTimeout)
+	defer cancel()
+
+	entry.callMu.Lock()
+	result, err := client.CallTool(callCtx, &mcp.CallToolParams{Name: toolName, Arguments: args})
+	entry.callMu.Unlock()
+	if err != nil {
+		return "", errors.Join(apperrors.ErrMcpCallFailed, err)
+	}
+
+	text := callResultText(result)
+	if result.IsError {
+		if text == "" {
+			text = "mcp tool returned an error"
+		}
+		return "", fmt.Errorf("%s", truncateToolResult(text))
+	}
+
+	return truncateToolResult(text), nil
 }
 
 // @Injectable
