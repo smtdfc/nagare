@@ -166,9 +166,14 @@ func (w *Worker) handleCompactConversationEvent(ctx context.Context, data *event
 
 	summary := message.NewTextMessage(summaryPrefix+"\n\n"+summaryText, message.System)
 
-	ids := make([]string, len(compacted))
-	for i, msg := range compacted {
-		ids[i] = msg.GetID()
+	// Tool promotions are session capability state, not conversation
+	// content; keeping them live preserves the discovered tool set.
+	ids := make([]string, 0, len(compacted))
+	for _, msg := range compacted {
+		if _, isPromote := msg.(*message.ToolPromoteMessage); isPromote {
+			continue
+		}
+		ids = append(ids, msg.GetID())
 	}
 
 	if err := w.sessionMgr.messageRepo.CreateBatch(runCtx, data.SessionID, []message.Message{summary}); err != nil {
