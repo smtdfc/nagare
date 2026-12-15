@@ -23,6 +23,7 @@ import {
 import { SettingsHeader } from "@/components/settings-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import UsageChart from "@/components/usage-chart";
+import UsageHeatmap from "@/components/usage-heatmap";
 import UsageFilters, {
   type UsageRangePreset,
 } from "@/components/usage-filters";
@@ -40,7 +41,9 @@ export const Route = createFileRoute("/(dashboard)/settings/usage")({
   },
 });
 
-function rangeParams(preset: UsageRangePreset): Pick<UsageSummaryParams, "from" | "to"> {
+function rangeParams(
+  preset: UsageRangePreset,
+): Pick<UsageSummaryParams, "from" | "to"> {
   if (preset === "all") {
     return {};
   }
@@ -74,6 +77,24 @@ function RouteComponent() {
     refetch,
   } = useUsageSummary(params);
 
+  const dayParams = useMemo<UsageSummaryParams>(
+    () => ({
+      ...rangeParams(preset),
+      groupBy: "day",
+      kind: kind === "all" ? undefined : kind,
+    }),
+    [preset, kind],
+  );
+  const { data: dayRows = [] } = useUsageSummary(dayParams);
+
+  const heatmapRange = useMemo(() => {
+    const today = new Date().toISOString().slice(0, 10);
+    if (preset === "all") {
+      return { from: dayRows[0]?.key ?? today, to: today };
+    }
+    return { from: rangeParams(preset).from?.slice(0, 10) ?? today, to: today };
+  }, [preset, dayRows]);
+
   const totals = rows.reduce(
     (sum, row) => ({
       total: sum.total + row.total_tokens,
@@ -90,7 +111,7 @@ function RouteComponent() {
       <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
         <SettingsHeader
           title="Token usage"
-          description="Provider-reported token consumption across chat and compaction."
+          description=""
           action={
             <Button
               size="sm"
@@ -137,6 +158,7 @@ function RouteComponent() {
                 <Skeleton key={index} className="h-24 rounded-xl" />
               ))}
             </div>
+            <Skeleton className="h-52 rounded-xl" />
             <Skeleton className="h-64 rounded-xl" />
             <Skeleton className="h-64 rounded-xl" />
           </>
@@ -151,29 +173,57 @@ function RouteComponent() {
               </EmptyMedia>
               <EmptyTitle>No token usage yet</EmptyTitle>
               <EmptyDescription>
-                Token counts are recorded from provider responses after chat
-                or compaction runs. Try a wider time range if you expected
-                data here.
+                Token counts are recorded from provider responses after chat or
+                compaction runs. Try a wider time range if you expected data
+                here.
               </EmptyDescription>
             </EmptyHeader>
           </Empty>
         ) : (
           <>
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-              <UsageStatCard label="Total tokens" value={totals.total} icon={CoinsIcon} />
-              <UsageStatCard label="Input" value={totals.input} icon={DownloadIcon} />
-              <UsageStatCard label="Output" value={totals.output} icon={UploadIcon} />
-              <UsageStatCard label="Reasoning" value={totals.reasoning} icon={BrainIcon} />
-              <UsageStatCard label="Responses" value={totals.responses} icon={MessagesSquareIcon} />
+              <UsageStatCard
+                label="Total tokens"
+                value={totals.total}
+                icon={CoinsIcon}
+              />
+              <UsageStatCard
+                label="Input"
+                value={totals.input}
+                icon={DownloadIcon}
+              />
+              <UsageStatCard
+                label="Output"
+                value={totals.output}
+                icon={UploadIcon}
+              />
+              <UsageStatCard
+                label="Reasoning"
+                value={totals.reasoning}
+                icon={BrainIcon}
+              />
+              <UsageStatCard
+                label="Responses"
+                value={totals.responses}
+                icon={MessagesSquareIcon}
+              />
             </div>
+
+            {dayRows.length > 0 ? (
+              <UsageHeatmap
+                rows={dayRows}
+                from={heatmapRange.from}
+                to={heatmapRange.to}
+              />
+            ) : null}
 
             <UsageChart rows={rows} isDayGrouping={groupBy === "day"} />
 
             <UsageTable rows={rows} groupBy={groupBy} />
 
             <p className="text-xs text-muted-foreground">
-              Counts are as reported by the model provider. Day buckets use
-              UTC dates.
+              Counts are as reported by the model provider. Day buckets use UTC
+              dates.
             </p>
           </>
         )}
