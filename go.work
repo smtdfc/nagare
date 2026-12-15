@@ -1,4 +1,4 @@
-go 1.27.4
+go 1.27.5
 
 use (
 	./cli
@@ -6,6 +6,7 @@ use (
 	./pkgs/dtos
 	./pkgs/eventbus
 	./pkgs/helpers
+	./pkgs/io
 	./pkgs/ipc
 	./pkgs/jwt
 	./pkgs/keypair
@@ -17,7 +18,6 @@ use (
 	./pkgs/plugin/contracts
 	./pkgs/plugin/metadata
 	./pkgs/plugin/sdk
-	./pkgs/queue
 	./pkgs/security
 	./pkgs/system
 	./plugins/telegram

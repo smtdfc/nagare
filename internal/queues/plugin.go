@@ -2,7 +2,6 @@ package queues
 
 import (
 	"github.com/smtdfc/nagare/pkgs/message"
-	"github.com/smtdfc/nagare/pkgs/queue"
 )
 
 const pluginMessageQueueSize = 512
@@ -16,9 +15,9 @@ type PluginConversationChunk struct {
 	Chunk     message.Message
 }
 
-type PluginMessageQueue = *queue.Queue[PluginConversationChunk]
+type PluginMessageQueue = *Queue[PluginConversationChunk]
 
 // @Injectable
 func NewPluginMessageQueue() PluginMessageQueue {
-	return queue.New[PluginConversationChunk](pluginMessageQueueSize)
+	return New[PluginConversationChunk](pluginMessageQueueSize)
 }
