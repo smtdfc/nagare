@@ -209,3 +209,31 @@ func TestRegistry_AvailableCategories_IncludesPluginCategories(t *testing.T) {
 
 	assert.Contains(t, registry.AvailableCategories(), "tool:plugin:chat")
 }
+
+func TestRegistry_MemoryToolsRequirePromotion(t *testing.T) {
+	memoryTools := []string{"search_memory", "get_memory_context", "search_sessions", "get_session_summary"}
+
+	namesOf := func(list []base.ITool[any, any]) map[string]bool {
+		names := make(map[string]bool, len(list))
+		for _, item := range list {
+			names[item.GetName()] = true
+		}
+		return names
+	}
+
+	available := namesOf(toolRegistry.GetAvailableTools(nil))
+	for _, name := range memoryTools {
+		assert.False(t, available[name], "%s must stay hidden before promotion", name)
+	}
+
+	promoted := namesOf(toolRegistry.GetAvailableTools([]string{"search_memory"}))
+	assert.True(t, promoted["search_memory"])
+	assert.False(t, promoted["get_memory_context"])
+
+	found := toolRegistry.Search([]string{"tool:memory"})
+	foundNames := make([]string, len(found))
+	for i, item := range found {
+		foundNames[i] = item.Name
+	}
+	assert.ElementsMatch(t, memoryTools, foundNames)
+}

@@ -12,6 +12,7 @@ import (
 	"github.com/smtdfc/nagare/core/eventbus"
 	"github.com/smtdfc/nagare/core/execution"
 	"github.com/smtdfc/nagare/core/hil"
+	"github.com/smtdfc/nagare/core/memory"
 	"github.com/smtdfc/nagare/core/modelprovider"
 	"github.com/smtdfc/nagare/core/prompt"
 	"github.com/smtdfc/nagare/core/queues"
@@ -33,6 +34,7 @@ type Worker struct {
 	cronJobMgr         *cronjob.Manager
 	cronJobNotifier    *cronjob.Notifier
 	tokenUsageRepo     *repositories.TokenUsageRepository
+	memoryMgr          *memory.Manager
 	agentPool          *agent.Pool
 
 	conversationMessageQueue queues.ConversationMessageQueue
@@ -124,6 +126,7 @@ func (w *Worker) handleSendConversationEvent(ctx context.Context, _ string, data
 		WithHIL(w.hil).
 		WithCronJobManager(w.cronJobMgr).
 		WithCronJobNotifier(w.cronJobNotifier).
+		WithMemoryManager(w.memoryMgr).
 		WithSession(data.SessionID, data.InvokeID)
 	for _, input := range data.Message {
 		input.SetInvokeID(data.InvokeID)
@@ -288,6 +291,7 @@ func NewWorker(
 	cronJobMgr *cronjob.Manager,
 	cronJobNotifier *cronjob.Notifier,
 	tokenUsageRepo *repositories.TokenUsageRepository,
+	memoryMgr *memory.Manager,
 ) *Worker {
 	return &Worker{
 		logger:                   log,
@@ -304,5 +308,6 @@ func NewWorker(
 		cronJobMgr:               cronJobMgr,
 		cronJobNotifier:          cronJobNotifier,
 		tokenUsageRepo:           tokenUsageRepo,
+		memoryMgr:                memoryMgr,
 	}
 }

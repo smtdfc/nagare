@@ -5,6 +5,7 @@ import (
 
 	"github.com/smtdfc/nagare/core/cronjob"
 	"github.com/smtdfc/nagare/core/hil"
+	"github.com/smtdfc/nagare/core/memory"
 	"github.com/smtdfc/nagare/core/tool"
 )
 
@@ -14,8 +15,18 @@ type Context struct {
 	HIL             *hil.Manager
 	CronJobMgr      *cronjob.Manager
 	CronJobNotifier *cronjob.Notifier
+	MemoryMgr       *memory.Manager
 	sessionID       string
 	invokeID        string
+}
+
+func (c *Context) WithMemoryManager(mgr *memory.Manager) *Context {
+	c.MemoryMgr = mgr
+	return c
+}
+
+func (c *Context) GetMemoryMgr() *memory.Manager {
+	return c.MemoryMgr
 }
 
 func (c *Context) WithCronJobNotifier(notifier *cronjob.Notifier) *Context {

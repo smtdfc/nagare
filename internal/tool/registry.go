@@ -285,4 +285,9 @@ func init() {
 	toolRegistry.Register(builtins.HashTool, true)
 	toolRegistry.Register(builtins.ScreenshotTool, true)
 	toolRegistry.Register(builtins.GetActiveDisplayTool, true)
+
+	toolRegistry.Register(builtins.SearchMemoryTool, true)
+	toolRegistry.Register(builtins.GetMemoryContextTool, true)
+	toolRegistry.Register(builtins.SearchSessionsTool, true)
+	toolRegistry.Register(builtins.GetSessionSummaryTool, true)
 }

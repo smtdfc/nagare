@@ -18,4 +18,5 @@ const (
 	Power       ToolCategory = "tool:power"
 	Browser     ToolCategory = "tool:browser"
 	Automation  ToolCategory = "tool:automation"
+	Memory      ToolCategory = "tool:memory"
 )

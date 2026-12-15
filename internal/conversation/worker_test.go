@@ -17,6 +17,7 @@ import (
 	"github.com/smtdfc/nagare/core/datastore/filesystem"
 	"github.com/smtdfc/nagare/core/domains"
 	"github.com/smtdfc/nagare/core/eventbus"
+	"github.com/smtdfc/nagare/core/memory"
 	"github.com/smtdfc/nagare/core/modelprovider"
 	"github.com/smtdfc/nagare/core/queues"
 	"github.com/smtdfc/nagare/core/tool"
@@ -65,7 +66,7 @@ func newTestWorker(t *testing.T, providerURL string, poolSize int) (*Worker, *ev
 	t.Cleanup(pluginQueue.Close)
 	pool := agent.NewAgentPool(&configuration.Configuration{AgentPoolSize: poolSize}, log)
 	registry := NewInvocationRegistry()
-	worker := NewWorker(log, bus, registry, pool, providerMgr, sessionMgr, conversationMgr, chunkQueue, pluginQueue, tool.NewToolManager(), nil, nil, nil, repositories.NewTokenUsageRepository(db))
+	worker := NewWorker(log, bus, registry, pool, providerMgr, sessionMgr, conversationMgr, chunkQueue, pluginQueue, tool.NewToolManager(), nil, nil, nil, repositories.NewTokenUsageRepository(db), memory.NewManager(repositories.NewMessageRepository(db), sessionRepo))
 	return worker, bus, sessionMgr, registry, pool, provider, db
 }
 
