@@ -285,3 +285,81 @@ func TestGetEnvTool_MissingVar(t *testing.T) {
 	require.NoError(t, json.Unmarshal([]byte(out), &parsed))
 	assert.Empty(t, parsed.Value)
 }
+
+func TestMoveFileTool_SingleRename(t *testing.T) {
+	mgr, q := newHilTestManager(t)
+	approveHilRequests(t, mgr, q, 1)
+
+	dir := t.TempDir()
+	source := filepath.Join(dir, "old.txt")
+	target := filepath.Join(dir, "new.txt")
+	require.NoError(t, os.WriteFile(source, []byte("data"), 0o644))
+
+	ctx := hil.WithManager(context.Background(), mgr, "session-1", "invoke-1")
+	out, err := MoveFileTool.Execute(ctx, `{"source":"`+source+`","destination":"`+target+`"}`)
+	require.NoError(t, err)
+
+	var parsed MoveFileOutput
+	require.NoError(t, json.Unmarshal([]byte(out), &parsed))
+	assert.Equal(t, source, parsed.Source)
+	assert.Equal(t, target, parsed.Destination)
+	assert.Equal(t, 1, parsed.Count)
+	assert.Equal(t, []string{target}, parsed.Moved)
+
+	_, err = os.Stat(source)
+	assert.ErrorIs(t, err, os.ErrNotExist)
+}
+
+func TestMoveFileTool_MultipleSourcesIntoDir(t *testing.T) {
+	mgr, q := newHilTestManager(t)
+	approveHilRequests(t, mgr, q, 1)
+
+	dir := t.TempDir()
+	srcDir := filepath.Join(dir, "src")
+	destDir := filepath.Join(dir, "dest")
+	require.NoError(t, os.MkdirAll(srcDir, 0o755))
+	first := filepath.Join(srcDir, "a.txt")
+	second := filepath.Join(srcDir, "b.txt")
+	require.NoError(t, os.WriteFile(first, []byte("a"), 0o644))
+	require.NoError(t, os.WriteFile(second, []byte("b"), 0o644))
+
+	ctx := hil.WithManager(context.Background(), mgr, "session-1", "invoke-1")
+	raw := `{"sources":["` + first + `","` + second + `"],"destination":"` + destDir + `"}`
+	out, err := MoveFileTool.Execute(ctx, raw)
+	require.NoError(t, err)
+
+	var parsed MoveFileOutput
+	require.NoError(t, json.Unmarshal([]byte(out), &parsed))
+	assert.Equal(t, 2, parsed.Count)
+	assert.Equal(t, []string{filepath.Join(destDir, "a.txt"), filepath.Join(destDir, "b.txt")}, parsed.Moved)
+
+	for _, name := range []string{"a.txt", "b.txt"} {
+		_, err := os.Stat(filepath.Join(destDir, name))
+		require.NoError(t, err)
+		_, err = os.Stat(filepath.Join(srcDir, name))
+		assert.ErrorIs(t, err, os.ErrNotExist)
+	}
+}
+
+func TestMoveFileTool_MultipleSourcesDestinationIsFile(t *testing.T) {
+	mgr, q := newHilTestManager(t)
+	approveHilRequests(t, mgr, q, 1)
+
+	dir := t.TempDir()
+	first := filepath.Join(dir, "a.txt")
+	second := filepath.Join(dir, "b.txt")
+	destFile := filepath.Join(dir, "dest.txt")
+	require.NoError(t, os.WriteFile(first, []byte("a"), 0o644))
+	require.NoError(t, os.WriteFile(second, []byte("b"), 0o644))
+	require.NoError(t, os.WriteFile(destFile, []byte("x"), 0o644))
+
+	ctx := hil.WithManager(context.Background(), mgr, "session-1", "invoke-1")
+	raw := `{"sources":["` + first + `","` + second + `"],"destination":"` + destFile + `"}`
+	_, err := MoveFileTool.Execute(ctx, raw)
+	assert.ErrorContains(t, err, "destination is not a directory")
+
+	for _, path := range []string{first, second} {
+		_, statErr := os.Stat(path)
+		require.NoError(t, statErr)
+	}
+}
