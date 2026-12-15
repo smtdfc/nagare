@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { MessagesSquareIcon, Plug2, RadioIcon } from "lucide-react";
+import { MessagesSquareIcon, Plug2, PlugZapIcon, RadioIcon } from "lucide-react";
 
 import { SettingItem, type SettingSection } from "@/components/setting-item";
 
@@ -36,6 +36,12 @@ const settingSections: SettingSection[] = [
         description: "Manage messaging channels linked to sessions.",
         icon: RadioIcon,
         to: "/settings/channels",
+      },
+      {
+        title: "MCP servers",
+        description: "Connect external MCP servers and expose their tools.",
+        icon: PlugZapIcon,
+        to: "/settings/mcp",
       },
     ],
   },
