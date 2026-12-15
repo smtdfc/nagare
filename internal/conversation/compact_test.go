@@ -95,6 +95,60 @@ func TestWorker_CompactConversation(t *testing.T) {
 	assert.Equal(t, "message-5", history[0].(*message.TextMessage).Content)
 }
 
+func TestWorker_CompactConversationProviderError(t *testing.T) {
+	providerServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusBadRequest)
+		_, _ = w.Write([]byte(`{"error":{"code":"context_length_exceeded","message":"too many tokens","type":"invalid_request_error"}}`))
+	}))
+	t.Cleanup(providerServer.Close)
+
+	worker, bus, sessionMgr, _, _, provider, db := newTestWorker(t, providerServer.URL, 1)
+	ctx := t.Context()
+
+	session, err := sessionMgr.CreateUserSession(ctx, &domains.Session{
+		Title:             "Chat",
+		CurrentModel:      "test-model",
+		CurrentProviderID: provider.ID,
+	})
+	require.NoError(t, err)
+
+	batch := make([]message.Message, 0, 15)
+	for i := 0; i < 15; i++ {
+		role := message.Agent
+		if i%2 == 0 {
+			role = message.User
+		}
+		batch = append(batch, message.NewTextMessage(fmt.Sprintf("message-%d", i), role))
+	}
+	require.NoError(t, repositories.NewMessageRepository(db).CreateBatch(ctx, session.ID, batch))
+
+	chunks := make(chan queues.ConversationMessageChunk, 16)
+	go worker.conversationMessageQueue.Consume(ctx, func(chunk queues.ConversationMessageChunk) {
+		chunks <- chunk
+	})
+
+	worker.Do()
+	require.NoError(t, bus.Publish(eventbus.CompactConversationEvent, eventbus.Payload{
+		Data: eventbus.CompactConversation{InvokeID: "compact-bad-request", SessionID: session.ID},
+	}))
+
+	deadline := time.After(5 * time.Second)
+	for {
+		select {
+		case chunk := <-chunks:
+			if chunk.Chunk.GetType() == message.AgentInvocationError {
+				errText := chunk.Chunk.(*message.AgentInvocationErrorMessage).Error
+				assert.Contains(t, errText, apperrors.ErrCompactConversationFailed.Error())
+				assert.Contains(t, errText, "context_length_exceeded")
+				assert.Contains(t, errText, "too many tokens")
+				return
+			}
+		case <-deadline:
+			t.Fatal("compact did not fail fast")
+		}
+	}
+}
+
 func TestWorker_CompactConversationTooShort(t *testing.T) {
 	providerServer := newCompactProviderServer(t)
 	worker, bus, sessionMgr, _, _, provider, db := newTestWorker(t, providerServer.URL, 1)

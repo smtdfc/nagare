@@ -239,7 +239,35 @@ func TestOpenAIAdapter_Invoke_NotFoundError(t *testing.T) {
 
 	require.Len(t, got, 1)
 	assert.Equal(t, message.ResponseFailed, got[0].GetType())
-	assert.Equal(t, apperrors.ErrModelNotFound.Error(), got[0].(*message.ResponseFailedMessage).Error)
+	assert.Contains(t, got[0].(*message.ResponseFailedMessage).Error, apperrors.ErrModelNotFound.Error())
+	assert.Contains(t, got[0].(*message.ResponseFailedMessage).Error, "model not found")
+}
+
+func TestOpenAIAdapter_Invoke_BadRequestDetail(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusBadRequest)
+		_, _ = w.Write([]byte(`{"error":{"code":"context_length_exceeded","message":"too many tokens","type":"invalid_request_error"}}`))
+	}))
+	t.Cleanup(server.Close)
+
+	adp := NewOpenAIAdapter(server.URL, "test-key", logger.NewLogger())
+	channel, err := adp.Invoke(
+		context.Background(),
+		[]message.Message{message.NewTextMessage("question", message.User)},
+		&InvokeConfig{Model: "test-model"},
+	)
+	require.NoError(t, err)
+
+	got := make([]message.Message, 0)
+	for msg := range channel {
+		got = append(got, msg)
+	}
+
+	require.Len(t, got, 1)
+	assert.Equal(t, message.ResponseFailed, got[0].GetType())
+	failed := got[0].(*message.ResponseFailedMessage).Error
+	assert.Contains(t, failed, "context_length_exceeded")
+	assert.Contains(t, failed, "too many tokens")
 }
 
 func TestOpenAIAdapter_TransformToolDeclarations(t *testing.T) {

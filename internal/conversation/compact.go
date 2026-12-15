@@ -2,6 +2,7 @@ package conversation
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"time"
 
@@ -79,7 +80,7 @@ func (w *Worker) handleCompactConversationEvent(ctx context.Context, data *event
 	if w.sessionMgr.settingMgr != nil {
 		convSettings, err := w.sessionMgr.settingMgr.GetConversationSetting(runCtx)
 		if err != nil {
-			fail(apperrors.ErrCompactConversationFailed)
+			fail(fmt.Errorf("%s: %w", apperrors.ErrCompactConversationFailed.Error(), err))
 			return
 		}
 		if convSettings.SummaryModelProvider != "" && convSettings.SummaryModel != "" {
@@ -107,22 +108,30 @@ func (w *Worker) handleCompactConversationEvent(ctx context.Context, data *event
 
 	instruction, err := prompt.BuildCompactionPrompt()
 	if err != nil {
-		fail(apperrors.ErrCompactConversationFailed)
+		fail(fmt.Errorf("%s: %w", apperrors.ErrCompactConversationFailed.Error(), err))
 		return
 	}
 
 	inputs := make([]message.Message, 0, len(compacted)+1)
 	inputs = append(inputs, message.NewTextMessage(instruction, message.System))
 	for _, msg := range compacted {
-		switch msg.(type) {
-		case *message.TextMessage, *message.ToolCallMessage, *message.ToolCallResultMessage, *message.CronJobTriggerMessage:
+		switch m := msg.(type) {
+		case *message.TextMessage:
+			if strings.TrimSpace(m.Content) != "" {
+				inputs = append(inputs, msg)
+			}
+		case *message.CronJobTriggerMessage:
+			if strings.TrimSpace(m.Prompt) != "" {
+				inputs = append(inputs, msg)
+			}
+		case *message.ToolCallMessage, *message.ToolCallResultMessage:
 			inputs = append(inputs, msg)
 		}
 	}
 
 	stream, err := adapter.Invoke(runCtx, inputs, &adapters.InvokeConfig{Model: model})
 	if err != nil {
-		fail(apperrors.ErrCompactConversationFailed)
+		fail(fmt.Errorf("%s: %w", apperrors.ErrCompactConversationFailed.Error(), err))
 		return
 	}
 
@@ -132,7 +141,7 @@ func (w *Worker) handleCompactConversationEvent(ctx context.Context, data *event
 		case *message.TextMessage:
 			summaryBuilder.WriteString(v.Content)
 		case *message.ResponseFailedMessage:
-			fail(apperrors.ErrCompactConversationFailed)
+			fail(fmt.Errorf("%s: %s", apperrors.ErrCompactConversationFailed.Error(), v.Error))
 			return
 		}
 		if runCtx.Err() != nil {
@@ -145,7 +154,7 @@ func (w *Worker) handleCompactConversationEvent(ctx context.Context, data *event
 
 	summaryText := strings.TrimSpace(summaryBuilder.String())
 	if summaryText == "" {
-		fail(apperrors.ErrCompactConversationFailed)
+		fail(fmt.Errorf("%s: %s", apperrors.ErrCompactConversationFailed.Error(), "provider returned an empty summary"))
 		return
 	}
 
@@ -157,11 +166,11 @@ func (w *Worker) handleCompactConversationEvent(ctx context.Context, data *event
 	}
 
 	if err := w.sessionMgr.messageRepo.CreateBatch(runCtx, data.SessionID, []message.Message{summary}); err != nil {
-		fail(apperrors.ErrCompactConversationFailed)
+		fail(fmt.Errorf("%s: %w", apperrors.ErrCompactConversationFailed.Error(), err))
 		return
 	}
 	if err := w.sessionMgr.messageRepo.DeleteByIDs(runCtx, ids); err != nil {
-		fail(apperrors.ErrCompactConversationFailed)
+		fail(fmt.Errorf("%s: %w", apperrors.ErrCompactConversationFailed.Error(), err))
 		return
 	}
 

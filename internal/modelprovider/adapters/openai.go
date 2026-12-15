@@ -4,6 +4,7 @@ import (
 	"context"
 	stderrors "errors"
 	"fmt"
+	"net/http"
 	"strings"
 
 	"github.com/openai/openai-go/v3"
@@ -105,6 +106,40 @@ func (o *OpenAIAdapter) toProviderMessage(msg message.Message) responses.Respons
 	return responses.ResponseInputItemUnionParam{}
 }
 
+func isEmptyInputItem(item responses.ResponseInputItemUnionParam) bool {
+	return item.OfInputMessage == nil &&
+		item.OfOutputMessage == nil &&
+		item.OfFunctionCall == nil &&
+		item.OfFunctionCallOutput == nil
+}
+
+// The SDK's Error() intentionally returns only a safe summary such as
+// "OpenAI API error: 400 Bad Request"; the provider's code and message
+// live on the structured error instead.
+func apiErrorDetail(err error) (int, string) {
+	var apiErr *openai.Error
+	if !stderrors.As(err, &apiErr) {
+		return 0, err.Error()
+	}
+
+	parts := make([]string, 0, 3)
+	if apiErr.Code != "" {
+		parts = append(parts, "code="+apiErr.Code)
+	}
+	if apiErr.Message != "" {
+		parts = append(parts, apiErr.Message)
+	}
+	if len(parts) == 0 {
+		parts = append(parts, apiErr.RawJSON())
+	}
+
+	detail := strings.Join(parts, ": ")
+	if len(detail) > 1000 {
+		detail = detail[:1000]
+	}
+	return apiErr.StatusCode, detail
+}
+
 // isModelInput reports whether a message belongs in the provider request.
 // Promotion, notice and reasoning messages only exist for the client.
 func isModelInput(msg message.Message) bool {
@@ -174,6 +209,9 @@ func (o *OpenAIAdapter) Invoke(ctx context.Context, inputs []message.Message, co
 		}
 
 		t := o.toProviderMessage(msg)
+		if isEmptyInputItem(t) {
+			continue
+		}
 
 		messages = append(messages, t)
 	}
@@ -247,23 +285,24 @@ func (o *OpenAIAdapter) Invoke(ctx context.Context, inputs []message.Message, co
 			if stderrors.Is(ctx.Err(), context.Canceled) || stderrors.Is(err, context.Canceled) {
 				return
 			}
-			o.logger.Error("stream error", "error", err)
-			switch {
-			case strings.Contains(err.Error(), "404"):
+			statusCode, detail := apiErrorDetail(err)
+			o.logger.Error("stream error", "error", err, "status", statusCode, "detail", detail)
+			switch statusCode {
+			case http.StatusNotFound:
 				outputChannel <- message.NewResponseFailedMessage(
-					apperrors.ErrModelNotFound.Error(),
+					fmt.Sprintf("%s: %s", apperrors.ErrModelNotFound.Error(), detail),
 				)
-			case strings.Contains(err.Error(), "429"):
+			case http.StatusTooManyRequests:
 				outputChannel <- message.NewResponseFailedMessage(
-					fmt.Sprintf("%s: %s", apperrors.ErrModelQuotaExceed.Error(), err.Error()),
+					fmt.Sprintf("%s: %s", apperrors.ErrModelQuotaExceed.Error(), detail),
 				)
-			case strings.Contains(err.Error(), "402"):
+			case http.StatusPaymentRequired:
 				outputChannel <- message.NewResponseFailedMessage(
-					fmt.Sprintf("Payment required: %s", err.Error()),
+					fmt.Sprintf("Payment required: %s", detail),
 				)
 			default:
 				outputChannel <- message.NewResponseFailedMessage(
-					fmt.Sprintf("%s: %s", apperrors.ErrModelProviderResponse.Error(), err.Error()),
+					fmt.Sprintf("%s: %s", apperrors.ErrModelProviderResponse.Error(), detail),
 				)
 			}
 		}
