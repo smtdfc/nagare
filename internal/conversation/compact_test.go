@@ -114,6 +114,69 @@ func TestWorker_CompactConversationRecordsUsage(t *testing.T) {
 	assert.Equal(t, int64(1), rows[0].Responses)
 }
 
+func TestWorker_CompactConversationArchivedMessagesRemainSearchable(t *testing.T) {
+	providerServer := newCompactProviderServer(t)
+	worker, bus, sessionMgr, _, _, provider, db := newTestWorker(t, providerServer.URL, 1)
+	ctx := t.Context()
+
+	session, err := sessionMgr.CreateUserSession(ctx, &domains.Session{
+		Title:             "Chat",
+		CurrentModel:      "test-model",
+		CurrentProviderID: provider.ID,
+	})
+	require.NoError(t, err)
+
+	batch := make([]message.Message, 0, 15)
+	for i := 0; i < 15; i++ {
+		role := message.Agent
+		if i%2 == 0 {
+			role = message.User
+		}
+		content := fmt.Sprintf("message-%d", i)
+		if i == 1 {
+			content = "the phrasewolf sleeps under quasar light"
+		}
+		batch = append(batch, message.NewTextMessage(content, role))
+	}
+	require.NoError(t, repositories.NewMessageRepository(db).CreateBatch(ctx, session.ID, batch))
+	promotedPhraseID := batch[1].GetID()
+
+	chunks := make(chan queues.ConversationMessageChunk, 16)
+	go worker.conversationMessageQueue.Consume(ctx, func(chunk queues.ConversationMessageChunk) {
+		chunks <- chunk
+	})
+
+	worker.Do()
+	require.NoError(t, bus.Publish(eventbus.CompactConversationEvent, eventbus.Payload{
+		Data: eventbus.CompactConversation{InvokeID: "compact-archive-1", SessionID: session.ID},
+	}))
+
+	ended := false
+	deadline := time.After(5 * time.Second)
+	for !ended {
+		select {
+		case chunk := <-chunks:
+			if chunk.Chunk.GetType() == message.AgentEnded {
+				require.True(t, chunk.Chunk.(*message.AgentEndedMessage).IsSuccess)
+				ended = true
+			}
+		case <-deadline:
+			t.Fatal("compact did not finish")
+		}
+	}
+
+	recent, err := repositories.NewSessionRepository(db).GetRecentMessages(ctx, session.ID, 50)
+	require.NoError(t, err)
+	for _, msg := range recent {
+		assert.NotEqual(t, promotedPhraseID, msg.GetID(), "compacted message must leave the invoke window")
+	}
+
+	hits, err := repositories.NewMessageRepository(db).SearchMemory(ctx, domains.MemoryFilter{Query: "phrasewolf"})
+	require.NoError(t, err)
+	require.Len(t, hits, 1)
+	assert.Equal(t, promotedPhraseID, hits[0].MessageID)
+}
+
 func TestWorker_CompactConversation(t *testing.T) {
 	providerServer := newCompactProviderServer(t)
 	worker, bus, sessionMgr, _, _, provider, db := newTestWorker(t, providerServer.URL, 1)

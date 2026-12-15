@@ -8,6 +8,10 @@ import (
 
 const Text MessageType = "text"
 
+// ConversationSummaryPrefix marks a system text message holding a
+// compaction summary.
+const ConversationSummaryPrefix = "[Conversation summary]"
+
 //go2ts:enum
 type Role string
 

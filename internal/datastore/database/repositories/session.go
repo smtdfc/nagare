@@ -100,7 +100,7 @@ func (m *SessionRepository) loadSessionWithMessages(
 	var model models.Session
 	query := m.db.NewSelect().Model(&model).
 		Relation("Messages", func(q *bun.SelectQuery) *bun.SelectQuery {
-			return q.OrderExpr("created_at ASC")
+			return q.Where("archived_at IS NULL").OrderExpr("created_at ASC")
 		}).
 		Where("id = ?", id)
 	if sessionType != "" {
@@ -181,6 +181,7 @@ func (m *SessionRepository) GetRecentMessages(ctx context.Context, sessionID str
 	err := m.db.NewSelect().
 		Model(&recent).
 		Where("session = ?", sessionID).
+		Where("archived_at IS NULL").
 		Where("type IN (?, ?, ?, ?)",
 			string(message.Text),
 			string(message.ToolCall),
@@ -197,6 +198,7 @@ func (m *SessionRepository) GetRecentMessages(ctx context.Context, sessionID str
 	err = m.db.NewSelect().
 		Model(&promoted).
 		Where("session = ?", sessionID).
+		Where("archived_at IS NULL").
 		Where("type = ?", string(message.ToolPromote)).
 		Scan(ctx)
 	if err != nil {

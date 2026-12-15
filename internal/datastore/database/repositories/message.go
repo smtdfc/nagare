@@ -115,27 +115,61 @@ func (m *MessageRepository) CreateBatch(ctx context.Context, sessionID string, m
 			previous = timestamp
 		}
 
-		_, err := tx.NewInsert().Model(&rows).Exec(ctx)
-		return err
+		if _, err := tx.NewInsert().Model(&rows).Exec(ctx); err != nil {
+			return err
+		}
+
+		ftsRows := make([]*models.MessageFTS, 0, len(messages))
+		for i, msg := range messages {
+			body, ok := message.SearchableText(msg)
+			if !ok {
+				continue
+			}
+			ftsRows = append(ftsRows, &models.MessageFTS{
+				MessageID: rows[i].ID,
+				SessionID: sessionID,
+				Body:      message.FoldSearchText(body),
+			})
+		}
+		if len(ftsRows) > 0 {
+			if _, err := tx.NewInsert().Model(&ftsRows).Exec(ctx); err != nil {
+				return err
+			}
+		}
+
+		return nil
 	})
 }
 
 func (m *MessageRepository) DeleteBySessionID(ctx context.Context, sessionID string) error {
-	_, err := m.db.NewDelete().
-		Model((*models.Message)(nil)).
-		Where("session = ?", sessionID).
-		Exec(ctx)
-	return err
+	return m.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+		if _, err := tx.NewDelete().
+			Model((*models.MessageFTS)(nil)).
+			Where("session_id = ?", sessionID).
+			Exec(ctx); err != nil {
+			return err
+		}
+
+		_, err := tx.NewDelete().
+			Model((*models.Message)(nil)).
+			Where("session = ?", sessionID).
+			Exec(ctx)
+		return err
+	})
 }
 
-func (m *MessageRepository) DeleteByIDs(ctx context.Context, ids []string) error {
+// ArchiveByIDs marks messages as archived instead of deleting them, so
+// compaction keeps them reachable through memory search.
+func (m *MessageRepository) ArchiveByIDs(ctx context.Context, ids []string) error {
 	if len(ids) == 0 {
 		return nil
 	}
 
-	_, err := m.db.NewDelete().
+	_, err := m.db.NewUpdate().
 		Model((*models.Message)(nil)).
+		Set("archived_at = ?", time.Now().UTC()).
 		Where("id IN (?)", bun.List(ids)).
+		Set("updated_at = ?", time.Now().UTC()).
 		Exec(ctx)
 	return err
 }

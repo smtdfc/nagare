@@ -130,7 +130,7 @@ func TestDecodeMessages_RejectsUnknownAndMalformedRows(t *testing.T) {
 	assert.Error(t, err)
 }
 
-func TestMessageRepository_DeleteByIDs(t *testing.T) {
+func TestMessageRepository_ArchiveByIDs(t *testing.T) {
 	repo, sessionRepo, sessionID := newMessageTestRepository(t)
 	ctx := context.Background()
 
@@ -139,8 +139,8 @@ func TestMessageRepository_DeleteByIDs(t *testing.T) {
 	third := message.NewTextMessage("three", message.Agent)
 	require.NoError(t, repo.CreateBatch(ctx, sessionID, []message.Message{first, second, third}))
 
-	require.NoError(t, repo.DeleteByIDs(ctx, []string{first.GetID()}))
-	require.NoError(t, repo.DeleteByIDs(ctx, nil))
+	require.NoError(t, repo.ArchiveByIDs(ctx, []string{first.GetID()}))
+	require.NoError(t, repo.ArchiveByIDs(ctx, nil))
 
 	_, history, err := sessionRepo.GetByIDWithMessages(ctx, sessionID, nil, domains.UserSession)
 	require.NoError(t, err)

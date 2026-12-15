@@ -17,7 +17,7 @@ import (
 
 const compactKeepRecentMessages = 10
 
-const summaryPrefix = "[Conversation summary]"
+const summaryPrefix = message.ConversationSummaryPrefix
 
 func (w *Worker) handleCompactConversationEvent(ctx context.Context, data *eventbus.CompactConversation) {
 	channelID := ""
@@ -175,7 +175,7 @@ func (w *Worker) handleCompactConversationEvent(ctx context.Context, data *event
 		fail(fmt.Errorf("%s: %w", apperrors.ErrCompactConversationFailed.Error(), err))
 		return
 	}
-	if err := w.sessionMgr.messageRepo.DeleteByIDs(runCtx, ids); err != nil {
+	if err := w.sessionMgr.messageRepo.ArchiveByIDs(runCtx, ids); err != nil {
 		fail(fmt.Errorf("%s: %w", apperrors.ErrCompactConversationFailed.Error(), err))
 		return
 	}

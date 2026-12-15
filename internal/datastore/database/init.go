@@ -3,12 +3,14 @@ package database
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"net/url"
 
 	"github.com/google/uuid"
 	"github.com/smtdfc/nagare/core/datastore/database/models"
 	"github.com/smtdfc/nagare/core/datastore/filesystem"
 	apperrors "github.com/smtdfc/nagare/core/errors"
+	"github.com/smtdfc/nagare/pkgs/message"
 	"github.com/uptrace/bun"
 	"github.com/uptrace/bun/dialect/sqlitedialect"
 	"github.com/uptrace/bun/driver/sqliteshim"
@@ -129,7 +131,101 @@ func RunMigration(db *bun.DB) error {
 		return err
 	}
 
+	if err := ensureColumns(ctx, db, "messages", map[string]string{
+		"archived_at": "TIMESTAMP",
+	}); err != nil {
+		return err
+	}
+
+	if _, err := db.ExecContext(ctx, "CREATE INDEX IF NOT EXISTS idx_messages_session_archived ON messages (session, archived_at)"); err != nil {
+		return err
+	}
+
+	if _, err := db.ExecContext(ctx, `CREATE VIRTUAL TABLE IF NOT EXISTS messages_fts USING fts5(
+		message_id UNINDEXED,
+		session_id UNINDEXED,
+		body,
+		tokenize = 'unicode61 remove_diacritics 1'
+	)`); err != nil {
+		return err
+	}
+
+	if err := backfillMessagesFTS(ctx, db); err != nil {
+		return err
+	}
+
 	return backfillChannels(ctx, db)
+}
+
+func decodeMemoryMessage(row *models.Message) (message.Message, error) {
+	var decoded message.Message
+	switch message.MessageType(row.Type) {
+	case message.Text:
+		decoded = &message.TextMessage{}
+	case message.ToolCall:
+		decoded = &message.ToolCallMessage{}
+	case message.ToolCallResult:
+		decoded = &message.ToolCallResultMessage{}
+	case message.CronJobTrigger:
+		decoded = &message.CronJobTriggerMessage{}
+	default:
+		return nil, nil
+	}
+
+	if err := json.Unmarshal([]byte(row.Content), decoded); err != nil {
+		return nil, err
+	}
+
+	return decoded, nil
+}
+
+func backfillMessagesFTS(ctx context.Context, db *bun.DB) error {
+	for {
+		var rows []*models.Message
+		err := db.NewSelect().
+			Model(&rows).
+			Where("type IN (?, ?, ?, ?)",
+				string(message.Text),
+				string(message.ToolCall),
+				string(message.ToolCallResult),
+				string(message.CronJobTrigger)).
+			Where("id NOT IN (SELECT message_id FROM messages_fts)").
+			Limit(500).
+			Scan(ctx)
+		if err != nil {
+			return err
+		}
+		if len(rows) == 0 {
+			return nil
+		}
+
+		stored := make([]*models.MessageFTS, 0, len(rows))
+		for _, row := range rows {
+			decoded, err := decodeMemoryMessage(row)
+			if err != nil {
+				return err
+			}
+			if decoded == nil {
+				continue
+			}
+			body, ok := message.SearchableText(decoded)
+			if !ok {
+				continue
+			}
+			stored = append(stored, &models.MessageFTS{
+				MessageID: row.ID,
+				SessionID: row.SessionID,
+				Body:      message.FoldSearchText(body),
+			})
+		}
+		if len(stored) == 0 {
+			return nil
+		}
+
+		if _, err := db.NewInsert().Model(&stored).Exec(ctx); err != nil {
+			return err
+		}
+	}
 }
 
 // @Injectable
