@@ -296,12 +296,11 @@ func TestMoveFileTool_SingleRename(t *testing.T) {
 	require.NoError(t, os.WriteFile(source, []byte("data"), 0o644))
 
 	ctx := hil.WithManager(context.Background(), mgr, "session-1", "invoke-1")
-	out, err := MoveFileTool.Execute(ctx, `{"source":"`+source+`","destination":"`+target+`"}`)
+	out, err := MoveFileTool.Execute(ctx, `{"sources":["`+source+`"],"destination":"`+target+`"}`)
 	require.NoError(t, err)
 
 	var parsed MoveFileOutput
 	require.NoError(t, json.Unmarshal([]byte(out), &parsed))
-	assert.Equal(t, source, parsed.Source)
 	assert.Equal(t, target, parsed.Destination)
 	assert.Equal(t, 1, parsed.Count)
 	assert.Equal(t, []string{target}, parsed.Moved)

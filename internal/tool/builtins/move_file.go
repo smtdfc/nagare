@@ -12,13 +12,11 @@ import (
 )
 
 type MoveFileInput struct {
-	Source      string   `json:"source,omitempty" jsonschema_description:"Single file or directory to move or rename"`
-	Sources     []string `json:"sources,omitempty" jsonschema_description:"Multiple files or directories to move into the destination directory"`
+	Sources     []string `json:"sources" jsonschema_description:"Files or directories to move"`
 	Destination string   `json:"destination" jsonschema_description:"Destination path, or a directory to move into"`
 }
 
 type MoveFileOutput struct {
-	Source      string   `json:"source"`
 	Destination string   `json:"destination"`
 	Moved       []string `json:"moved"`
 	Count       int      `json:"count"`
@@ -26,19 +24,19 @@ type MoveFileOutput struct {
 
 var MoveFileTool = DefineTool(
 	"move_file",
-	"Moves or renames a file or directory; pass sources to move several paths into a destination directory in one call",
+	"Moves or renames files or directories; multiple sources are moved into the destination directory in one call",
 	func(ctx context.Context, input *MoveFileInput) (MoveFileOutput, error) {
-		sources := make([]string, 0, len(input.Sources)+1)
+		sources := make([]string, 0, len(input.Sources))
 		for _, source := range input.Sources {
 			if trimmed := strings.TrimSpace(source); trimmed != "" {
 				sources = append(sources, trimmed)
 			}
 		}
-		if len(sources) == 0 && strings.TrimSpace(input.Source) != "" {
-			sources = []string{strings.TrimSpace(input.Source)}
+		if len(sources) == 0 {
+			return MoveFileOutput{}, fmt.Errorf("sources cannot be empty")
 		}
-		if len(sources) == 0 || strings.TrimSpace(input.Destination) == "" {
-			return MoveFileOutput{}, fmt.Errorf("at least one source and a destination are required")
+		if strings.TrimSpace(input.Destination) == "" {
+			return MoveFileOutput{}, fmt.Errorf("destination cannot be empty")
 		}
 
 		for _, source := range sources {
@@ -77,7 +75,6 @@ var MoveFileTool = DefineTool(
 		}
 
 		return MoveFileOutput{
-			Source:      sources[0],
 			Destination: input.Destination,
 			Moved:       moved,
 			Count:       len(moved),
