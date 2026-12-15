@@ -175,10 +175,17 @@ func (m *SessionRepository) GetRecentMessages(ctx context.Context, sessionID str
 		return nil, nil
 	}
 
+	// Only model-input types belong in the invoke window; reasoning and
+	// notice messages are UI-only and would crowd out real conversation.
 	var recent []*models.Message
 	err := m.db.NewSelect().
 		Model(&recent).
 		Where("session = ?", sessionID).
+		Where("type IN (?, ?, ?, ?)",
+			string(message.Text),
+			string(message.ToolCall),
+			string(message.ToolCallResult),
+			string(message.CronJobTrigger)).
 		OrderExpr("created_at DESC").
 		Limit(int64(limit)).
 		Scan(ctx)

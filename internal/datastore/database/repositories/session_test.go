@@ -184,6 +184,41 @@ func TestSessionRepository_GetRecentMessagesKeepsPromotedTools(t *testing.T) {
 	assert.Equal(t, "message-4", got[3].(*message.TextMessage).Content)
 }
 
+func TestSessionRepository_GetRecentMessagesSkipsEphemeralTypes(t *testing.T) {
+	sessionRepo, db := newSessionTestRepository(t)
+	ctx := context.Background()
+	session := &domains.Session{Title: "Chat", Type: domains.UserSession}
+	require.NoError(t, sessionRepo.Create(ctx, session))
+
+	batch := []message.Message{
+		message.NewTextMessage("m0", message.User),
+		message.NewReasoningMessage("big thinking"),
+		message.NewToolCallMessage("call-1", "lookup", "{}"),
+		message.NewToolCallResultMessage("call-1", "lookup", "result", false),
+		message.NewCronJobCreatedMessage("Ping", "* * * * *", nil),
+		message.NewTextMessage("m1", message.Agent),
+		message.NewReasoningMessage("more thinking"),
+		message.NewTextMessage("m2", message.User),
+		message.NewReasoningMessage("newest thinking"),
+	}
+	require.NoError(t, NewMessageRepository(db).CreateBatch(ctx, session.ID, batch))
+
+	got, err := sessionRepo.GetRecentMessages(ctx, session.ID, 10)
+	require.NoError(t, err)
+	require.Len(t, got, 5)
+	assert.Equal(t, "m0", got[0].(*message.TextMessage).Content)
+	assert.IsType(t, &message.ToolCallMessage{}, got[1])
+	assert.IsType(t, &message.ToolCallResultMessage{}, got[2])
+	assert.Equal(t, "m1", got[3].(*message.TextMessage).Content)
+	assert.Equal(t, "m2", got[4].(*message.TextMessage).Content)
+
+	tail, err := sessionRepo.GetRecentMessages(ctx, session.ID, 2)
+	require.NoError(t, err)
+	require.Len(t, tail, 2)
+	assert.Equal(t, "m1", tail[0].(*message.TextMessage).Content)
+	assert.Equal(t, "m2", tail[1].(*message.TextMessage).Content)
+}
+
 func TestSessionRepository_MapTypes(t *testing.T) {
 	repo := &SessionRepository{}
 	assert.Equal(t, models.PluginSession, repo.mapTypeToModel(domains.PluginSession))
