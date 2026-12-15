@@ -10,7 +10,6 @@ import (
 	"github.com/smtdfc/nagare/core/datastore/database/repositories"
 	"github.com/smtdfc/nagare/core/eventbus"
 	"github.com/smtdfc/nagare/core/queues"
-	libeventbus "github.com/smtdfc/nagare/pkgs/eventbus"
 	"github.com/smtdfc/nagare/pkgs/logger"
 	"github.com/smtdfc/nagare/pkgs/message"
 )
@@ -32,7 +31,7 @@ type Manager struct {
 	pending   map[string]chan eventbus.Approval
 	startOnce sync.Once
 	startErr  error
-	sub       *libeventbus.Subscription
+	sub       *eventbus.Subscription
 }
 
 func (m *Manager) startWorker() error {

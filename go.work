@@ -4,7 +4,6 @@ use (
 	./cli
 	./internal
 	./pkgs/dtos
-	./pkgs/eventbus
 	./pkgs/helpers
 	./pkgs/io
 	./pkgs/ipc

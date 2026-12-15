@@ -15,7 +15,6 @@ import (
 	"github.com/smtdfc/nagare/core/plugin/resource"
 	"github.com/smtdfc/nagare/core/queues"
 	ipcContract "github.com/smtdfc/nagare/core/transport/ipc/contract"
-	eventbusPkg "github.com/smtdfc/nagare/pkgs/eventbus"
 	"github.com/smtdfc/nagare/pkgs/logger"
 	contracts "github.com/smtdfc/nagare/pkgs/plugin/contracts"
 )
@@ -33,7 +32,7 @@ type PluginHost struct {
 	mu            sync.RWMutex
 	connections   map[string]*pluginConnection
 	chatListeners map[string]*pluginConnection
-	subscriptions []*eventbusPkg.Subscription
+	subscriptions []*eventbus.Subscription
 	chunkCancel   context.CancelFunc
 }
 
