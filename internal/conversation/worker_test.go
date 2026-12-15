@@ -65,7 +65,7 @@ func newTestWorker(t *testing.T, providerURL string, poolSize int) (*Worker, *ev
 	t.Cleanup(pluginQueue.Close)
 	pool := agent.NewAgentPool(&configuration.Configuration{AgentPoolSize: poolSize}, log)
 	registry := NewInvocationRegistry()
-	worker := NewWorker(log, bus, registry, pool, providerMgr, sessionMgr, conversationMgr, chunkQueue, pluginQueue, tool.NewToolManager(), nil, nil, nil)
+	worker := NewWorker(log, bus, registry, pool, providerMgr, sessionMgr, conversationMgr, chunkQueue, pluginQueue, tool.NewToolManager(), nil, nil, nil, repositories.NewTokenUsageRepository(db))
 	return worker, bus, sessionMgr, registry, pool, provider, db
 }
 
@@ -131,6 +131,146 @@ func TestWorker_ProcessesMessageAndPersistsConversation(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, history, 2)
 	assert.Equal(t, "question", history[0].(*message.TextMessage).Content)
+	assert.Equal(t, "reply", history[1].(*message.TextMessage).Content)
+}
+
+func newUsageProviderServer(t *testing.T) *httptest.Server {
+	t.Helper()
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/event-stream")
+		flusher, _ := w.(http.Flusher)
+		for _, event := range []string{
+			`{"type":"response.output_text.delta","delta":"reply"}`,
+			`{"type":"response.completed","response":{"id":"resp_1","object":"response","model":"test-model","status":"completed","output":[],"usage":{"input_tokens":11,"input_tokens_details":{"cached_tokens":3,"cache_write_tokens":1},"output_tokens":7,"output_tokens_details":{"reasoning_tokens":2},"total_tokens":18}}}`,
+		} {
+			_, _ = fmt.Fprintf(w, "data: %s\n\n", event)
+			flusher.Flush()
+		}
+	}))
+	t.Cleanup(server.Close)
+	return server
+}
+
+func TestWorker_RecordsChatUsage(t *testing.T) {
+	providerServer := newUsageProviderServer(t)
+	worker, bus, sessionMgr, _, _, provider, db := newTestWorker(t, providerServer.URL, 1)
+	session, err := sessionMgr.CreateUserSession(t.Context(), &domains.Session{
+		Title:             "Chat",
+		CurrentModel:      "test-model",
+		CurrentProviderID: provider.ID,
+	})
+	require.NoError(t, err)
+
+	chunks := make(chan queues.ConversationMessageChunk, 8)
+	go worker.conversationMessageQueue.Consume(t.Context(), func(chunk queues.ConversationMessageChunk) {
+		chunks <- chunk
+	})
+
+	worker.Do()
+	require.NoError(t, bus.Publish(eventbus.SendConversationMessageEvent, eventbus.Payload{
+		Data: eventbus.SendConversationMessage{
+			InvokeID:  "invoke-usage",
+			SessionID: session.ID,
+			Role:      eventbus.ConversationRoleUser,
+			Message:   []message.Message{message.NewTextMessage("question", message.User)},
+		},
+	}))
+
+	seenUsage := false
+	seenEnd := false
+	deadline := time.After(3 * time.Second)
+	for !seenEnd {
+		select {
+		case chunk := <-chunks:
+			if chunk.Chunk.GetType() == message.TokenUsage {
+				seenUsage = true
+			}
+			if chunk.Chunk.GetType() == message.AgentEnded {
+				seenEnd = true
+			}
+		case <-deadline:
+			t.Fatal("worker did not finish the invocation")
+		}
+	}
+	assert.True(t, seenUsage)
+
+	usageRepo := repositories.NewTokenUsageRepository(db)
+	var summary *domains.SessionUsage
+	require.Eventually(t, func() bool {
+		var err error
+		summary, err = usageRepo.SessionSummary(t.Context(), session.ID)
+		return err == nil && summary.Responses == 1
+	}, 3*time.Second, 10*time.Millisecond)
+	assert.Equal(t, int64(18), summary.TotalTokens)
+	assert.Equal(t, int64(11), summary.InputTokens)
+	require.Len(t, summary.Breakdown, 1)
+	assert.Equal(t, "test-model", summary.Breakdown[0].Model)
+
+	chatRows, err := usageRepo.Summary(t.Context(), domains.UsageFilter{
+		SessionID: session.ID,
+		Kind:      domains.TokenUsageKindChat,
+	}, domains.UsageGroupByProvider)
+	require.NoError(t, err)
+	require.Len(t, chatRows, 1)
+	assert.Equal(t, provider.ID, chatRows[0].Key)
+	assert.Equal(t, provider.ID, chatRows[0].ProviderID)
+}
+
+func TestWorker_ChatUsageFailureDoesNotLoseReply(t *testing.T) {
+	providerServer := newUsageProviderServer(t)
+	worker, bus, sessionMgr, _, _, provider, db := newTestWorker(t, providerServer.URL, 1)
+
+	closedDB, err := database.InitDatabase(&filesystem.DataPaths{
+		MainDatabaseFile: filepath.Join(t.TempDir(), "closed.db"),
+	})
+	require.NoError(t, err)
+	require.NoError(t, closedDB.Close())
+	worker.tokenUsageRepo = repositories.NewTokenUsageRepository(closedDB)
+
+	session, err := sessionMgr.CreateUserSession(t.Context(), &domains.Session{
+		Title:             "Chat",
+		CurrentModel:      "test-model",
+		CurrentProviderID: provider.ID,
+	})
+	require.NoError(t, err)
+
+	chunks := make(chan queues.ConversationMessageChunk, 8)
+	go worker.conversationMessageQueue.Consume(t.Context(), func(chunk queues.ConversationMessageChunk) {
+		chunks <- chunk
+	})
+
+	worker.Do()
+	require.NoError(t, bus.Publish(eventbus.SendConversationMessageEvent, eventbus.Payload{
+		Data: eventbus.SendConversationMessage{
+			InvokeID:  "invoke-usage-fail",
+			SessionID: session.ID,
+			Role:      eventbus.ConversationRoleUser,
+			Message:   []message.Message{message.NewTextMessage("question", message.User)},
+		},
+	}))
+
+	seenEnd := false
+	deadline := time.After(3 * time.Second)
+	for !seenEnd {
+		select {
+		case chunk := <-chunks:
+			if chunk.Chunk.GetType() == message.AgentEnded {
+				seenEnd = true
+			}
+		case <-deadline:
+			t.Fatal("worker did not finish the invocation")
+		}
+	}
+
+	sessionRepo := repositories.NewSessionRepository(db)
+	require.Eventually(t, func() bool {
+		_, history, err := sessionRepo.GetByIDWithMessages(t.Context(), session.ID, nil, domains.UserSession)
+		return err == nil && len(history) == 2
+	}, 3*time.Second, 10*time.Millisecond)
+
+	_, history, err := sessionRepo.GetByIDWithMessages(t.Context(), session.ID, nil, domains.UserSession)
+	require.NoError(t, err)
 	assert.Equal(t, "reply", history[1].(*message.TextMessage).Content)
 }
 

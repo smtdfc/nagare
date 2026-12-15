@@ -14,7 +14,7 @@ import (
 	"github.com/smtdfc/nagare/pkgs/message"
 )
 
-const maxIteration = 20
+const maxIteration = 200
 
 type Executor struct {
 	ctx        *execution.Context
@@ -75,6 +75,10 @@ func (e *Executor) handleMessage(stream messageutils.MessageChannel) {
 					chunk,
 				})
 				e.state.ToolCalls = append(e.state.ToolCalls, *v)
+			case *message.TokenUsageMessage:
+				v.InvokeID = e.ctx.GetInvokeID()
+				v.SessionID = e.ctx.GetSessionID()
+				e.state.UsageRecords = append(e.state.UsageRecords, pendingUsageRecord{message: v})
 			default:
 				e.flushTextMessage()
 				e.flushReasoningMessage()

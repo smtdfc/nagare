@@ -386,3 +386,49 @@ func TestExecutor_Start_AdapterError(t *testing.T) {
 	assert.Equal(t, "boom", ended.Error)
 	assert.Empty(t, state.Capture())
 }
+
+func TestExecutor_AccumulatesUsageAcrossTurns(t *testing.T) {
+	ctx := execution.NewContext(context.Background()).WithSession("session-1", "invoke-1")
+	state := NewState()
+	adapter := &fakeAdapter{turns: [][]message.Message{
+		{
+			message.NewTokenUsageMessage(message.TokenUsageData{Model: "m", Status: message.TokenUsageStatusCompleted, TotalTokens: 10}),
+			message.NewToolCallMessage("call-1", "lookup", "{}"),
+		},
+		{
+			message.NewTokenUsageMessage(message.TokenUsageData{Model: "m", Status: message.TokenUsageStatusCompleted, TotalTokens: 20}),
+			message.NewTextMessage("done", message.Agent),
+		},
+	}}
+
+	outputChan := make(messageutils.MessageChannel)
+	e := NewExecutor(ctx, logger.NewLogger())
+	e.WithAdapter(adapter)
+	e.WithState(state)
+	e.WithConfig(&InvokeConfig{})
+	e.WithChannel(outputChan)
+	go e.Start()
+	for range outputChan {
+	}
+
+	records := state.CaptureUsage()
+	require.Len(t, records, 2)
+	assert.Equal(t, int64(10), records[0].Usage.TotalTokens)
+	assert.Equal(t, int64(20), records[1].Usage.TotalTokens)
+	for _, record := range records {
+		assert.Equal(t, "invoke-1", record.InvokeID)
+		assert.Equal(t, "session-1", record.SessionID)
+	}
+
+	for _, msg := range state.Capture() {
+		_, isUsage := msg.(*message.TokenUsageMessage)
+		assert.False(t, isUsage, "usage must not enter conversation history")
+	}
+
+	calls := adapter.CallInputs()
+	require.Len(t, calls, 2)
+	for _, msg := range calls[1] {
+		_, isUsage := msg.(*message.TokenUsageMessage)
+		assert.False(t, isUsage, "usage must not be sent back to the model")
+	}
+}

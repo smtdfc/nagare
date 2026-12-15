@@ -63,6 +63,7 @@ func newTestRouteInitializer() *routes.RouteInitializer {
 		controllers.NewCronJobController(nil),
 		nil,
 		nil,
+		nil,
 	)
 }
 

@@ -10,6 +10,7 @@ import (
 
 	"github.com/openai/openai-go/v3/responses"
 	apperrors "github.com/smtdfc/nagare/core/errors"
+	messageutils "github.com/smtdfc/nagare/core/messageutils"
 	"github.com/smtdfc/nagare/core/tool/base"
 	"github.com/smtdfc/nagare/pkgs/logger"
 	"github.com/smtdfc/nagare/pkgs/message"
@@ -268,6 +269,93 @@ func TestOpenAIAdapter_Invoke_BadRequestDetail(t *testing.T) {
 	failed := got[0].(*message.ResponseFailedMessage).Error
 	assert.Contains(t, failed, "context_length_exceeded")
 	assert.Contains(t, failed, "too many tokens")
+}
+
+const usageJSON = `"usage":{"input_tokens":11,"input_tokens_details":{"cached_tokens":3,"cache_write_tokens":1},"output_tokens":7,"output_tokens_details":{"reasoning_tokens":2},"total_tokens":18}`
+
+func collectAdapterMessages(t *testing.T, channel messageutils.MessageChannel) []message.Message {
+	t.Helper()
+	got := make([]message.Message, 0)
+	for msg := range channel {
+		got = append(got, msg)
+	}
+	return got
+}
+
+func TestOpenAIAdapter_Invoke_CompletedUsage(t *testing.T) {
+	events := []string{
+		`{"type":"response.output_text.delta","delta":"hi"}`,
+		`{"type":"response.completed","response":{"id":"resp_1","object":"response","model":"test-model","status":"completed","output":[]` + `,` + usageJSON + `}}`,
+	}
+	server := newSSEServer(t, http.StatusOK, events)
+	adp := NewOpenAIAdapter(server.URL, "test-key", logger.NewLogger())
+
+	channel, err := adp.Invoke(context.Background(), []message.Message{message.NewTextMessage("question", message.User)}, &InvokeConfig{Model: "test-model"})
+	require.NoError(t, err)
+	got := collectAdapterMessages(t, channel)
+
+	require.Len(t, got, 2)
+	usageMsg, ok := got[1].(*message.TokenUsageMessage)
+	require.True(t, ok)
+	assert.Equal(t, "test-model", usageMsg.Usage.Model)
+	assert.Equal(t, message.TokenUsageStatusCompleted, usageMsg.Usage.Status)
+	assert.Equal(t, int64(11), usageMsg.Usage.InputTokens)
+	assert.Equal(t, int64(3), usageMsg.Usage.CachedTokens)
+	assert.Equal(t, int64(1), usageMsg.Usage.CacheWriteTokens)
+	assert.Equal(t, int64(7), usageMsg.Usage.OutputTokens)
+	assert.Equal(t, int64(2), usageMsg.Usage.ReasoningTokens)
+	assert.Equal(t, int64(18), usageMsg.Usage.TotalTokens)
+}
+
+func TestOpenAIAdapter_Invoke_IncompleteUsage(t *testing.T) {
+	events := []string{
+		`{"type":"response.incomplete","response":{"id":"resp_1","object":"response","model":"test-model","status":"incomplete","incomplete_details":{"reason":"max_output_tokens"},"output":[]` + `,` + usageJSON + `}}`,
+	}
+	server := newSSEServer(t, http.StatusOK, events)
+	adp := NewOpenAIAdapter(server.URL, "test-key", logger.NewLogger())
+
+	channel, err := adp.Invoke(context.Background(), nil, &InvokeConfig{Model: "test-model"})
+	require.NoError(t, err)
+	got := collectAdapterMessages(t, channel)
+
+	require.Len(t, got, 1)
+	usageMsg, ok := got[0].(*message.TokenUsageMessage)
+	require.True(t, ok)
+	assert.Equal(t, message.TokenUsageStatusIncomplete, usageMsg.Usage.Status)
+	assert.Equal(t, int64(18), usageMsg.Usage.TotalTokens)
+}
+
+func TestOpenAIAdapter_Invoke_FailedWithoutUsage(t *testing.T) {
+	events := []string{
+		`{"type":"response.failed","response":{"id":"resp_1","object":"response","model":"test-model","status":"failed","output":[],"error":{"code":"server_error","message":"provider failed"}}}`,
+	}
+	server := newSSEServer(t, http.StatusOK, events)
+	adp := NewOpenAIAdapter(server.URL, "test-key", logger.NewLogger())
+
+	channel, err := adp.Invoke(context.Background(), nil, &InvokeConfig{Model: "test-model"})
+	require.NoError(t, err)
+	got := collectAdapterMessages(t, channel)
+
+	require.Len(t, got, 1)
+	assert.Equal(t, message.ResponseFailed, got[0].GetType())
+}
+
+func TestOpenAIAdapter_Invoke_FailedWithUsage(t *testing.T) {
+	events := []string{
+		`{"type":"response.failed","response":{"id":"resp_1","object":"response","model":"test-model","status":"failed","output":[],"error":{"code":"server_error","message":"provider failed"},` + usageJSON + `}}`,
+	}
+	server := newSSEServer(t, http.StatusOK, events)
+	adp := NewOpenAIAdapter(server.URL, "test-key", logger.NewLogger())
+
+	channel, err := adp.Invoke(context.Background(), nil, &InvokeConfig{Model: "test-model"})
+	require.NoError(t, err)
+	got := collectAdapterMessages(t, channel)
+
+	require.Len(t, got, 2)
+	usageMsg, ok := got[0].(*message.TokenUsageMessage)
+	require.True(t, ok)
+	assert.Equal(t, message.TokenUsageStatusFailed, usageMsg.Usage.Status)
+	assert.Equal(t, message.ResponseFailed, got[1].GetType())
 }
 
 func TestOpenAIAdapter_TransformToolDeclarations(t *testing.T) {

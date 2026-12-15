@@ -17,6 +17,7 @@ type RouteInitializer struct {
 	cronJobController       *controllers.CronJobController
 	channelController       *controllers.ChannelController
 	mcpController           *controllers.McpController
+	usageController         *controllers.UsageController
 }
 
 func (r *RouteInitializer) Init(app *fiber.App, authMiddleware *middlewares.AuthMiddleware) {
@@ -63,6 +64,9 @@ func (r *RouteInitializer) Init(app *fiber.App, authMiddleware *middlewares.Auth
 	utils.RegisterRoute(app, rest.ListMcpToolsMethod, rest.ListMcpToolsEndpoint, authMiddleware.Handle, r.mcpController.ListTools)
 	utils.RegisterRoute(app, rest.RefreshMcpToolsMethod, rest.RefreshMcpToolsEndpoint, authMiddleware.Handle, r.mcpController.RefreshTools)
 
+	utils.RegisterRoute(app, rest.GetUsageSummaryMethod, rest.GetUsageSummaryEndpoint, authMiddleware.Handle, r.usageController.Summary)
+	utils.RegisterRoute(app, rest.GetSessionUsageMethod, rest.GetSessionUsageEndpoint, authMiddleware.Handle, r.usageController.SessionUsage)
+
 	utils.RegisterRoute(app, rest.VerifyAuthMethod, rest.VerifyAuthEndpoint, r.authController.Verify)
 
 	utils.RegisterRoute(app, rest.ListPluginsMethod, rest.ListPluginsEndpoint, authMiddleware.Handle, r.pluginController.List)
@@ -86,6 +90,7 @@ func NewRouterInitializer(
 	cronJobController *controllers.CronJobController,
 	channelController *controllers.ChannelController,
 	mcpController *controllers.McpController,
+	usageController *controllers.UsageController,
 ) *RouteInitializer {
 	return &RouteInitializer{
 		modelProviderController: modelProviderController,
@@ -96,5 +101,6 @@ func NewRouterInitializer(
 		cronJobController:       cronJobController,
 		channelController:       channelController,
 		mcpController:           mcpController,
+		usageController:         usageController,
 	}
 }

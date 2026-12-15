@@ -55,7 +55,7 @@ export interface HumanApprovalRequestMessage {
 /**
  * Message type values must stay const so the generated TypeScript union includes them.
  */
-export type MessageType = "AgentStarted" | "AgentEnded" | "AgentInvocationError" | "CronJobTrigger" | "CronJobCreated" | "HumanApprovalRequest" | "Reasoning" | "ResponseFailed" | "text" | "ToolCall" | "ToolCallResult" | "ToolPromote";
+export type MessageType = "AgentStarted" | "AgentEnded" | "AgentInvocationError" | "CronJobTrigger" | "CronJobCreated" | "HumanApprovalRequest" | "Reasoning" | "ResponseFailed" | "text" | "ToolCall" | "ToolCallResult" | "ToolPromote" | "TokenUsage";
 
 export interface ReasoningMessage {
   id: string;
@@ -111,4 +111,27 @@ export interface ToolPromoteMessage {
   created_at: string;
   "type": "ToolPromote";
   tools: string[];
+}
+export const TokenUsageStatusCompleted = "completed" as const;
+export const TokenUsageStatusIncomplete = "incomplete" as const;
+export const TokenUsageStatusFailed = "failed" as const;
+
+export interface TokenUsageData {
+  model: string;
+  status: string;
+  input_tokens: number;
+  cached_tokens: number;
+  cache_write_tokens: number;
+  output_tokens: number;
+  reasoning_tokens: number;
+  total_tokens: number;
+}
+
+export interface TokenUsageMessage {
+  id: string;
+  invoke_id: string;
+  created_at: string;
+  "type": "TokenUsage";
+  session_id: string;
+  usage: TokenUsageData;
 }

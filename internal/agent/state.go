@@ -4,10 +4,15 @@ import (
 	"github.com/smtdfc/nagare/pkgs/message"
 )
 
+type pendingUsageRecord struct {
+	message *message.TokenUsageMessage
+}
+
 type State struct {
 	CurrentMessage []message.Message
 	PendingMessage []message.Message
 	ToolCalls      []message.ToolCallMessage
+	UsageRecords   []pendingUsageRecord
 	loopCount      int
 }
 
@@ -24,6 +29,15 @@ func (s *State) Capture() []message.Message {
 	list = append(list, s.PendingMessage...)
 
 	return list
+}
+
+func (s *State) CaptureUsage() []*message.TokenUsageMessage {
+	records := make([]*message.TokenUsageMessage, len(s.UsageRecords))
+	for i, record := range s.UsageRecords {
+		records[i] = record.message
+	}
+
+	return records
 }
 
 func (s *State) PrepareNextTurn() {

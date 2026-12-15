@@ -32,6 +32,88 @@ func newCompactProviderServer(t *testing.T) *httptest.Server {
 	return server
 }
 
+func newCompactUsageProviderServer(t *testing.T) *httptest.Server {
+	t.Helper()
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/event-stream")
+		flusher, _ := w.(http.Flusher)
+		for _, event := range []string{
+			`{"type":"response.output_text.delta","delta":"Summary"}`,
+			`{"type":"response.completed","response":{"id":"resp_1","object":"response","model":"test-model","status":"completed","output":[],"usage":{"input_tokens":11,"input_tokens_details":{"cached_tokens":3,"cache_write_tokens":1},"output_tokens":7,"output_tokens_details":{"reasoning_tokens":2},"total_tokens":18}}}`,
+		} {
+			_, _ = fmt.Fprintf(w, "data: %s\n\n", event)
+			flusher.Flush()
+		}
+	}))
+	t.Cleanup(server.Close)
+	return server
+}
+
+func TestWorker_CompactConversationRecordsUsage(t *testing.T) {
+	providerServer := newCompactUsageProviderServer(t)
+	worker, bus, sessionMgr, _, _, provider, db := newTestWorker(t, providerServer.URL, 1)
+	ctx := t.Context()
+
+	session, err := sessionMgr.CreateUserSession(ctx, &domains.Session{
+		Title:             "Chat",
+		CurrentModel:      "test-model",
+		CurrentProviderID: provider.ID,
+	})
+	require.NoError(t, err)
+
+	batch := make([]message.Message, 0, 15)
+	for i := 0; i < 15; i++ {
+		role := message.Agent
+		if i%2 == 0 {
+			role = message.User
+		}
+		batch = append(batch, message.NewTextMessage(fmt.Sprintf("message-%d", i), role))
+	}
+	require.NoError(t, repositories.NewMessageRepository(db).CreateBatch(ctx, session.ID, batch))
+
+	chunks := make(chan queues.ConversationMessageChunk, 16)
+	go worker.conversationMessageQueue.Consume(ctx, func(chunk queues.ConversationMessageChunk) {
+		chunks <- chunk
+	})
+
+	worker.Do()
+	require.NoError(t, bus.Publish(eventbus.CompactConversationEvent, eventbus.Payload{
+		Data: eventbus.CompactConversation{InvokeID: "compact-usage", SessionID: session.ID},
+	}))
+
+	ended := false
+	deadline := time.After(5 * time.Second)
+	for !ended {
+		select {
+		case chunk := <-chunks:
+			if chunk.Chunk.GetType() == message.AgentEnded {
+				require.True(t, chunk.Chunk.(*message.AgentEndedMessage).IsSuccess)
+				ended = true
+			}
+		case <-deadline:
+			t.Fatal("compact did not finish")
+		}
+	}
+
+	usageRepo := repositories.NewTokenUsageRepository(db)
+	rows, err := usageRepo.Summary(ctx, domains.UsageFilter{
+		SessionID: session.ID,
+		Kind:      domains.TokenUsageKindCompaction,
+	}, domains.UsageGroupByProvider)
+	require.NoError(t, err)
+	require.Len(t, rows, 1)
+	assert.Equal(t, provider.ID, rows[0].Key)
+	assert.Equal(t, provider.ID, rows[0].ProviderID)
+	assert.Equal(t, int64(11), rows[0].InputTokens)
+	assert.Equal(t, int64(3), rows[0].CachedTokens)
+	assert.Equal(t, int64(1), rows[0].CacheWriteTokens)
+	assert.Equal(t, int64(7), rows[0].OutputTokens)
+	assert.Equal(t, int64(2), rows[0].ReasoningTokens)
+	assert.Equal(t, int64(18), rows[0].TotalTokens)
+	assert.Equal(t, int64(1), rows[0].Responses)
+}
+
 func TestWorker_CompactConversation(t *testing.T) {
 	providerServer := newCompactProviderServer(t)
 	worker, bus, sessionMgr, _, _, provider, db := newTestWorker(t, providerServer.URL, 1)

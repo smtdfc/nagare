@@ -6,6 +6,8 @@ import (
 
 	"github.com/smtdfc/nagare/core/agent"
 	"github.com/smtdfc/nagare/core/cronjob"
+	"github.com/smtdfc/nagare/core/datastore/database/repositories"
+	"github.com/smtdfc/nagare/core/domains"
 	apperrors "github.com/smtdfc/nagare/core/errors"
 	"github.com/smtdfc/nagare/core/eventbus"
 	"github.com/smtdfc/nagare/core/execution"
@@ -30,6 +32,7 @@ type Worker struct {
 	hil                *hil.Manager
 	cronJobMgr         *cronjob.Manager
 	cronJobNotifier    *cronjob.Notifier
+	tokenUsageRepo     *repositories.TokenUsageRepository
 	agentPool          *agent.Pool
 
 	conversationMessageQueue queues.ConversationMessageQueue
@@ -147,6 +150,11 @@ func (w *Worker) handleSendConversationEvent(ctx context.Context, _ string, data
 		emit(chunk)
 	}
 
+	w.recordTokenUsage(ctx, collectDomainUsage(
+		a.State.CaptureUsage(), data.SessionID, data.InvokeID,
+		conversation.Session.CurrentProviderID, domains.TokenUsageKindChat,
+	))
+
 	allMessages := a.State.Capture()
 	var newMessages []message.Message
 	if existingCount < len(allMessages) {
@@ -155,6 +163,49 @@ func (w *Worker) handleSendConversationEvent(ctx context.Context, _ string, data
 	if err := w.conversationMgr.AddBatchMessages(ctx, data.SessionID, newMessages); err != nil {
 		fail(err)
 		return
+	}
+}
+
+func toDomainTokenUsage(msg *message.TokenUsageMessage, sessionID, invokeID, providerID, kind string) *domains.TokenUsage {
+	if sessionID == "" {
+		sessionID = msg.SessionID
+	}
+	if invokeID == "" {
+		invokeID = msg.InvokeID
+	}
+
+	return &domains.TokenUsage{
+		SessionID:        sessionID,
+		InvokeID:         invokeID,
+		ProviderID:       providerID,
+		Model:            msg.Usage.Model,
+		Kind:             kind,
+		Status:           msg.Usage.Status,
+		InputTokens:      msg.Usage.InputTokens,
+		CachedTokens:     msg.Usage.CachedTokens,
+		CacheWriteTokens: msg.Usage.CacheWriteTokens,
+		OutputTokens:     msg.Usage.OutputTokens,
+		ReasoningTokens:  msg.Usage.ReasoningTokens,
+		TotalTokens:      msg.Usage.TotalTokens,
+	}
+}
+
+func collectDomainUsage(messages []*message.TokenUsageMessage, sessionID, invokeID, providerID, kind string) []*domains.TokenUsage {
+	usages := make([]*domains.TokenUsage, 0, len(messages))
+	for _, msg := range messages {
+		usages = append(usages, toDomainTokenUsage(msg, sessionID, invokeID, providerID, kind))
+	}
+
+	return usages
+}
+
+func (w *Worker) recordTokenUsage(ctx context.Context, usages []*domains.TokenUsage) {
+	if w.tokenUsageRepo == nil || len(usages) == 0 {
+		return
+	}
+
+	if err := w.tokenUsageRepo.CreateBatch(ctx, usages); err != nil {
+		w.logger.Warn("record token usage failed", "err", err)
 	}
 }
 
@@ -236,6 +287,7 @@ func NewWorker(
 	hil *hil.Manager,
 	cronJobMgr *cronjob.Manager,
 	cronJobNotifier *cronjob.Notifier,
+	tokenUsageRepo *repositories.TokenUsageRepository,
 ) *Worker {
 	return &Worker{
 		logger:                   log,
@@ -251,5 +303,6 @@ func NewWorker(
 		hil:                      hil,
 		cronJobMgr:               cronJobMgr,
 		cronJobNotifier:          cronJobNotifier,
+		tokenUsageRepo:           tokenUsageRepo,
 	}
 }

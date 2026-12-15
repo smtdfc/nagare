@@ -136,11 +136,15 @@ func (w *Worker) handleCompactConversationEvent(ctx context.Context, data *event
 	}
 
 	var summaryBuilder strings.Builder
+	var usageMessages []*message.TokenUsageMessage
 	for chunk := range stream {
 		switch v := chunk.(type) {
 		case *message.TextMessage:
 			summaryBuilder.WriteString(v.Content)
+		case *message.TokenUsageMessage:
+			usageMessages = append(usageMessages, v)
 		case *message.ResponseFailedMessage:
+			w.recordTokenUsage(runCtx, collectDomainUsage(usageMessages, data.SessionID, data.InvokeID, providerID, domains.TokenUsageKindCompaction))
 			fail(fmt.Errorf("%s: %s", apperrors.ErrCompactConversationFailed.Error(), v.Error))
 			return
 		}
@@ -151,6 +155,8 @@ func (w *Worker) handleCompactConversationEvent(ctx context.Context, data *event
 	if runCtx.Err() != nil {
 		return
 	}
+
+	w.recordTokenUsage(runCtx, collectDomainUsage(usageMessages, data.SessionID, data.InvokeID, providerID, domains.TokenUsageKindCompaction))
 
 	summaryText := strings.TrimSpace(summaryBuilder.String())
 	if summaryText == "" {

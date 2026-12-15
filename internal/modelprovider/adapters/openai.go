@@ -144,11 +144,34 @@ func apiErrorDetail(err error) (int, string) {
 // Promotion, notice and reasoning messages only exist for the client.
 func isModelInput(msg message.Message) bool {
 	switch msg.(type) {
-	case *message.ToolPromoteMessage, *message.CronJobCreatedMessage, *message.ReasoningMessage:
+	case *message.ToolPromoteMessage, *message.CronJobCreatedMessage, *message.ReasoningMessage, *message.TokenUsageMessage:
 		return false
 	default:
 		return true
 	}
+}
+
+func usageFromResponse(resp responses.Response, status, fallbackModel string) (message.TokenUsageData, bool) {
+	if !resp.JSON.Usage.Valid() || !resp.Usage.JSON.TotalTokens.Valid() || resp.Usage.TotalTokens == 0 {
+		return message.TokenUsageData{}, false
+	}
+
+	model := resp.Model
+	if model == "" {
+		model = fallbackModel
+	}
+
+	usage := resp.Usage
+	return message.TokenUsageData{
+		Model:            model,
+		Status:           status,
+		InputTokens:      usage.InputTokens,
+		CachedTokens:     usage.InputTokensDetails.CachedTokens,
+		CacheWriteTokens: usage.InputTokensDetails.CacheWriteTokens,
+		OutputTokens:     usage.OutputTokens,
+		ReasoningTokens:  usage.OutputTokensDetails.ReasoningTokens,
+		TotalTokens:      usage.TotalTokens,
+	}, true
 }
 
 func (o *OpenAIAdapter) TransformToolDeclarations(tools []base.ITool[any, any]) ([]responses.ToolUnionParam, error) {
@@ -230,11 +253,27 @@ func (o *OpenAIAdapter) Invoke(ctx context.Context, inputs []message.Message, co
 
 		seenReasoning := make(map[int64]bool)
 
+		emitUsage := func(resp responses.Response, status string) {
+			usage, ok := usageFromResponse(resp, status, config.Model)
+			if !ok {
+				if status != message.TokenUsageStatusFailed {
+					o.logger.Warn("provider response without usage", "status", status, "model", resp.Model)
+				}
+				return
+			}
+			outputChannel <- message.NewTokenUsageMessage(usage)
+		}
+
 		for stream.Next() {
 			event := stream.Current()
 			switch event.Type {
+			case "response.completed":
+				emitUsage(event.AsResponseCompleted().Response, message.TokenUsageStatusCompleted)
+			case "response.incomplete":
+				emitUsage(event.AsResponseIncomplete().Response, message.TokenUsageStatusIncomplete)
 			case "response.failed":
 				resp := event.AsResponseFailed().Response
+				emitUsage(resp, message.TokenUsageStatusFailed)
 				err := resp.Error
 				// usage := resp.Usage
 				// cb(&messages.ResponseStatsMessage{
