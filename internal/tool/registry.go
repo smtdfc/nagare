@@ -13,7 +13,7 @@ import (
 type Metadata struct {
 	tool            base.ITool[any, any]
 	routingRequired bool
-	pluginID        string
+	ownerID         string
 }
 
 type Registry struct {
@@ -52,40 +52,40 @@ func (t *Registry) Register(tool base.ITool[any, any], routingRequired bool) {
 	}
 }
 
-func (t *Registry) RegisterPluginTool(tool base.ITool[any, any], pluginID string, routingRequired bool) error {
+func (t *Registry) RegisterOwnedTool(tool base.ITool[any, any], ownerID string, routingRequired bool) error {
 	name := strings.TrimSpace(tool.GetName())
-	pluginID = strings.TrimSpace(pluginID)
+	ownerID = strings.TrimSpace(ownerID)
 	if name == "" {
-		return fmt.Errorf("plugin tool name cannot be empty")
+		return fmt.Errorf("tool name cannot be empty")
 	}
-	if pluginID == "" {
-		return fmt.Errorf("plugin id cannot be empty")
+	if ownerID == "" {
+		return fmt.Errorf("owner id cannot be empty")
 	}
 
 	t.mu.Lock()
 	defer t.mu.Unlock()
 
 	if existing, exist := t.tools[name]; exist {
-		if existing.pluginID == "" {
+		if existing.ownerID == "" {
 			return fmt.Errorf("tool %q is reserved by a built-in tool", name)
 		}
-		if existing.pluginID != pluginID {
-			return fmt.Errorf("tool %q is already registered by another plugin", name)
+		if existing.ownerID != ownerID {
+			return fmt.Errorf("tool %q is already registered by another owner", name)
 		}
 	}
 
 	t.tools[name] = Metadata{
 		tool:            tool,
 		routingRequired: routingRequired,
-		pluginID:        pluginID,
+		ownerID:         ownerID,
 	}
 
 	return nil
 }
 
-func (t *Registry) UnregisterPluginTools(pluginID string) []string {
-	pluginID = strings.TrimSpace(pluginID)
-	if pluginID == "" {
+func (t *Registry) UnregisterOwnedTools(ownerID string) []string {
+	ownerID = strings.TrimSpace(ownerID)
+	if ownerID == "" {
 		return nil
 	}
 
@@ -94,7 +94,7 @@ func (t *Registry) UnregisterPluginTools(pluginID string) []string {
 
 	removed := make([]string, 0)
 	for name, metadata := range t.tools {
-		if metadata.pluginID != pluginID {
+		if metadata.ownerID != ownerID {
 			continue
 		}
 
@@ -103,20 +103,20 @@ func (t *Registry) UnregisterPluginTools(pluginID string) []string {
 	}
 	sort.Strings(removed)
 
-	delete(t.pluginCats, pluginID)
+	delete(t.pluginCats, ownerID)
 	return removed
 }
 
-func (t *Registry) RegisterPluginCategories(pluginID string, categories map[string]string) {
-	pluginID = strings.TrimSpace(pluginID)
-	if pluginID == "" {
+func (t *Registry) RegisterPluginCategories(ownerID string, categories map[string]string) {
+	ownerID = strings.TrimSpace(ownerID)
+	if ownerID == "" {
 		return
 	}
 
 	t.mu.Lock()
 	defer t.mu.Unlock()
 
-	t.pluginCats[pluginID] = categories
+	t.pluginCats[ownerID] = categories
 }
 
 func (t *Registry) GetToolList() []base.ITool[any, any] {

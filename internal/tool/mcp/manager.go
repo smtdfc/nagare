@@ -2,17 +2,11 @@ package mcp
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"net/http"
-	"os"
 	"os/exec"
 	"path/filepath"
-	"reflect"
-	"runtime"
-	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -23,44 +17,21 @@ import (
 	"github.com/smtdfc/nagare/core/domains"
 	apperrors "github.com/smtdfc/nagare/core/errors"
 	"github.com/smtdfc/nagare/core/tool"
+	"github.com/smtdfc/nagare/pkgs/helpers"
+	"github.com/smtdfc/nagare/pkgs/io"
 	"github.com/smtdfc/nagare/pkgs/logger"
+	"github.com/smtdfc/nagare/pkgs/network"
 	"github.com/smtdfc/nagare/pkgs/paths"
 )
 
 const clientVersion = "0.1.0"
 
-type session struct {
-	mu              sync.Mutex
-	callMu          sync.Mutex
-	serverID        string
-	config          *domains.McpServer
-	client          *mcp.ClientSession
-	cmd             *exec.Cmd
-	serverName      string
-	serverVersion   string
-	protocolVersion string
-	discovered      []*mcp.Tool
-	tools           []*domains.McpTool
-	connectedAt     time.Time
-	lastError       string
-}
-
-type Manager struct {
-	logger           *logger.Logger
-	serverRepo       *repositories.McpServerRepository
-	toolMgr          *tool.Manager
-	mu               sync.RWMutex
-	sessions         map[string]*session
-	transportFactory func(ctx context.Context, cfg *domains.McpServer) (mcp.Transport, *exec.Cmd, error)
-}
-
 func ownerKey(serverID string) string {
 	return "mcp:" + serverID
 }
 
-func shortHash(s string) string {
-	hash := sha256.Sum256([]byte(s))
-	return hex.EncodeToString(hash[:])[:8]
+func isNotFound(err error) bool {
+	return errors.Is(err, repositories.ErrNotFound)
 }
 
 func cloneServer(server *domains.McpServer) *domains.McpServer {
@@ -82,72 +53,23 @@ func cloneServer(server *domains.McpServer) *domains.McpServer {
 	return &clone
 }
 
-func stringSliceEqual(a, b []string) bool {
-	if len(a) != len(b) {
-		return false
-	}
-	return slices.Equal(a, b)
-}
-
-func stringMapEqual(a, b map[string]string) bool {
-	return reflect.DeepEqual(a, b)
-}
-
 func transportRelevantChanged(old, next *domains.McpServer) bool {
 	return old.Transport != next.Transport ||
 		old.Command != next.Command ||
 		old.Cwd != next.Cwd ||
 		old.URL != next.URL ||
-		!stringSliceEqual(old.Args, next.Args) ||
-		!stringMapEqual(old.Env, next.Env) ||
-		!stringMapEqual(old.Headers, next.Headers)
+		!helpers.StringSliceEqual(old.Args, next.Args) ||
+		!helpers.StringMapEqual(old.Env, next.Env) ||
+		!helpers.StringMapEqual(old.Headers, next.Headers)
 }
 
-type boundedBuffer struct {
-	mu    sync.Mutex
-	buf   []byte
-	limit int
-}
-
-func (b *boundedBuffer) Write(p []byte) (int, error) {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	b.buf = append(b.buf, p...)
-	if len(b.buf) > b.limit {
-		b.buf = append([]byte(nil), b.buf[len(b.buf)-b.limit:]...)
-	}
-	return len(p), nil
-}
-
-type headerRoundTripper struct {
-	headers map[string]string
-}
-
-func (t headerRoundTripper) RoundTrip(req *http.Request) (*http.Response, error) {
-	clone := req.Clone(req.Context())
-	for k, v := range t.headers {
-		clone.Header.Set(k, v)
-	}
-	return http.DefaultTransport.RoundTrip(clone)
-}
-
-func sanitizedEnv(extra map[string]string) []string {
-	env := []string{"PATH=" + os.Getenv("PATH")}
-	if runtime.GOOS == "windows" {
-		if systemRoot := os.Getenv("SystemRoot"); systemRoot != "" {
-			env = append(env, "SystemRoot="+systemRoot)
-		}
-	}
-	for k, v := range extra {
-		env = append(env, k+"="+v)
-	}
-	return env
-}
-
-func killCmd(cmd *exec.Cmd) {
-	if cmd != nil && cmd.Process != nil {
-		_ = cmd.Process.Kill()
-	}
+type Manager struct {
+	logger           *logger.Logger
+	serverRepo       *repositories.McpServerRepository
+	toolMgr          *tool.Manager
+	mu               sync.RWMutex
+	sessions         map[string]*session
+	transportFactory func(ctx context.Context, cfg *domains.McpServer) (mcp.Transport, *exec.Cmd, error)
 }
 
 func (m *Manager) buildTransport(ctx context.Context, cfg *domains.McpServer) (mcp.Transport, *exec.Cmd, error) {
@@ -158,19 +80,19 @@ func (m *Manager) buildTransport(ctx context.Context, cfg *domains.McpServer) (m
 	switch cfg.Transport {
 	case domains.McpTransportStdio:
 		cmd := exec.Command(cfg.Command, cfg.Args...)
-		cmd.Env = sanitizedEnv(cfg.Env)
+		cmd.Env = helpers.SanitizedEnv(cfg.Env)
 		cmd.Dir = cfg.Cwd
 		if cmd.Dir == "" {
 			cmd.Dir = paths.DataDir
 		} else if !filepath.IsAbs(cmd.Dir) {
 			cmd.Dir = filepath.Join(paths.DataDir, cmd.Dir)
 		}
-		cmd.Stderr = &boundedBuffer{limit: 64 * 1024}
+		cmd.Stderr = &io.BoundedBuffer{Limit: 64 * 1024}
 		return &mcp.CommandTransport{Command: cmd}, cmd, nil
 	case domains.McpTransportHTTP:
 		transport := &mcp.StreamableClientTransport{
 			Endpoint:   cfg.URL,
-			HTTPClient: &http.Client{Transport: headerRoundTripper{headers: cfg.Headers}},
+			HTTPClient: &http.Client{Transport: network.HeaderRoundTripper{Headers: cfg.Headers}},
 		}
 		return transport, nil, nil
 	default:
@@ -187,10 +109,6 @@ func (m *Manager) getServer(ctx context.Context, id string) (*domains.McpServer,
 		return nil, err
 	}
 	return server, nil
-}
-
-func isNotFound(err error) bool {
-	return errors.Is(err, repositories.ErrNotFound)
 }
 
 func (m *Manager) ensureEntry(server *domains.McpServer) *session {
@@ -248,7 +166,7 @@ func (m *Manager) listAndApplyLocked(ctx context.Context, entry *session) error 
 
 	owner := ownerKey(entry.serverID)
 	if registry != nil {
-		registry.UnregisterPluginTools(owner)
+		registry.UnregisterOwnedTools(owner)
 	}
 
 	domainTools := make([]*domains.McpTool, 0, len(discovered))
@@ -257,14 +175,14 @@ func (m *Manager) listAndApplyLocked(ctx context.Context, entry *session) error 
 		if registry != nil {
 			if existing := registry.FindByName(exposed); existing != nil {
 				if proxy, ok := existing.(*toolProxy); !ok || proxy.serverID != entry.serverID {
-					exposed = exposed + "_" + shortHash(entry.serverID)
+					exposed = exposed + "_" + helpers.ShortHash(entry.serverID)
 				}
 			}
 		}
 
 		proxy := newToolProxy(m, entry, discoveredTool, exposed)
 		if registry != nil {
-			if err := registry.RegisterPluginTool(proxy, owner, true); err != nil {
+			if err := registry.RegisterOwnedTool(proxy, owner, true); err != nil {
 				m.logger.Warn("register mcp tool failed", "server_id", entry.serverID, "tool", discoveredTool.Name, "err", err)
 				continue
 			}
@@ -292,11 +210,11 @@ func (m *Manager) disconnectLocked(entry *session) {
 		_ = entry.client.Close()
 		entry.client = nil
 	}
-	killCmd(entry.cmd)
+	helpers.KillCmd(entry.cmd)
 	entry.cmd = nil
 
 	if m.toolMgr != nil {
-		m.toolMgr.GetRegistry().UnregisterPluginTools(ownerKey(entry.serverID))
+		m.toolMgr.GetRegistry().UnregisterOwnedTools(ownerKey(entry.serverID))
 	}
 
 	entry.discovered = nil
@@ -315,7 +233,7 @@ func (m *Manager) connectLocked(ctx context.Context, entry *session) error {
 	client := mcp.NewClient(&mcp.Implementation{Name: "nagare", Version: clientVersion}, nil)
 	sess, err := client.Connect(ctx, transport, nil)
 	if err != nil {
-		killCmd(cmd)
+		helpers.KillCmd(cmd)
 		entry.lastError = err.Error()
 		return errors.Join(apperrors.ErrMcpConnectFailed, err)
 	}
@@ -334,7 +252,7 @@ func (m *Manager) connectLocked(ctx context.Context, entry *session) error {
 
 	if err := m.listAndApplyLocked(ctx, entry); err != nil {
 		_ = sess.Close()
-		killCmd(cmd)
+		helpers.KillCmd(cmd)
 		entry.client = nil
 		entry.cmd = nil
 		entry.connectedAt = time.Time{}
@@ -451,7 +369,7 @@ func (m *Manager) Update(ctx context.Context, id string, updated *domains.McpSer
 
 	wasConnected := entry.client != nil
 	changed := transportRelevantChanged(entry.config, updated)
-	categoriesChanged := !stringSliceEqual(entry.config.Categories, updated.Categories)
+	categoriesChanged := !helpers.StringSliceEqual(entry.config.Categories, updated.Categories)
 	entry.config = cloneServer(updated)
 
 	switch {

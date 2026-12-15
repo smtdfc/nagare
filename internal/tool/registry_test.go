@@ -171,31 +171,31 @@ func TestManager_Call_PropagatesToolError(t *testing.T) {
 	assert.ErrorIs(t, err, assert.AnError)
 }
 
-func TestRegistry_RegisterPluginTool_RejectsBuiltinName(t *testing.T) {
+func TestRegistry_RegisterOwnedTool_RejectsBuiltinName(t *testing.T) {
 	registry := NewToolRegistry()
 	registry.Register(&fakeTool{name: "lookup"}, true)
 
-	err := registry.RegisterPluginTool(&fakeTool{name: "lookup"}, "plugin-1", true)
+	err := registry.RegisterOwnedTool(&fakeTool{name: "lookup"}, "plugin-1", true)
 
 	require.Error(t, err)
 }
 
-func TestRegistry_RegisterPluginTool_RejectsOtherOwner(t *testing.T) {
+func TestRegistry_RegisterOwnedTool_RejectsOtherOwner(t *testing.T) {
 	registry := NewToolRegistry()
 
-	require.NoError(t, registry.RegisterPluginTool(&fakeTool{name: "lookup"}, "plugin-1", true))
-	err := registry.RegisterPluginTool(&fakeTool{name: "lookup"}, "plugin-2", true)
+	require.NoError(t, registry.RegisterOwnedTool(&fakeTool{name: "lookup"}, "plugin-1", true))
+	err := registry.RegisterOwnedTool(&fakeTool{name: "lookup"}, "plugin-2", true)
 
 	require.Error(t, err)
 }
 
-func TestRegistry_UnregisterPluginTools_RemovesOnlyOwnedTools(t *testing.T) {
+func TestRegistry_UnregisterOwnedTools_RemovesOnlyOwnedTools(t *testing.T) {
 	registry := NewToolRegistry()
 	registry.Register(&fakeTool{name: "builtin"}, true)
-	require.NoError(t, registry.RegisterPluginTool(&fakeTool{name: "plugin-a"}, "plugin-1", true))
-	require.NoError(t, registry.RegisterPluginTool(&fakeTool{name: "plugin-b"}, "plugin-2", true))
+	require.NoError(t, registry.RegisterOwnedTool(&fakeTool{name: "plugin-a"}, "plugin-1", true))
+	require.NoError(t, registry.RegisterOwnedTool(&fakeTool{name: "plugin-b"}, "plugin-2", true))
 
-	removed := registry.UnregisterPluginTools("plugin-1")
+	removed := registry.UnregisterOwnedTools("plugin-1")
 
 	assert.Equal(t, []string{"plugin-a"}, removed)
 	assert.Nil(t, registry.FindByName("plugin-a"))

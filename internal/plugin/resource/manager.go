@@ -32,7 +32,7 @@ func (m *Manager) RegisterTool(pluginID string, definition contracts.PluginTool)
 		m.eventBus,
 	)
 
-	if err := registry.RegisterPluginTool(proxy, pluginID, true); err != nil {
+	if err := registry.RegisterOwnedTool(proxy, pluginID, true); err != nil {
 		return err
 	}
 
@@ -66,7 +66,7 @@ func (m *Manager) Release(pluginID string) {
 		return
 	}
 
-	removed := m.toolMgr.GetRegistry().UnregisterPluginTools(pluginID)
+	removed := m.toolMgr.GetRegistry().UnregisterOwnedTools(pluginID)
 	prompt.ClearPluginSystemPrompt(pluginID)
 
 	m.logger.Info("released plugin resources", "plugin_id", pluginID, "tools", strings.Join(removed, ", "))
