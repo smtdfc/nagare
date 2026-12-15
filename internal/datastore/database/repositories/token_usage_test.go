@@ -11,9 +11,10 @@ import (
 	"github.com/smtdfc/nagare/core/domains"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"github.com/uptrace/bun"
 )
 
-func newTokenUsageTestRepository(t *testing.T) (*TokenUsageRepository, *SessionRepository) {
+func newTokenUsageTestRepository(t *testing.T) (*TokenUsageRepository, *SessionRepository, *bun.DB) {
 	t.Helper()
 
 	db, err := database.InitDatabase(&filesystem.DataPaths{
@@ -22,7 +23,7 @@ func newTokenUsageTestRepository(t *testing.T) (*TokenUsageRepository, *SessionR
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = db.Close() })
 
-	return NewTokenUsageRepository(db), NewSessionRepository(db)
+	return NewTokenUsageRepository(db), NewSessionRepository(db), db
 }
 
 func seedTokenUsageSessions(t *testing.T, sessions *SessionRepository) (string, string) {
@@ -37,12 +38,17 @@ func seedTokenUsageSessions(t *testing.T, sessions *SessionRepository) (string, 
 }
 
 func TestTokenUsageRepository_SummaryGroups(t *testing.T) {
-	repo, sessions := newTokenUsageTestRepository(t)
+	repo, sessions, db := newTokenUsageTestRepository(t)
 	ctx := context.Background()
 	firstID, secondID := seedTokenUsageSessions(t, sessions)
 
-	providerA := "11111111-1111-1111-1111-111111111111"
-	providerB := "22222222-2222-2222-2222-222222222222"
+	providerRepo := NewModelProviderRepository(db)
+	createdA := &domains.ModelProvider{Name: "Groq", BaseURL: "https://api.groq.com/openai/v1", APIKey: "key", Compatible: domains.OpenAI}
+	require.NoError(t, providerRepo.Create(ctx, createdA))
+	createdB := &domains.ModelProvider{Name: "OpenRouter", BaseURL: "https://openrouter.ai/api/v1", APIKey: "key", Compatible: domains.OpenAI}
+	require.NoError(t, providerRepo.Create(ctx, createdB))
+	providerA := createdA.ID
+	providerB := createdB.ID
 	day1Morning := time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC)
 	day1Evening := time.Date(2026, 12, 1, 20, 0, 0, 0, time.UTC)
 	day2 := time.Date(2026, 12, 2, 9, 0, 0, 0, time.UTC)
@@ -90,10 +96,19 @@ func TestTokenUsageRepository_SummaryGroups(t *testing.T) {
 	byProvider, err := repo.Summary(ctx, domains.UsageFilter{}, domains.UsageGroupByProvider)
 	require.NoError(t, err)
 	require.Len(t, byProvider, 2)
-	assert.Equal(t, providerA, byProvider[0].Key)
-	assert.Equal(t, providerA, byProvider[0].ProviderID)
-	assert.Equal(t, int64(150), byProvider[0].TotalTokens)
-	assert.Equal(t, providerB, byProvider[1].ProviderID)
+	foundProviderA := false
+	for _, row := range byProvider {
+		if row.ProviderID == providerA {
+			foundProviderA = true
+			assert.Equal(t, providerA, row.Key)
+			assert.Equal(t, "Groq", row.ProviderName)
+			assert.Equal(t, int64(150), row.TotalTokens)
+		}
+		if row.ProviderID == providerB {
+			assert.Equal(t, "OpenRouter", row.ProviderName)
+		}
+	}
+	assert.True(t, foundProviderA)
 
 	bySession, err := repo.Summary(ctx, domains.UsageFilter{}, domains.UsageGroupBySession)
 	require.NoError(t, err)
@@ -103,6 +118,7 @@ func TestTokenUsageRepository_SummaryGroups(t *testing.T) {
 		if row.SessionID == firstID {
 			foundFirst = true
 			assert.Equal(t, firstID, row.Key)
+			assert.Equal(t, "First", row.SessionTitle)
 			assert.Equal(t, int64(150), row.TotalTokens)
 			assert.Equal(t, int64(2), row.Responses)
 		}
@@ -127,7 +143,7 @@ func TestTokenUsageRepository_SummaryGroups(t *testing.T) {
 }
 
 func TestTokenUsageRepository_SessionSummary(t *testing.T) {
-	repo, sessions := newTokenUsageTestRepository(t)
+	repo, sessions, _ := newTokenUsageTestRepository(t)
 	ctx := context.Background()
 	firstID, _ := seedTokenUsageSessions(t, sessions)
 

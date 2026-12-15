@@ -15,7 +15,9 @@ func (m *UsageMapper) ToDto(entity *domains.TokenUsageAggregate) *rest.UsageAggr
 	return &rest.UsageAggregate{
 		Key:              entity.Key,
 		SessionID:        entity.SessionID,
+		SessionTitle:     entity.SessionTitle,
 		ProviderID:       entity.ProviderID,
+		ProviderName:     entity.ProviderName,
 		Model:            entity.Model,
 		Kind:             entity.Kind,
 		InputTokens:      entity.InputTokens,

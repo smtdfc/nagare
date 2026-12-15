@@ -20,7 +20,9 @@ type GetUsageSummaryRequest struct {
 type UsageAggregate struct {
 	Key              string `json:"key"`
 	SessionID        string `json:"session_id,omitempty"`
+	SessionTitle     string `json:"session_title,omitempty"`
 	ProviderID       string `json:"provider_id,omitempty"`
+	ProviderName     string `json:"provider_name,omitempty"`
 	Model            string `json:"model,omitempty"`
 	Kind             string `json:"kind,omitempty"`
 	InputTokens      int64  `json:"input_tokens"`

@@ -44,7 +44,9 @@ type UsageFilter struct {
 type TokenUsageAggregate struct {
 	Key              string
 	SessionID        string
+	SessionTitle     string
 	ProviderID       string
+	ProviderName     string
 	Model            string
 	Kind             string
 	InputTokens      int64

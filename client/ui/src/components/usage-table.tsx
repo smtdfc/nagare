@@ -16,6 +16,16 @@ function shortKey(key: string) {
   return key.length > 18 ? `${key.slice(0, 18)}…` : key;
 }
 
+export function usageRowLabel(row: UsageAggregate) {
+  if (row.provider_name) {
+    return row.provider_name;
+  }
+  if (row.session_title) {
+    return row.session_title;
+  }
+  return row.key;
+}
+
 export default function UsageTable({
   rows,
   groupBy,
@@ -52,9 +62,9 @@ export default function UsageTable({
             >
               <td
                 className="max-w-56 truncate px-4 py-3 font-mono text-xs"
-                title={row.key}
+                title={usageRowLabel(row)}
               >
-                {shortKey(row.key) || "—"}
+                {shortKey(usageRowLabel(row)) || "—"}
               </td>
               <td className="px-4 py-3 text-right tabular-nums">
                 {formatUsageValue(row.input_tokens)}

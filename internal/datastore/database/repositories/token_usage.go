@@ -56,17 +56,19 @@ func (r *TokenUsageRepository) CreateBatch(ctx context.Context, usages []*domain
 }
 
 var usageGroupByExprs = map[string]string{
-	domains.UsageGroupByDay:      "date(created_at)",
-	domains.UsageGroupByModel:    "model",
-	domains.UsageGroupByProvider: "COALESCE(provider, '')",
-	domains.UsageGroupBySession:  "session",
-	domains.UsageGroupByKind:     "kind",
+	domains.UsageGroupByDay:      "date(tu.created_at)",
+	domains.UsageGroupByModel:    "tu.model",
+	domains.UsageGroupByProvider: "COALESCE(tu.provider, '')",
+	domains.UsageGroupBySession:  "tu.session",
+	domains.UsageGroupByKind:     "tu.kind",
 }
 
 type usageAggregateRow struct {
 	Key              string `bun:"key"`
 	SessionID        string `bun:"session_id"`
+	SessionTitle     string `bun:"session_title"`
 	ProviderID       string `bun:"provider_id"`
+	ProviderName     string `bun:"provider_name"`
 	Model            string `bun:"model"`
 	Kind             string `bun:"kind"`
 	InputTokens      int64  `bun:"input_tokens"`
@@ -82,7 +84,9 @@ func (row *usageAggregateRow) toDomain() *domains.TokenUsageAggregate {
 	return &domains.TokenUsageAggregate{
 		Key:              row.Key,
 		SessionID:        row.SessionID,
+		SessionTitle:     row.SessionTitle,
 		ProviderID:       row.ProviderID,
+		ProviderName:     row.ProviderName,
 		Model:            row.Model,
 		Kind:             row.Kind,
 		InputTokens:      row.InputTokens,
@@ -111,50 +115,65 @@ func (r *TokenUsageRepository) queryAggregates(ctx context.Context, filter domai
 	clauses := []string{"1 = 1"}
 	args := make([]any, 0, 6)
 	if filter.From != nil {
-		clauses = append(clauses, "created_at >= ?")
+		clauses = append(clauses, "tu.created_at >= ?")
 		args = append(args, *filter.From)
 	}
 	if filter.To != nil {
-		clauses = append(clauses, "created_at <= ?")
+		clauses = append(clauses, "tu.created_at <= ?")
 		args = append(args, *filter.To)
 	}
 	if filter.ProviderID != "" {
-		clauses = append(clauses, "provider = ?")
+		clauses = append(clauses, "tu.provider = ?")
 		args = append(args, filter.ProviderID)
 	}
 	if filter.Model != "" {
-		clauses = append(clauses, "model = ?")
+		clauses = append(clauses, "tu.model = ?")
 		args = append(args, filter.Model)
 	}
 	if filter.SessionID != "" {
-		clauses = append(clauses, "session = ?")
+		clauses = append(clauses, "tu.session = ?")
 		args = append(args, filter.SessionID)
 	}
 	if filter.Kind != "" {
-		clauses = append(clauses, "kind = ?")
+		clauses = append(clauses, "tu.kind = ?")
 		args = append(args, filter.Kind)
+	}
+
+	sessionTitleExpr := "''"
+	if groupBy == domains.UsageGroupBySession {
+		sessionTitleExpr = "COALESCE(MAX(s.title), '')"
+	}
+	providerNameExpr := "''"
+	if groupBy == domains.UsageGroupByProvider {
+		providerNameExpr = "COALESCE(MAX(mp.name), '')"
 	}
 
 	var sb strings.Builder
 	fmt.Fprintf(&sb, `SELECT %s AS key,
 			%s AS session_id,
+			%s AS session_title,
 			%s AS provider_id,
+			%s AS provider_name,
 			%s AS model,
 			%s AS kind,
-			COALESCE(SUM(input_tokens), 0) AS input_tokens,
-			COALESCE(SUM(cached_tokens), 0) AS cached_tokens,
-			COALESCE(SUM(cache_write_tokens), 0) AS cache_write_tokens,
-			COALESCE(SUM(output_tokens), 0) AS output_tokens,
-			COALESCE(SUM(reasoning_tokens), 0) AS reasoning_tokens,
-			COALESCE(SUM(total_tokens), 0) AS total_tokens,
+			COALESCE(SUM(tu.input_tokens), 0) AS input_tokens,
+			COALESCE(SUM(tu.cached_tokens), 0) AS cached_tokens,
+			COALESCE(SUM(tu.cache_write_tokens), 0) AS cache_write_tokens,
+			COALESCE(SUM(tu.output_tokens), 0) AS output_tokens,
+			COALESCE(SUM(tu.reasoning_tokens), 0) AS reasoning_tokens,
+			COALESCE(SUM(tu.total_tokens), 0) AS total_tokens,
 			COUNT(*) AS responses
-		FROM token_usages
+		FROM token_usages tu
+		LEFT JOIN sessions s ON s.id = tu.session
+		LEFT JOIN model_providers mp ON mp.id = tu.provider
 		WHERE %s`,
 		keyExpr,
-		dimExpr(groupBy, domains.UsageGroupBySession, "session"),
-		dimExpr(groupBy, domains.UsageGroupByProvider, "COALESCE(provider, '')"),
-		dimExpr(groupBy, domains.UsageGroupByModel, "model"),
-		dimExpr(groupBy, domains.UsageGroupByKind, "kind"),
+		dimExpr(groupBy, domains.UsageGroupBySession, "tu.session"),
+		sessionTitleExpr,
+		dimExpr(groupBy, domains.UsageGroupByProvider, "COALESCE(tu.provider, '')"),
+		providerNameExpr,
+		dimExpr(groupBy, domains.UsageGroupByModel, "tu.model"),
+		dimExpr(groupBy, domains.UsageGroupByKind, "tu.kind"),
 		strings.Join(clauses, " AND "),
 	)
 	if groupBy != "" {

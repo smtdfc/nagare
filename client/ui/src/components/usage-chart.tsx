@@ -1,6 +1,7 @@
 import type { UsageAggregate } from "@nagare-app/dtos";
 
 import { formatUsageValue } from "@/components/usage-stat-card";
+import { usageRowLabel } from "@/components/usage-table";
 import { cn } from "@/lib/utils";
 
 function barLabel(key: string, isDay: boolean) {
@@ -49,7 +50,7 @@ export default function UsageChart({
             <div
               key={`${row.key}-${index}`}
               className="flex w-10 shrink-0 flex-col items-center gap-1.5"
-              title={`${row.key}: ${formatUsageValue(row.total_tokens)} tokens (input ${formatUsageValue(row.input_tokens)}, output ${formatUsageValue(row.output_tokens)}, ${formatUsageValue(row.responses)} responses)`}
+              title={`${usageRowLabel(row)}: ${formatUsageValue(row.total_tokens)} tokens (input ${formatUsageValue(row.input_tokens)}, output ${formatUsageValue(row.output_tokens)}, ${formatUsageValue(row.responses)} responses)`}
             >
               <div className="flex h-44 w-full flex-col justify-end">
                 <div
@@ -69,7 +70,7 @@ export default function UsageChart({
                 />
               </div>
               <span className="w-full truncate text-center text-[10px] text-muted-foreground">
-                {barLabel(row.key, isDayGrouping)}
+                {barLabel(usageRowLabel(row), isDayGrouping)}
               </span>
             </div>
           ))}
