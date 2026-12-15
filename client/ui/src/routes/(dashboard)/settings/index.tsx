@@ -1,5 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { MessagesSquareIcon, Plug2, PlugZapIcon, RadioIcon } from "lucide-react";
+import {
+  ChartColumnIcon,
+  MessagesSquareIcon,
+  Plug2,
+  PlugZapIcon,
+  RadioIcon,
+} from "lucide-react";
 
 import { SettingItem, type SettingSection } from "@/components/setting-item";
 
@@ -19,6 +25,12 @@ const settingSections: SettingSection[] = [
         description: "Manage the default models used in conversations.",
         icon: MessagesSquareIcon,
         to: "/settings/conversation",
+      },
+      {
+        title: "Token usage",
+        description: "View provider-reported token usage statistics.",
+        icon: ChartColumnIcon,
+        to: "/settings/usage",
       },
     ],
   },

@@ -7,6 +7,7 @@ export interface SettingItem {
   icon: LucideIcon;
   to:
     | "/settings/conversation"
+    | "/settings/usage"
     | "/settings/plugins"
     | "/settings/channels"
     | "/settings/mcp";

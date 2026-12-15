@@ -21,6 +21,7 @@ import { Route as dashboardSettingsChannelsRouteImport } from './routes/(dashboa
 import { Route as dashboardSettingsConversationRouteImport } from './routes/(dashboard)/settings/conversation'
 import { Route as dashboardSettingsMcpRouteImport } from './routes/(dashboard)/settings/mcp'
 import { Route as dashboardSettingsPluginsRouteImport } from './routes/(dashboard)/settings/plugins'
+import { Route as dashboardSettingsUsageRouteImport } from './routes/(dashboard)/settings/usage'
 
 const dashboardRouteRoute = dashboardRouteRouteImport.update({
   id: '/(dashboard)',
@@ -85,6 +86,11 @@ const dashboardSettingsPluginsRoute =
     path: '/plugins',
     getParentRoute: () => dashboardSettingsRouteRoute,
   } as any)
+const dashboardSettingsUsageRoute = dashboardSettingsUsageRouteImport.update({
+  id: '/usage',
+  path: '/usage',
+  getParentRoute: () => dashboardSettingsRouteRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof dashboardIndexRoute
@@ -97,6 +103,7 @@ export interface FileRoutesByFullPath {
   '/settings/conversation': typeof dashboardSettingsConversationRoute
   '/settings/mcp': typeof dashboardSettingsMcpRoute
   '/settings/plugins': typeof dashboardSettingsPluginsRoute
+  '/settings/usage': typeof dashboardSettingsUsageRoute
   '/settings/': typeof dashboardSettingsIndexRoute
 }
 export interface FileRoutesByTo {
@@ -109,6 +116,7 @@ export interface FileRoutesByTo {
   '/settings/conversation': typeof dashboardSettingsConversationRoute
   '/settings/mcp': typeof dashboardSettingsMcpRoute
   '/settings/plugins': typeof dashboardSettingsPluginsRoute
+  '/settings/usage': typeof dashboardSettingsUsageRoute
   '/settings': typeof dashboardSettingsIndexRoute
 }
 export interface FileRoutesById {
@@ -124,6 +132,7 @@ export interface FileRoutesById {
   '/(dashboard)/settings/conversation': typeof dashboardSettingsConversationRoute
   '/(dashboard)/settings/mcp': typeof dashboardSettingsMcpRoute
   '/(dashboard)/settings/plugins': typeof dashboardSettingsPluginsRoute
+  '/(dashboard)/settings/usage': typeof dashboardSettingsUsageRoute
   '/(dashboard)/settings/': typeof dashboardSettingsIndexRoute
 }
 export interface FileRouteTypes {
@@ -139,6 +148,7 @@ export interface FileRouteTypes {
     | '/settings/conversation'
     | '/settings/mcp'
     | '/settings/plugins'
+    | '/settings/usage'
     | '/settings/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -151,6 +161,7 @@ export interface FileRouteTypes {
     | '/settings/conversation'
     | '/settings/mcp'
     | '/settings/plugins'
+    | '/settings/usage'
     | '/settings'
   id:
     | '__root__'
@@ -165,6 +176,7 @@ export interface FileRouteTypes {
     | '/(dashboard)/settings/conversation'
     | '/(dashboard)/settings/mcp'
     | '/(dashboard)/settings/plugins'
+    | '/(dashboard)/settings/usage'
     | '/(dashboard)/settings/'
   fileRoutesById: FileRoutesById
 }
@@ -259,6 +271,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof dashboardSettingsPluginsRouteImport
       parentRoute: typeof dashboardSettingsRouteRoute
     }
+    '/(dashboard)/settings/usage': {
+      id: '/(dashboard)/settings/usage'
+      path: '/usage'
+      fullPath: '/settings/usage'
+      preLoaderRoute: typeof dashboardSettingsUsageRouteImport
+      parentRoute: typeof dashboardSettingsRouteRoute
+    }
   }
 }
 
@@ -281,6 +300,7 @@ interface dashboardSettingsRouteRouteChildren {
   dashboardSettingsConversationRoute: typeof dashboardSettingsConversationRoute
   dashboardSettingsMcpRoute: typeof dashboardSettingsMcpRoute
   dashboardSettingsPluginsRoute: typeof dashboardSettingsPluginsRoute
+  dashboardSettingsUsageRoute: typeof dashboardSettingsUsageRoute
   dashboardSettingsIndexRoute: typeof dashboardSettingsIndexRoute
 }
 
@@ -290,6 +310,7 @@ const dashboardSettingsRouteRouteChildren: dashboardSettingsRouteRouteChildren =
     dashboardSettingsConversationRoute: dashboardSettingsConversationRoute,
     dashboardSettingsMcpRoute: dashboardSettingsMcpRoute,
     dashboardSettingsPluginsRoute: dashboardSettingsPluginsRoute,
+    dashboardSettingsUsageRoute: dashboardSettingsUsageRoute,
     dashboardSettingsIndexRoute: dashboardSettingsIndexRoute,
   }
 
