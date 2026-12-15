@@ -95,6 +95,7 @@ func RunMigration(db *bun.DB) error {
 		(*models.ModelProvider)(nil),
 		(*models.Session)(nil),
 		(*models.Channel)(nil),
+		(*models.McpServer)(nil),
 		(*models.Message)(nil),
 		(*models.KV)(nil),
 		(*models.Plugin)(nil),
