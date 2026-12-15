@@ -23,5 +23,5 @@ var GetActiveDisplayTool = DefineTool(
 		}
 		return GetActiveDisplayOutput{Num: num}, nil
 	},
-	[]base.ToolCategory{base.System},
+	[]base.ToolCategory{base.Display},
 )
