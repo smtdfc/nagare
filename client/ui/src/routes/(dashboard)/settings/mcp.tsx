@@ -38,12 +38,13 @@ import { toast } from "@/components/ui/toast";
 import { getErrorMessage } from "@/lib/error";
 import { cn } from "@/lib/utils";
 import McpServerCard from "@/components/mcp-server-card";
-import McpServerDialog, {
+import McpServerDialog from "@/components/mcp-server-dialog";
+import {
   parseCommaList,
   parseHeaderText,
   parseKeyValueText,
   type McpServerFormValues,
-} from "@/components/mcp-server-dialog";
+} from "@/components/mcp-server-form";
 import { mcpServersQuery, useMcpServers } from "@/queries/mcp";
 import { McpService } from "@/services/mcp";
 

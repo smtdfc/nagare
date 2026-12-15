@@ -12,68 +12,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
-import { Textarea } from "@/components/ui/textarea";
-
-export interface McpServerFormValues {
-  name: string;
-  transport: string;
-  command: string;
-  argsText: string;
-  cwd: string;
-  url: string;
-  envText: string;
-  headersText: string;
-  categoriesText: string;
-  approvalPolicy: string;
-  enabled: boolean;
-  clearSecrets: boolean;
-}
-
-export function parseCommaList(text: string): string[] {
-  return text
-    .split(",")
-    .map((part) => part.trim())
-    .filter((part) => part.length > 0);
-}
-
-export function parseKeyValueText(text: string): Record<string, string> {
-  const result: Record<string, string> = {};
-  for (const line of text.split("\n")) {
-    const trimmed = line.trim();
-    if (!trimmed) continue;
-    const separator = trimmed.indexOf("=");
-    if (separator <= 0) continue;
-    result[trimmed.slice(0, separator).trim()] = trimmed
-      .slice(separator + 1)
-      .trim();
-  }
-  return result;
-}
-
-export function parseHeaderText(text: string): Record<string, string> {
-  const result: Record<string, string> = {};
-  for (const line of text.split("\n")) {
-    const trimmed = line.trim();
-    if (!trimmed) continue;
-    const separator = trimmed.indexOf(":");
-    if (separator <= 0) continue;
-    result[trimmed.slice(0, separator).trim()] = trimmed
-      .slice(separator + 1)
-      .trim();
-  }
-  return result;
-}
+import McpSelectField from "@/components/mcp-select-field";
+import McpSwitchRow from "@/components/mcp-switch-row";
+import McpTextField from "@/components/mcp-text-field";
+import McpTextareaField from "@/components/mcp-textarea-field";
+import type { McpServerFormValues } from "@/components/mcp-server-form";
 
 const transportItems = [
   { label: "Stdio", value: "stdio" },
@@ -173,193 +116,122 @@ export default function McpServerDialog({
           </DialogHeader>
 
           <div className="flex flex-col gap-4">
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="mcp-server-name">Name</Label>
-              <Input
-                id="mcp-server-name"
-                value={name}
-                disabled={isSaving}
-                onChange={(event) => setName(event.target.value)}
-                placeholder="filesystem"
-              />
-            </div>
+            <McpTextField
+              id="mcp-server-name"
+              label="Name"
+              value={name}
+              placeholder="filesystem"
+              disabled={isSaving}
+              onChange={setName}
+            />
 
-            <div className="flex flex-col gap-1.5">
-              <Label>Transport</Label>
-              <Select
-                items={transportItems}
-                value={transport}
-                disabled={isSaving}
-                onValueChange={(value) => {
-                  if (value) setTransport(value);
-                }}
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    {transportItems.map((item) => (
-                      <SelectItem key={item.value} value={item.value}>
-                        {item.label}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
-            </div>
+            <McpSelectField
+              label="Transport"
+              value={transport}
+              items={transportItems}
+              disabled={isSaving}
+              onChange={setTransport}
+            />
 
             {transport === "http" ? (
               <>
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="mcp-server-url">URL</Label>
-                  <Input
-                    id="mcp-server-url"
-                    value={url}
-                    disabled={isSaving}
-                    onChange={(event) => setUrl(event.target.value)}
-                    placeholder="https://host.example/mcp"
-                    className="font-mono text-xs"
-                  />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="mcp-server-headers">
-                    Headers{server ? " (blank keeps saved headers)" : ""}
-                  </Label>
-                  <Textarea
-                    id="mcp-server-headers"
-                    value={headersText}
-                    disabled={isSaving}
-                    onChange={(event) => setHeadersText(event.target.value)}
-                    placeholder="Authorization: Bearer ..."
-                    rows={2}
-                    className="font-mono text-xs"
-                  />
-                </div>
+                <McpTextField
+                  id="mcp-server-url"
+                  label="URL"
+                  value={url}
+                  placeholder="https://host.example/mcp"
+                  mono
+                  disabled={isSaving}
+                  onChange={setUrl}
+                />
+                <McpTextareaField
+                  id="mcp-server-headers"
+                  label={
+                    server ? "Headers (blank keeps saved headers)" : "Headers"
+                  }
+                  value={headersText}
+                  placeholder="Authorization: Bearer ..."
+                  disabled={isSaving}
+                  onChange={setHeadersText}
+                />
               </>
             ) : (
               <>
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="mcp-server-command">Command</Label>
-                  <Input
-                    id="mcp-server-command"
-                    value={command}
-                    disabled={isSaving}
-                    onChange={(event) => setCommand(event.target.value)}
-                    placeholder="npx"
-                    className="font-mono text-xs"
-                  />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="mcp-server-args">
-                    Arguments (comma separated)
-                  </Label>
-                  <Input
-                    id="mcp-server-args"
-                    value={argsText}
-                    disabled={isSaving}
-                    onChange={(event) => setArgsText(event.target.value)}
-                    placeholder="-y, @modelcontextprotocol/server-filesystem, /srv/data"
-                    className="font-mono text-xs"
-                  />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="mcp-server-cwd">
-                    Working directory (optional)
-                  </Label>
-                  <Input
-                    id="mcp-server-cwd"
-                    value={cwd}
-                    disabled={isSaving}
-                    onChange={(event) => setCwd(event.target.value)}
-                    placeholder="Defaults to the Nagare data directory"
-                    className="font-mono text-xs"
-                  />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="mcp-server-env">
-                    Environment variables{server ? " (blank keeps saved values)" : ""}
-                  </Label>
-                  <Textarea
-                    id="mcp-server-env"
-                    value={envText}
-                    disabled={isSaving}
-                    onChange={(event) => setEnvText(event.target.value)}
-                    placeholder="API_KEY=..."
-                    rows={2}
-                    className="font-mono text-xs"
-                  />
-                </div>
+                <McpTextField
+                  id="mcp-server-command"
+                  label="Command"
+                  value={command}
+                  placeholder="npx"
+                  mono
+                  disabled={isSaving}
+                  onChange={setCommand}
+                />
+                <McpTextField
+                  id="mcp-server-args"
+                  label="Arguments (comma separated)"
+                  value={argsText}
+                  placeholder="-y, @modelcontextprotocol/server-filesystem, /srv/data"
+                  mono
+                  disabled={isSaving}
+                  onChange={setArgsText}
+                />
+                <McpTextField
+                  id="mcp-server-cwd"
+                  label="Working directory (optional)"
+                  value={cwd}
+                  placeholder="Defaults to the Nagare data directory"
+                  mono
+                  disabled={isSaving}
+                  onChange={setCwd}
+                />
+                <McpTextareaField
+                  id="mcp-server-env"
+                  label={
+                    server
+                      ? "Environment variables (blank keeps saved values)"
+                      : "Environment variables"
+                  }
+                  value={envText}
+                  placeholder="API_KEY=..."
+                  disabled={isSaving}
+                  onChange={setEnvText}
+                />
               </>
             )}
 
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="mcp-server-categories">
-                Categories (comma separated)
-              </Label>
-              <Input
-                id="mcp-server-categories"
-                value={categoriesText}
-                disabled={isSaving}
-                onChange={(event) => setCategoriesText(event.target.value)}
-                placeholder="Empty uses the default tool:mcp:<server name>"
-              />
-            </div>
+            <McpTextField
+              id="mcp-server-categories"
+              label="Categories (comma separated)"
+              value={categoriesText}
+              placeholder="Empty uses the default tool:mcp:<server name>"
+              disabled={isSaving}
+              onChange={setCategoriesText}
+            />
 
-            <div className="flex flex-col gap-1.5">
-              <Label>Approval policy</Label>
-              <Select
-                items={policyItems}
-                value={approvalPolicy}
-                disabled={isSaving}
-                onValueChange={(value) => {
-                  if (value) setApprovalPolicy(value);
-                }}
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    {policyItems.map((item) => (
-                      <SelectItem key={item.value} value={item.value}>
-                        {item.label}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
-              <p className="text-xs text-muted-foreground">
-                Auto skips approval prompts — only use it for servers you
-                fully trust.
-              </p>
-            </div>
+            <McpSelectField
+              label="Approval policy"
+              value={approvalPolicy}
+              items={policyItems}
+              hint="Auto skips approval prompts — only use it for servers you fully trust."
+              disabled={isSaving}
+              onChange={setApprovalPolicy}
+            />
 
-            <div className="flex items-center justify-between gap-4">
-              <Label>Enabled</Label>
-              <Switch
-                checked={enabled}
-                disabled={isSaving}
-                aria-label="Enabled"
-                onCheckedChange={setEnabled}
-              />
-            </div>
+            <McpSwitchRow
+              label="Enabled"
+              checked={enabled}
+              disabled={isSaving}
+              onCheckedChange={setEnabled}
+            />
 
             {server ? (
-              <div className="flex items-center justify-between gap-4">
-                <div>
-                  <p className="text-sm">Clear saved secrets</p>
-                  <p className="text-xs text-muted-foreground">
-                    Remove stored environment variables and headers.
-                  </p>
-                </div>
-                <Switch
-                  checked={clearSecrets}
-                  disabled={isSaving}
-                  aria-label="Clear saved secrets"
-                  onCheckedChange={setClearSecrets}
-                />
-              </div>
+              <McpSwitchRow
+                label="Clear saved secrets"
+                hint="Remove stored environment variables and headers."
+                checked={clearSecrets}
+                disabled={isSaving}
+                onCheckedChange={setClearSecrets}
+              />
             ) : null}
           </div>
 
