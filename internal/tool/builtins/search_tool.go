@@ -1,40 +1,48 @@
-package tool
+package builtins
 
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 
 	"github.com/smtdfc/nagare/core/tool/base"
-	"github.com/smtdfc/nagare/core/tool/builtins"
 )
 
-const FindToolsName = "find_tool_by_categories"
+const FindToolsName = "search_tool"
 
-type ToolSearchInput struct {
+type SearchToolInput struct {
 	Categories []string `json:"categories" jsonschema_description:"Tool categories to look up, for example tool:fs-read / tool:fs-write / tool:fs-organize / tool:display / tool:shell / tool:network / tool:environment / tool:process / tool:power / tool:audio / tool:browser / tool:weather"`
 }
 
-type ToolSearchMatch struct {
+type SearchToolMatch struct {
 	Name        string   `json:"name"`
 	Description string   `json:"description"`
 	Categories  []string `json:"categories"`
 }
 
-type ToolSearchOutput struct {
-	Tools []ToolSearchMatch `json:"tools"`
+type SearchToolOutput struct {
+	Tools []SearchToolMatch `json:"tools"`
 }
 
-var toolSearchTool = builtins.DefineTool(
+type toolSearchContext interface {
+	SearchTools(categories []string) []SearchToolMatch
+}
+
+var SearchTool = DefineTool(
 	FindToolsName,
 	"Finds tools by category. Matching tools become available to the model on the following turns.",
-	func(_ context.Context, input *ToolSearchInput) (ToolSearchOutput, error) {
-		return ToolSearchOutput{Tools: toolRegistry.Search(input.Categories)}, nil
+	func(ctx context.Context, input *SearchToolInput) (SearchToolOutput, error) {
+		scoped, ok := ctx.(toolSearchContext)
+		if !ok {
+			return SearchToolOutput{}, fmt.Errorf("tool registry unavailable")
+		}
+		return SearchToolOutput{Tools: scoped.SearchTools(input.Categories)}, nil
 	},
 	[]base.ToolCategory{base.System},
 )
 
-func ParseToolSearchResult(result string) []string {
-	var output ToolSearchOutput
+func ParseSearchToolResult(result string) []string {
+	var output SearchToolOutput
 	if err := json.Unmarshal([]byte(result), &output); err != nil {
 		return nil
 	}

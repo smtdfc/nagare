@@ -12,7 +12,7 @@ import (
 const ExecuteToolName = "execute_tool"
 
 type ExecuteToolInput struct {
-	Name      string `json:"name" jsonschema_description:"Tool to execute, as returned by find_tool_by_categories"`
+	Name      string `json:"name" jsonschema_description:"Tool to execute, as returned by search_tool"`
 	Arguments string `json:"arguments" jsonschema_description:"JSON encoded argument object for the target tool"`
 }
 

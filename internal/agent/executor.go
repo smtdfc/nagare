@@ -8,8 +8,8 @@ import (
 	"github.com/smtdfc/nagare/core/execution"
 	messageutils "github.com/smtdfc/nagare/core/messageutils"
 	modelprovider "github.com/smtdfc/nagare/core/modelprovider/adapters"
-	"github.com/smtdfc/nagare/core/tool"
 	"github.com/smtdfc/nagare/core/tool/base"
+	"github.com/smtdfc/nagare/core/tool/builtins"
 	"github.com/smtdfc/nagare/pkgs/logger"
 	"github.com/smtdfc/nagare/pkgs/message"
 )
@@ -216,7 +216,7 @@ func (e *Executor) executeTools() {
 				e.outputChan <- toolResultMessage
 				e.state.AppendMessages([]message.Message{toolResultMessage})
 
-				if call.Name == tool.FindToolsName && isSuccess {
+				if call.Name == builtins.FindToolsName && isSuccess {
 					e.promoteTools(result)
 				}
 			}
@@ -225,7 +225,7 @@ func (e *Executor) executeTools() {
 }
 
 func (e *Executor) promoteTools(result string) {
-	names := tool.ParseToolSearchResult(result)
+	names := builtins.ParseSearchToolResult(result)
 	if len(names) == 0 {
 		return
 	}

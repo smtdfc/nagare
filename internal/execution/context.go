@@ -7,6 +7,7 @@ import (
 	"github.com/smtdfc/nagare/core/hil"
 	"github.com/smtdfc/nagare/core/memory"
 	"github.com/smtdfc/nagare/core/tool"
+	"github.com/smtdfc/nagare/core/tool/builtins"
 )
 
 type Context struct {
@@ -55,6 +56,13 @@ func (c *Context) WithToolManager(toolMgr *tool.Manager) *Context {
 func (c *Context) WithHIL(hilMgr *hil.Manager) *Context {
 	c.HIL = hilMgr
 	return c
+}
+
+func (c *Context) SearchTools(categories []string) []builtins.SearchToolMatch {
+	if c.ToolMgr == nil {
+		return nil
+	}
+	return c.ToolMgr.SearchTools(categories)
 }
 
 func (c *Context) WithSession(sessionID, invokeID string) *Context {

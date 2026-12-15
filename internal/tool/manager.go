@@ -4,6 +4,7 @@ import (
 	"context"
 
 	apperrors "github.com/smtdfc/nagare/core/errors"
+	"github.com/smtdfc/nagare/core/tool/builtins"
 	"github.com/smtdfc/nagare/pkgs/message"
 )
 
@@ -28,6 +29,10 @@ func (t *Manager) Call(ctx context.Context, call *message.ToolCallMessage) (stri
 
 func (t *Manager) GetRegistry() *Registry {
 	return toolRegistry
+}
+
+func (t *Manager) SearchTools(categories []string) []builtins.SearchToolMatch {
+	return t.GetRegistry().Search(categories)
 }
 
 // @Injectable

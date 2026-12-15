@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	apperrors "github.com/smtdfc/nagare/core/errors"
+	"github.com/smtdfc/nagare/core/tool/builtins"
 	"github.com/smtdfc/nagare/pkgs/message"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -54,16 +55,24 @@ func ExecuteToolViaRegistry(ctx context.Context, raw map[string]any) (string, er
 	return tool.Execute(ctx, string(data))
 }
 
-func TestFindToolsByCategories_ReturnsRoutingTools(t *testing.T) {
-	tool := toolRegistry.FindByName(FindToolsName)
+type searchToolsTestContext struct {
+	context.Context
+}
+
+func (c searchToolsTestContext) SearchTools(categories []string) []builtins.SearchToolMatch {
+	return toolRegistry.Search(categories)
+}
+
+func TestSearchTool_ReturnsRoutingTools(t *testing.T) {
+	tool := toolRegistry.FindByName(builtins.FindToolsName)
 	require.NotNil(t, tool)
 
 	// filesystem is a routing category (read_file etc. are routingRequired).
 	data, _ := json.Marshal(map[string]any{"categories": []string{"tool:fs-read"}})
-	out, err := tool.Execute(context.Background(), string(data))
+	out, err := tool.Execute(searchToolsTestContext{Context: context.Background()}, string(data))
 	require.NoError(t, err)
 
-	var result ToolSearchOutput
+	var result builtins.SearchToolOutput
 	require.NoError(t, json.Unmarshal([]byte(out), &result))
 	require.NotEmpty(t, result.Tools)
 	names := map[string]bool{}
@@ -73,30 +82,30 @@ func TestFindToolsByCategories_ReturnsRoutingTools(t *testing.T) {
 	assert.True(t, names["read_file"], "read_file must be discoverable under tool:fs-read")
 }
 
-func TestFindToolsByCategories_NoMatch(t *testing.T) {
-	tool := toolRegistry.FindByName(FindToolsName)
+func TestSearchTool_NoMatch(t *testing.T) {
+	tool := toolRegistry.FindByName(builtins.FindToolsName)
 	data, _ := json.Marshal(map[string]any{"categories": []string{"tool:does-not-exist"}})
-	out, err := tool.Execute(context.Background(), string(data))
+	out, err := tool.Execute(searchToolsTestContext{Context: context.Background()}, string(data))
 	require.NoError(t, err)
 
-	var result ToolSearchOutput
+	var result builtins.SearchToolOutput
 	require.NoError(t, json.Unmarshal([]byte(out), &result))
 	assert.Empty(t, result.Tools)
 }
 
-func TestParseToolSearchResult(t *testing.T) {
+func TestParseSearchToolResult(t *testing.T) {
 	payload := `{"tools":[{"name":"read_file","description":"d","categories":["tool:fs-read"]}]}`
-	names := ParseToolSearchResult(payload)
+	names := builtins.ParseSearchToolResult(payload)
 	require.Len(t, names, 1)
 	assert.Equal(t, "read_file", names[0])
 }
 
-func TestParseToolSearchResult_InvalidJSON(t *testing.T) {
-	assert.Nil(t, ParseToolSearchResult("not-json"))
+func TestParseSearchToolResult_InvalidJSON(t *testing.T) {
+	assert.Nil(t, builtins.ParseSearchToolResult("not-json"))
 }
 
-func TestParseToolSearchResult_EmptyTools(t *testing.T) {
-	names := ParseToolSearchResult(`{"tools":[]}`)
+func TestParseSearchToolResult_EmptyTools(t *testing.T) {
+	names := builtins.ParseSearchToolResult(`{"tools":[]}`)
 	require.NotNil(t, names)
 	assert.Empty(t, names)
 }

@@ -180,7 +180,7 @@ func (t *Registry) AvailableCategories() []string {
 	return list
 }
 
-func (t *Registry) Search(categories []string) []ToolSearchMatch {
+func (t *Registry) Search(categories []string) []builtins.SearchToolMatch {
 	wanted := make(map[string]struct{}, len(categories))
 	for _, category := range categories {
 		normalized := normalizeCategory(category)
@@ -193,7 +193,7 @@ func (t *Registry) Search(categories []string) []ToolSearchMatch {
 	t.mu.RLock()
 	defer t.mu.RUnlock()
 
-	matches := make([]ToolSearchMatch, 0)
+	matches := make([]builtins.SearchToolMatch, 0)
 	for name, metadata := range t.tools {
 		if !metadata.routingRequired {
 			continue
@@ -201,7 +201,7 @@ func (t *Registry) Search(categories []string) []ToolSearchMatch {
 		if len(wanted) > 0 && !matchesAnyCategory(metadata.tool.GetCategories(), wanted) {
 			continue
 		}
-		matches = append(matches, ToolSearchMatch{
+		matches = append(matches, builtins.SearchToolMatch{
 			Name:        name,
 			Description: metadata.tool.GetDescription(),
 			Categories:  metadata.tool.GetCategories(),
@@ -242,7 +242,7 @@ var toolRegistry = NewToolRegistry()
 func init() {
 	toolRegistry.Register(builtins.GetOSInfoTool, false)
 	toolRegistry.Register(builtins.GetCurrentTimeTool, false)
-	toolRegistry.Register(toolSearchTool, false)
+	toolRegistry.Register(builtins.SearchTool, false)
 	toolRegistry.Register(executeTool, false)
 	toolRegistry.Register(builtins.CreateCronjobTool, false)
 	toolRegistry.Register(builtins.ListCronJobsTool, false)

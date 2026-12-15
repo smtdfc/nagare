@@ -12,6 +12,7 @@ import (
 	"github.com/smtdfc/nagare/core/modelprovider/adapters"
 	"github.com/smtdfc/nagare/core/tool"
 	"github.com/smtdfc/nagare/core/tool/base"
+	"github.com/smtdfc/nagare/core/tool/builtins"
 	"github.com/smtdfc/nagare/pkgs/logger"
 	"github.com/smtdfc/nagare/pkgs/message"
 	"github.com/stretchr/testify/assert"
@@ -312,7 +313,7 @@ func TestExecutor_Start_PromotesSearchedTools(t *testing.T) {
 	toolMgr := tool.NewToolManager()
 	toolMgr.GetRegistry().Register(
 		&stubTool{
-			name:          tool.FindToolsName,
+			name:          builtins.FindToolsName,
 			executeResult: `{"tools":[{"name":"read_file","description":"","categories":[]}]}`,
 		},
 		false,
@@ -321,7 +322,7 @@ func TestExecutor_Start_PromotesSearchedTools(t *testing.T) {
 	state := NewState()
 	adapter := &toolRecordingAdapter{
 		turns: [][]message.Message{
-			{message.NewToolCallMessage("call-1", tool.FindToolsName, `{"categories":["filesystem"]}`)},
+			{message.NewToolCallMessage("call-1", builtins.FindToolsName, `{"categories":["filesystem"]}`)},
 			{message.NewTextMessage("final", message.Agent)},
 		},
 	}
@@ -347,7 +348,7 @@ func TestExecutor_Start_PromotesSearchedTools(t *testing.T) {
 	}
 
 	require.Len(t, adapter.seenTools, 2)
-	assert.Contains(t, toolNames(adapter.seenTools[0]), tool.FindToolsName)
+	assert.Contains(t, toolNames(adapter.seenTools[0]), builtins.FindToolsName)
 	assert.NotContains(t, toolNames(adapter.seenTools[0]), "read_file")
 	assert.Contains(t, toolNames(adapter.seenTools[1]), "read_file")
 
@@ -357,7 +358,7 @@ func TestExecutor_Start_PromotesSearchedTools(t *testing.T) {
 			promoted = promote
 		}
 	}
-	require.NotNil(t, promoted, "find_tool_by_categories must emit a promotion message")
+	require.NotNil(t, promoted, "search_tool must emit a promotion message")
 	assert.Equal(t, []string{"read_file"}, promoted.Tools)
 }
 
