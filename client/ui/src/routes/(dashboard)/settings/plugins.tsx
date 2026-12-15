@@ -1,18 +1,13 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
-  FolderOpenIcon,
   Loader2Icon,
-  MoreHorizontalIcon,
   OctagonXIcon,
   PlusIcon,
-  PowerIcon,
   PuzzleIcon,
   RefreshCwIcon,
   RotateCwIcon,
-  Trash2Icon,
-  UploadIcon,
 } from "lucide-react";
 import type { Plugin } from "@nagare-app/dtos";
 
@@ -27,43 +22,22 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
   Empty,
   EmptyDescription,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { SettingsHeader } from "@/components/settings-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
 import { getErrorMessage } from "@/lib/error";
-import {
-  canPickFile,
-  isDesktopEnvironment,
-  pickFilePath,
-} from "@/lib/environment";
+
 import { cn } from "@/lib/utils";
-import { pluginsQuery, usePluginStatus, usePlugins } from "@/queries/plugin";
-import { PluginService, type PluginUploadResponse } from "@/services/plugin";
+import { pluginsQuery, usePlugins } from "@/queries/plugin";
+import { PluginService } from "@/services/plugin";
+import PluginCard from "@/components/plugin-card";
+import InstallPluginDialog from "@/components/install-plugin-dialog";
 
 export const Route = createFileRoute("/(dashboard)/settings/plugins")({
   component: RouteComponent,
@@ -71,364 +45,6 @@ export const Route = createFileRoute("/(dashboard)/settings/plugins")({
     breadcrumb: "Plugin settings",
   },
 });
-
-function SignatureBadge({ status }: { status: string }) {
-  const verified = status === "verified";
-  const unverified = status === "unverified";
-
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium",
-        verified
-          ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-          : unverified
-            ? "bg-amber-500/10 text-amber-600 dark:text-amber-400"
-            : "bg-muted text-muted-foreground",
-      )}
-    >
-      {verified ? "Verified" : unverified ? "Unverified" : "Unsigned"}
-    </span>
-  );
-}
-
-function pluginStatus(plugin: Plugin) {
-  if (!plugin.isActive) return { label: "Inactive", tone: "muted" as const };
-  switch (plugin.lastStatus) {
-    case "running":
-      return { label: "Running", tone: "running" as const };
-    case "failed":
-      return { label: "Failed", tone: "failed" as const };
-    case "stopped":
-      return { label: "Stopped", tone: "muted" as const };
-    default:
-      return { label: "Unknown", tone: "muted" as const };
-  }
-}
-
-function PluginCard({
-  plugin,
-  isToggling,
-  onToggle,
-  onUpdate,
-  onUninstall,
-}: {
-  plugin: Plugin;
-  isToggling: boolean;
-  onToggle: () => void;
-  onUpdate: () => void;
-  onUninstall: () => void;
-}) {
-  const { data: runtime } = usePluginStatus(plugin.id, plugin.isActive);
-  const status = pluginStatus(plugin);
-  const title = plugin.name || plugin.packageName;
-
-  return (
-    <div className="rounded-xl border bg-card p-4 shadow-sm">
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex min-w-0 flex-col gap-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h5 className="truncate text-sm font-medium text-card-foreground">
-              {title}
-            </h5>
-            <span
-              className={cn(
-                "inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium",
-                status.tone === "running"
-                  ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                  : status.tone === "failed"
-                    ? "bg-destructive/10 text-destructive"
-                    : "bg-muted text-muted-foreground",
-              )}
-            >
-              {status.label}
-            </span>
-            <SignatureBadge status={plugin.signatureStatus} />
-          </div>
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-            <span>v{plugin.version || "—"}</span>
-            {plugin.author ? <span>by {plugin.author}</span> : null}
-          </div>
-        </div>
-
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <Button
-                size="icon-sm"
-                variant="ghost"
-                aria-label="Plugin actions"
-                disabled={isToggling}
-              >
-                {isToggling ? (
-                  <Loader2Icon className="animate-spin" />
-                ) : (
-                  <MoreHorizontalIcon />
-                )}
-              </Button>
-            }
-          />
-          <DropdownMenuContent align="end" className="w-44">
-            <DropdownMenuGroup>
-              <DropdownMenuItem onClick={onToggle}>
-                <PowerIcon />
-                <span>{plugin.isActive ? "Deactivate" : "Activate"}</span>
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={onUpdate}>
-                <UploadIcon />
-                <span>Update…</span>
-              </DropdownMenuItem>
-            </DropdownMenuGroup>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem variant="destructive" onClick={onUninstall}>
-              <Trash2Icon />
-              <span>Uninstall</span>
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
-
-      <div className="mt-3 border-t pt-3 text-xs text-muted-foreground">
-        {plugin.isActive && runtime?.pid ? (
-          <span>
-            PID <span className="text-foreground">{runtime.pid}</span> · CPU{" "}
-            <span className="text-foreground">
-              {runtime.cpuPercent.toFixed(1)}%
-            </span>{" "}
-            · Memory{" "}
-            <span className="text-foreground">
-              {runtime.memoryUsage.toFixed(1)} MB
-            </span>
-          </span>
-        ) : (
-          <span>
-            Last status{" "}
-            <span className="text-foreground">{plugin.lastStatus || "—"}</span>
-          </span>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function PluginFileField({
-  label,
-  accept,
-  file,
-  onChange,
-}: {
-  label: string;
-  accept: string;
-  file: File | null;
-  onChange: (file: File | null) => void;
-}) {
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  return (
-    <div className="flex flex-col gap-1.5">
-      <Label>{label}</Label>
-      <div className="flex items-center gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => inputRef.current?.click()}
-        >
-          <UploadIcon />
-          Choose file
-        </Button>
-        <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
-          {file ? file.name : "No file selected"}
-        </span>
-        <input
-          ref={inputRef}
-          type="file"
-          accept={accept}
-          className="hidden"
-          onChange={(event) => onChange(event.target.files?.[0] ?? null)}
-        />
-      </div>
-    </div>
-  );
-}
-
-function InstallPluginDialog({
-  open,
-  target,
-  onOpenChange,
-}: {
-  open: boolean;
-  target: Plugin | null;
-  onOpenChange: (open: boolean) => void;
-}) {
-  const queryClient = useQueryClient();
-  const [file, setFile] = useState<File | null>(null);
-  const [signature, setSignature] = useState<File | null>(null);
-  const [localPath, setLocalPath] = useState("");
-
-  useEffect(() => {
-    if (open) {
-      setFile(null);
-      setSignature(null);
-      setLocalPath("");
-    }
-  }, [open]);
-
-  const handleSaved = (data: PluginUploadResponse) => {
-    void queryClient.invalidateQueries({ queryKey: pluginsQuery.queryKey });
-    onOpenChange(false);
-    if (data.warning) {
-      toast.add({
-        type: "warning",
-        description: data.warning,
-        priority: "high",
-      });
-    } else {
-      toast.add({
-        type: "success",
-        description: target ? "Plugin updated." : "Plugin installed.",
-        priority: "high",
-      });
-    }
-  };
-
-  const handleError = (error: unknown) => {
-    toast.add({
-      type: "error",
-      description: getErrorMessage(error),
-      priority: "high",
-    });
-  };
-
-  const saveMutation = useMutation({
-    mutationFn: async () => {
-      if (!file) throw new Error("Choose a plugin package file first.");
-      if (!/\.nagare_plugin$/i.test(file.name)) {
-        throw new Error("Plugin package must end with .nagare_plugin.");
-      }
-      if (signature && !/\.sig$/i.test(signature.name)) {
-        throw new Error("Signature file must end with .sig.");
-      }
-      return target
-        ? PluginService.update(file, signature ?? undefined)
-        : PluginService.install(file, signature ?? undefined);
-    },
-    onSuccess: handleSaved,
-    onError: handleError,
-  });
-
-  const localMutation = useMutation({
-    mutationFn: () => {
-      const path = localPath.trim();
-      return target
-        ? PluginService.updateLocal(path)
-        : PluginService.installLocal(path);
-    },
-    onSuccess: handleSaved,
-    onError: handleError,
-  });
-
-  const isPending = saveMutation.isPending || localMutation.isPending;
-  const isDesktop = isDesktopEnvironment();
-  const pluginName = target?.name || target?.packageName || "this plugin";
-
-  const handleBrowse = async () => {
-    const picked = await pickFilePath({
-      title: "Select plugin package",
-      filters: [{ name: "Nagare plugin", extensions: ["nagare_plugin"] }],
-    });
-    if (picked) setLocalPath(picked);
-  };
-
-  return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        if (!isPending) onOpenChange(next);
-      }}
-    >
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>
-            {target ? "Update plugin" : "Install plugin"}
-          </DialogTitle>
-          <DialogDescription>
-            {target
-              ? isDesktop
-                ? `Enter the path to the new package file for ${pluginName}.`
-                : `Replace ${pluginName} with a new package file.`
-              : isDesktop
-                ? "Enter the path to a .nagare_plugin package on this machine."
-                : "Upload a .nagare_plugin package. An optional detached signature (.sig) can be provided."}
-          </DialogDescription>
-        </DialogHeader>
-
-        <div className="flex flex-col gap-4">
-          {isDesktop ? (
-            <div className="flex flex-col gap-1.5">
-              <Label>Package path</Label>
-              <div className="flex items-center gap-2">
-                <Input
-                  value={localPath}
-                  onChange={(event) => setLocalPath(event.target.value)}
-                  placeholder="/path/to/plugin.nagare_plugin"
-                  className="font-mono text-xs"
-                  disabled={isPending}
-                />
-                {canPickFile() ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={isPending}
-                    onClick={() => void handleBrowse()}
-                  >
-                    <FolderOpenIcon />
-                    Browse
-                  </Button>
-                ) : null}
-              </div>
-            </div>
-          ) : (
-            <>
-              <PluginFileField
-                key={`package-${open}`}
-                label="Plugin package"
-                accept=".nagare_plugin"
-                file={file}
-                onChange={setFile}
-              />
-              <PluginFileField
-                key={`signature-${open}`}
-                label="Signature (optional)"
-                accept=".sig"
-                file={signature}
-                onChange={setSignature}
-              />
-            </>
-          )}
-        </div>
-
-        <DialogFooter>
-          <DialogClose
-            render={<Button variant="outline" disabled={isPending} />}
-          >
-            Cancel
-          </DialogClose>
-          <Button
-            disabled={(isDesktop ? !localPath.trim() : !file) || isPending}
-            onClick={() =>
-              isDesktop ? localMutation.mutate() : saveMutation.mutate()
-            }
-          >
-            {isPending ? <Loader2Icon className="animate-spin" /> : null}
-            {target ? "Update" : "Install"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
 
 function RouteComponent() {
   const queryClient = useQueryClient();
