@@ -4,32 +4,58 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"strings"
 
 	"github.com/smtdfc/nagare/core/hil"
 	"github.com/smtdfc/nagare/core/tool/base"
 )
 
 type DeleteFileInput struct {
-	Path string `json:"path" jsonschema_description:"File to delete"`
+	Paths []string `json:"paths" jsonschema_description:"Files to delete"`
 }
 
 type DeleteFileOutput struct {
-	Path string `json:"path"`
+	Deleted []string `json:"deleted"`
+	Count   int      `json:"count"`
 }
 
 var DeleteFileTool = DefineTool(
 	"delete_file",
-	"Deletes a file",
+	"Deletes files",
 	func(ctx context.Context, input *DeleteFileInput) (DeleteFileOutput, error) {
-		if _, err := hil.Request(ctx, fmt.Sprintf("Delete file %s?", input.Path)); err != nil {
+		paths := make([]string, 0, len(input.Paths))
+		for _, path := range input.Paths {
+			if trimmed := strings.TrimSpace(path); trimmed != "" {
+				paths = append(paths, trimmed)
+			}
+		}
+		if len(paths) == 0 {
+			return DeleteFileOutput{}, fmt.Errorf("paths cannot be empty")
+		}
+
+		for _, path := range paths {
+			if _, err := os.Stat(path); err != nil {
+				return DeleteFileOutput{}, fmt.Errorf("path does not exist: %s: %w", path, err)
+			}
+		}
+
+		prompt := fmt.Sprintf("Delete %s?", strings.Join(paths, ", "))
+		if len(paths) == 1 {
+			prompt = fmt.Sprintf("Delete file %s?", paths[0])
+		}
+		if _, err := hil.Request(ctx, prompt); err != nil {
 			return DeleteFileOutput{}, err
 		}
 
-		if err := os.Remove(input.Path); err != nil {
-			return DeleteFileOutput{}, err
+		deleted := make([]string, 0, len(paths))
+		for _, path := range paths {
+			if err := os.Remove(path); err != nil {
+				return DeleteFileOutput{}, err
+			}
+			deleted = append(deleted, path)
 		}
 
-		return DeleteFileOutput{Path: input.Path}, nil
+		return DeleteFileOutput{Deleted: deleted, Count: len(deleted)}, nil
 	},
 	[]base.ToolCategory{base.FsOrganize},
 )

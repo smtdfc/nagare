@@ -3,6 +3,8 @@ package builtins
 import (
 	"context"
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/smtdfc/nagare/core/hil"
@@ -92,7 +94,18 @@ func TestWriteFileTool_RequiresApproval(t *testing.T) {
 }
 
 func TestDeleteFileTool_RequiresApproval(t *testing.T) {
-	_, err := DeleteFileTool.Execute(context.Background(), `{"path":"/tmp/x"}`)
+	path := filepath.Join(t.TempDir(), "x.txt")
+	require.NoError(t, os.WriteFile(path, []byte("x"), 0o644))
+
+	_, err := DeleteFileTool.Execute(context.Background(), `{"paths":["`+path+`"]}`)
+	assert.ErrorIs(t, err, hil.ErrApprovalUnavailable)
+}
+
+func TestTrashTool_RequiresApproval(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "x.txt")
+	require.NoError(t, os.WriteFile(path, []byte("x"), 0o644))
+
+	_, err := TrashTool.Execute(context.Background(), `{"paths":["`+path+`"]}`)
 	assert.ErrorIs(t, err, hil.ErrApprovalUnavailable)
 }
 

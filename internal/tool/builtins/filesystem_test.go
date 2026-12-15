@@ -40,15 +40,20 @@ func TestReadFileTool_MissingFile(t *testing.T) {
 func TestCreateDirectoryTool(t *testing.T) {
 	base := t.TempDir()
 	nested := filepath.Join(base, "a", "b", "c")
+	other := filepath.Join(base, "x", "y")
 
-	out, err := CreateDirectoryTool.Execute(context.Background(), `{"path":"`+nested+`"}`)
+	out, err := CreateDirectoryTool.Execute(context.Background(), `{"paths":["`+nested+`","`+other+`"]}`)
 	require.NoError(t, err)
 
 	var parsed CreateDirectoryOutput
 	require.NoError(t, json.Unmarshal([]byte(out), &parsed))
-	assert.Equal(t, nested, parsed.Path)
+	assert.Equal(t, []string{nested, other}, parsed.Created)
+	assert.Equal(t, 2, parsed.Count)
 
 	info, statErr := os.Stat(nested)
+	require.NoError(t, statErr)
+	assert.True(t, info.IsDir())
+	info, statErr = os.Stat(other)
 	require.NoError(t, statErr)
 	assert.True(t, info.IsDir())
 }
@@ -73,7 +78,7 @@ func TestDeleteFileTool(t *testing.T) {
 	require.NoError(t, os.WriteFile(path, []byte("x"), 0o644))
 
 	// No HIL manager -> clean error.
-	_, err := DeleteFileTool.Execute(context.Background(), `{"path":"`+path+`"}`)
+	_, err := DeleteFileTool.Execute(context.Background(), `{"paths":["`+path+`"]}`)
 	require.Error(t, err)
 }
 
@@ -360,5 +365,128 @@ func TestMoveFileTool_MultipleSourcesDestinationIsFile(t *testing.T) {
 	for _, path := range []string{first, second} {
 		_, statErr := os.Stat(path)
 		require.NoError(t, statErr)
+	}
+}
+
+func TestCopyFileTool_MultipleSources(t *testing.T) {
+	mgr, q := newHilTestManager(t)
+	approveHilRequests(t, mgr, q, 1)
+
+	dir := t.TempDir()
+	srcDir := filepath.Join(dir, "src")
+	destDir := filepath.Join(dir, "dest")
+	require.NoError(t, os.MkdirAll(srcDir, 0o755))
+	first := filepath.Join(srcDir, "a.txt")
+	second := filepath.Join(srcDir, "b.txt")
+	require.NoError(t, os.WriteFile(first, []byte("aa"), 0o644))
+	require.NoError(t, os.WriteFile(second, []byte("bbb"), 0o644))
+
+	ctx := hil.WithManager(context.Background(), mgr, "session-1", "invoke-1")
+	raw := `{"sources":["` + first + `","` + second + `"],"destination":"` + destDir + `"}`
+	out, err := CopyFileTool.Execute(ctx, raw)
+	require.NoError(t, err)
+
+	var parsed CopyFileOutput
+	require.NoError(t, json.Unmarshal([]byte(out), &parsed))
+	assert.Equal(t, destDir, parsed.Destination)
+	assert.Equal(t, 2, parsed.Count)
+	assert.Equal(t, int64(5), parsed.Bytes)
+	assert.Equal(t, []string{filepath.Join(destDir, "a.txt"), filepath.Join(destDir, "b.txt")}, parsed.Copied)
+
+	data, err := os.ReadFile(filepath.Join(destDir, "b.txt"))
+	require.NoError(t, err)
+	assert.Equal(t, "bbb", string(data))
+}
+
+func TestCopyFileTool_SingleToFileDestination(t *testing.T) {
+	mgr, q := newHilTestManager(t)
+	approveHilRequests(t, mgr, q, 1)
+
+	dir := t.TempDir()
+	source := filepath.Join(dir, "a.txt")
+	target := filepath.Join(dir, "sub", "copy.txt")
+	require.NoError(t, os.WriteFile(source, []byte("hello"), 0o644))
+
+	ctx := hil.WithManager(context.Background(), mgr, "session-1", "invoke-1")
+	out, err := CopyFileTool.Execute(ctx, `{"sources":["`+source+`"],"destination":"`+target+`"}`)
+	require.NoError(t, err)
+
+	var parsed CopyFileOutput
+	require.NoError(t, json.Unmarshal([]byte(out), &parsed))
+	assert.Equal(t, []string{target}, parsed.Copied)
+	assert.Equal(t, int64(5), parsed.Bytes)
+}
+
+func TestCopyFileTool_ExistingDestinationRejected(t *testing.T) {
+	mgr, _ := newHilTestManager(t)
+
+	dir := t.TempDir()
+	source := filepath.Join(dir, "a.txt")
+	target := filepath.Join(dir, "b.txt")
+	require.NoError(t, os.WriteFile(source, []byte("a"), 0o644))
+	require.NoError(t, os.WriteFile(target, []byte("b"), 0o644))
+
+	ctx := hil.WithManager(context.Background(), mgr, "session-1", "invoke-1")
+	_, err := CopyFileTool.Execute(ctx, `{"sources":["`+source+`"],"destination":"`+target+`"}`)
+	assert.ErrorContains(t, err, "overwrite=true")
+}
+
+func TestDeleteFileTool_MultiplePaths(t *testing.T) {
+	mgr, q := newHilTestManager(t)
+	approveHilRequests(t, mgr, q, 1)
+
+	dir := t.TempDir()
+	first := filepath.Join(dir, "a.txt")
+	second := filepath.Join(dir, "b.txt")
+	require.NoError(t, os.WriteFile(first, []byte("a"), 0o644))
+	require.NoError(t, os.WriteFile(second, []byte("b"), 0o644))
+
+	ctx := hil.WithManager(context.Background(), mgr, "session-1", "invoke-1")
+	out, err := DeleteFileTool.Execute(ctx, `{"paths":["`+first+`","`+second+`"]}`)
+	require.NoError(t, err)
+
+	var parsed DeleteFileOutput
+	require.NoError(t, json.Unmarshal([]byte(out), &parsed))
+	assert.Equal(t, []string{first, second}, parsed.Deleted)
+	assert.Equal(t, 2, parsed.Count)
+
+	for _, path := range []string{first, second} {
+		_, statErr := os.Stat(path)
+		assert.ErrorIs(t, statErr, os.ErrNotExist)
+	}
+}
+
+func TestTrashTool_MultiplePaths(t *testing.T) {
+	mgr, q := newHilTestManager(t)
+	approveHilRequests(t, mgr, q, 1)
+
+	trashHome := t.TempDir()
+	t.Setenv("XDG_DATA_HOME", trashHome)
+
+	dir := t.TempDir()
+	first := filepath.Join(dir, "a.txt")
+	second := filepath.Join(dir, "b.txt")
+	require.NoError(t, os.WriteFile(first, []byte("a"), 0o644))
+	require.NoError(t, os.WriteFile(second, []byte("b"), 0o644))
+
+	ctx := hil.WithManager(context.Background(), mgr, "session-1", "invoke-1")
+	out, err := TrashTool.Execute(ctx, `{"paths":["`+first+`","`+second+`"]}`)
+	require.NoError(t, err)
+
+	var parsed TrashOutput
+	require.NoError(t, json.Unmarshal([]byte(out), &parsed))
+	assert.Equal(t, []string{first, second}, parsed.Trashed)
+	assert.Equal(t, 2, parsed.Count)
+	assert.Len(t, parsed.Targets, 2)
+
+	for _, path := range []string{first, second} {
+		_, statErr := os.Stat(path)
+		assert.ErrorIs(t, statErr, os.ErrNotExist)
+	}
+	for _, target := range parsed.Targets {
+		if filepath.IsAbs(target) {
+			_, statErr := os.Stat(target)
+			require.NoError(t, statErr)
+		}
 	}
 }
