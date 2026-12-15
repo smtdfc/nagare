@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 
 	"github.com/smtdfc/nagare/core/configuration"
-	"github.com/smtdfc/nagare/core/utils"
+	"github.com/smtdfc/nagare/pkgs/helpers"
 	"github.com/smtdfc/nagare/pkgs/security"
 )
 
@@ -16,9 +16,9 @@ type KeyManager struct {
 }
 
 func (k *KeyManager) getPaths(name string) (string, string, string) {
-	keyPath := filepath.Join(k.keyStorePath, utils.Base64(name))
-	publicKeyPath := filepath.Join(keyPath, utils.Base64(name+"_pub"))
-	privateKeyPath := filepath.Join(keyPath, utils.Base64(name+"_private"))
+	keyPath := filepath.Join(k.keyStorePath, helpers.Base64(name))
+	publicKeyPath := filepath.Join(keyPath, helpers.Base64(name+"_pub"))
+	privateKeyPath := filepath.Join(keyPath, helpers.Base64(name+"_private"))
 
 	return keyPath, publicKeyPath, privateKeyPath
 }
@@ -57,7 +57,7 @@ func (k *KeyManager) Load(name string) (*KeyPair, error) {
 
 func (k *KeyManager) EnsureKey(name string) (*KeyPair, error) {
 	keyPath, _, _ := k.getPaths(name)
-	exist, err := utils.PathExists(keyPath)
+	exist, err := helpers.PathExists(keyPath)
 	if err != nil {
 		return nil, err
 	}

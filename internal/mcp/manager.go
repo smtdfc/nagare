@@ -19,7 +19,6 @@ import (
 	"github.com/smtdfc/nagare/core/tool"
 	toolmcp "github.com/smtdfc/nagare/core/tool/mcp"
 	"github.com/smtdfc/nagare/pkgs/helpers"
-	"github.com/smtdfc/nagare/pkgs/io"
 	"github.com/smtdfc/nagare/pkgs/logger"
 	"github.com/smtdfc/nagare/pkgs/network"
 	"github.com/smtdfc/nagare/pkgs/paths"
@@ -88,7 +87,7 @@ func (m *Manager) buildTransport(ctx context.Context, cfg *domains.McpServer) (m
 		} else if !filepath.IsAbs(cmd.Dir) {
 			cmd.Dir = filepath.Join(paths.DataDir, cmd.Dir)
 		}
-		cmd.Stderr = &io.BoundedBuffer{Limit: 64 * 1024}
+		cmd.Stderr = &helpers.BoundedBuffer{Limit: 64 * 1024}
 		return &mcp.CommandTransport{Command: cmd}, cmd, nil
 	case domains.McpTransportHTTP:
 		transport := &mcp.StreamableClientTransport{

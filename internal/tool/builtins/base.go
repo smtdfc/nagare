@@ -7,7 +7,7 @@ import (
 	"github.com/invopop/jsonschema"
 	apperrors "github.com/smtdfc/nagare/core/errors"
 	"github.com/smtdfc/nagare/core/tool/base"
-	"github.com/smtdfc/nagare/core/utils"
+	"github.com/smtdfc/nagare/pkgs/helpers"
 )
 
 type ToolCallback[I, O any] = func(ctx context.Context, input *I) (O, error)
@@ -43,7 +43,7 @@ func (t *BaseBuiltInTool[I, O]) GetArgSchema() string {
 }
 
 func (t *BaseBuiltInTool[I, O]) Execute(ctx context.Context, argRaw string) (string, error) {
-	args, err := utils.UnmarshalJson[I](argRaw)
+	args, err := helpers.UnmarshalJson[I](argRaw)
 	if err != nil {
 		return "{}", apperrors.ErrToolArgsIncorrect
 	}
@@ -53,7 +53,7 @@ func (t *BaseBuiltInTool[I, O]) Execute(ctx context.Context, argRaw string) (str
 		return "{}", err
 	}
 
-	resultJson, err := utils.MarshalJson(&result)
+	resultJson, err := helpers.MarshalJson(&result)
 	if err != nil {
 		return "{}", apperrors.ErrMarshalToolResultFailed
 	}

@@ -13,7 +13,7 @@ import (
 	apperrors "github.com/smtdfc/nagare/core/errors"
 	messageutils "github.com/smtdfc/nagare/core/messageutils"
 	"github.com/smtdfc/nagare/core/tool/base"
-	"github.com/smtdfc/nagare/core/utils"
+	"github.com/smtdfc/nagare/pkgs/helpers"
 
 	"github.com/smtdfc/nagare/pkgs/logger"
 	"github.com/smtdfc/nagare/pkgs/message"
@@ -120,7 +120,7 @@ func (o *OpenAIAdapter) TransformToolDeclarations(tools []base.ITool[any, any]) 
 	toolParams := make([]responses.ToolUnionParam, len(tools))
 
 	for i, t := range tools {
-		params, err := utils.UnmarshalJson[map[string]any](t.GetArgSchema())
+		params, err := helpers.UnmarshalJson[map[string]any](t.GetArgSchema())
 
 		if err != nil {
 			return nil, apperrors.ErrToolArgsSchemaMalformed

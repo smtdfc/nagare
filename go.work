@@ -5,7 +5,6 @@ use (
 	./internal
 	./pkgs/dtos
 	./pkgs/helpers
-	./pkgs/io
 	./pkgs/ipc
 	./pkgs/logger
 	./pkgs/message

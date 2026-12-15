@@ -7,8 +7,8 @@ import (
 	"sync"
 
 	"github.com/olahol/melody"
-	"github.com/smtdfc/nagare/core/utils"
 	dtos "github.com/smtdfc/nagare/pkgs/dtos/websocket"
+	"github.com/smtdfc/nagare/pkgs/helpers"
 )
 
 type EventHandler func(s *melody.Session, w *Coordinator, payload *dtos.Payload[any])
@@ -75,7 +75,7 @@ func BroadcastToRoom[T any](w *Coordinator, roomID string, event dtos.Event, dat
 		return fmt.Errorf("websocket room %q has no clients", roomID)
 	}
 
-	raw, err := utils.MarshalJson(&dtos.Payload[T]{
+	raw, err := helpers.MarshalJson(&dtos.Payload[T]{
 		Event:     event,
 		Data:      data,
 		RequestID: requestID,
@@ -100,7 +100,7 @@ func BroadcastToRoom[T any](w *Coordinator, roomID string, event dtos.Event, dat
 }
 
 func (w *Coordinator) parseMessage(msg []byte) (*dtos.Payload[any], error) {
-	return utils.UnmarshalJson[dtos.Payload[any]](string(msg))
+	return helpers.UnmarshalJson[dtos.Payload[any]](string(msg))
 }
 
 func (w *Coordinator) handleMessage(s *melody.Session, msg []byte) {
@@ -124,7 +124,7 @@ func SendMessage[T any](s *melody.Session, event dtos.Event, data T, requestID s
 		return fmt.Errorf("websocket session is nil")
 	}
 
-	raw, err := utils.MarshalJson(&dtos.Payload[T]{
+	raw, err := helpers.MarshalJson(&dtos.Payload[T]{
 		Event:     event,
 		Data:      data,
 		RequestID: requestID,
