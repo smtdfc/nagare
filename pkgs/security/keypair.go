@@ -1,4 +1,4 @@
-package keypair
+package security
 
 import (
 	"crypto/ed25519"
@@ -12,7 +12,7 @@ type Pair struct {
 	Private []byte
 }
 
-func Generate() (*Pair, error) {
+func GenerateKeyPair() (*Pair, error) {
 	publicKey, privateKey, err := ed25519.GenerateKey(rand.Reader)
 	if err != nil {
 		return nil, err

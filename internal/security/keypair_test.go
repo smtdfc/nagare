@@ -5,8 +5,7 @@ import (
 	"testing"
 
 	"github.com/smtdfc/nagare/core/configuration"
-	"github.com/smtdfc/nagare/pkgs/jwt"
-	"github.com/smtdfc/nagare/pkgs/keypair"
+	"github.com/smtdfc/nagare/pkgs/security"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -29,9 +28,9 @@ func TestKeyManager_EnsureKey_GeneratesWhenMissing(t *testing.T) {
 	require.NotEmpty(t, pair.Private)
 
 	// The key material must be parseable as a PEM keypair.
-	_, err = jwt.ParsePrivateKey(pair.Private)
+	_, err = security.ParsePrivateKey(pair.Private)
 	require.NoError(t, err)
-	_, err = jwt.ParsePublicKey(pair.Public)
+	_, err = security.ParsePublicKey(pair.Public)
 	require.NoError(t, err)
 }
 
@@ -48,7 +47,7 @@ func TestKeyManager_EnsureKey_ReusesExistingKey(t *testing.T) {
 
 func TestKeyManager_SaveAndLoad(t *testing.T) {
 	km := newTestKeyManager(t)
-	pair, err := keypair.Generate()
+	pair, err := security.GenerateKeyPair()
 	require.NoError(t, err)
 
 	require.NoError(t, km.Save("mykey", pair))

@@ -1,17 +1,16 @@
-package jwt
+package security
 
 import (
 	"testing"
 	"time"
 
-	"github.com/smtdfc/nagare/pkgs/keypair"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
 func newKeyPair(t *testing.T) (privateKey, publicKey []byte, privKey, pubKey interface{}) {
 	t.Helper()
-	pair, err := keypair.Generate()
+	pair, err := GenerateKeyPair()
 	require.NoError(t, err)
 	privateKey = pair.Private
 	publicKey = pair.Public

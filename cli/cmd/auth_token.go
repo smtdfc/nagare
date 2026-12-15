@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/smtdfc/nagare/cli/helpers"
-	"github.com/smtdfc/nagare/pkgs/jwt"
+	"github.com/smtdfc/nagare/pkgs/security"
 	"github.com/spf13/cobra"
 )
 
@@ -33,12 +33,12 @@ var authTokenCmd = &cobra.Command{
 			return err
 		}
 
-		privateKey, err := jwt.ParsePrivateKey(pair.Private)
+		privateKey, err := security.ParsePrivateKey(pair.Private)
 		if err != nil {
 			return err
 		}
 
-		token, err := jwt.Sign(privateKey, subject, helpers.TokenIssuer, tokenTTL)
+		token, err := security.Sign(privateKey, subject, helpers.TokenIssuer, tokenTTL)
 		if err != nil {
 			return err
 		}

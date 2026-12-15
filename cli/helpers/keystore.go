@@ -6,7 +6,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/smtdfc/nagare/pkgs/keypair"
+	"github.com/smtdfc/nagare/pkgs/security"
 )
 
 type KeyStore struct {
@@ -23,7 +23,7 @@ func (s *KeyStore) paths(name string) (string, string) {
 		filepath.Join(s.dir, encoded, base64.StdEncoding.EncodeToString([]byte(name+"_private")))
 }
 
-func (s *KeyStore) load(name string) (*keypair.Pair, error) {
+func (s *KeyStore) load(name string) (*security.Pair, error) {
 	publicPath, privatePath := s.paths(name)
 
 	public, err := os.ReadFile(publicPath)
@@ -35,10 +35,10 @@ func (s *KeyStore) load(name string) (*keypair.Pair, error) {
 		return nil, err
 	}
 
-	return &keypair.Pair{Public: public, Private: private}, nil
+	return &security.Pair{Public: public, Private: private}, nil
 }
 
-func (s *KeyStore) save(name string, pair *keypair.Pair) error {
+func (s *KeyStore) save(name string, pair *security.Pair) error {
 	publicPath, privatePath := s.paths(name)
 	if err := os.MkdirAll(filepath.Dir(publicPath), 0700); err != nil {
 		return err
@@ -49,7 +49,7 @@ func (s *KeyStore) save(name string, pair *keypair.Pair) error {
 	return os.WriteFile(privatePath, pair.Private, 0600)
 }
 
-func (s *KeyStore) Ensure(name string) (*keypair.Pair, error) {
+func (s *KeyStore) Ensure(name string) (*security.Pair, error) {
 	pair, err := s.load(name)
 	if err == nil {
 		return pair, nil
@@ -58,7 +58,7 @@ func (s *KeyStore) Ensure(name string) (*keypair.Pair, error) {
 		return nil, err
 	}
 
-	pair, err = keypair.Generate()
+	pair, err = security.GenerateKeyPair()
 	if err != nil {
 		return nil, err
 	}

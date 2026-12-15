@@ -5,9 +5,9 @@ import (
 	"time"
 
 	apperrors "github.com/smtdfc/nagare/core/errors"
-	"github.com/smtdfc/nagare/core/security"
-	"github.com/smtdfc/nagare/pkgs/jwt"
+	coresecurity "github.com/smtdfc/nagare/core/security"
 	"github.com/smtdfc/nagare/pkgs/logger"
+	"github.com/smtdfc/nagare/pkgs/security"
 )
 
 const (
@@ -24,7 +24,7 @@ type AuthenticationManager struct {
 }
 
 func (a *AuthenticationManager) GenerateToken() (string, error) {
-	token, err := jwt.Sign(a.privateKey, tokenSubject, tokenIssuer, tokenTTL)
+	token, err := security.Sign(a.privateKey, tokenSubject, tokenIssuer, tokenTTL)
 	if err != nil {
 		if a.logger != nil {
 			a.logger.Error("failed to generate token", "err", err)
@@ -36,7 +36,7 @@ func (a *AuthenticationManager) GenerateToken() (string, error) {
 }
 
 func (a *AuthenticationManager) Verify(tokenString string) error {
-	if err := jwt.Verify(a.publicKey, tokenString); err != nil {
+	if err := security.Verify(a.publicKey, tokenString); err != nil {
 		return apperrors.ErrTokenInvalid
 	}
 
@@ -44,18 +44,18 @@ func (a *AuthenticationManager) Verify(tokenString string) error {
 }
 
 // @Injectable
-func NewAuthenticationManager(keyMgr *security.KeyManager, logger *logger.Logger) (*AuthenticationManager, error) {
+func NewAuthenticationManager(keyMgr *coresecurity.KeyManager, logger *logger.Logger) (*AuthenticationManager, error) {
 	pair, err := keyMgr.EnsureKey(authKeyName)
 	if err != nil {
 		return nil, err
 	}
 
-	privateKey, err := jwt.ParsePrivateKey(pair.Private)
+	privateKey, err := security.ParsePrivateKey(pair.Private)
 	if err != nil {
 		return nil, err
 	}
 
-	publicKey, err := jwt.ParsePublicKey(pair.Public)
+	publicKey, err := security.ParsePublicKey(pair.Public)
 	if err != nil {
 		return nil, err
 	}

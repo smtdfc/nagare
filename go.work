@@ -7,8 +7,6 @@ use (
 	./pkgs/helpers
 	./pkgs/io
 	./pkgs/ipc
-	./pkgs/jwt
-	./pkgs/keypair
 	./pkgs/logger
 	./pkgs/message
 	./pkgs/network

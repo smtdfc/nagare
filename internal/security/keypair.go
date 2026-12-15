@@ -6,10 +6,10 @@ import (
 
 	"github.com/smtdfc/nagare/core/configuration"
 	"github.com/smtdfc/nagare/core/utils"
-	"github.com/smtdfc/nagare/pkgs/keypair"
+	"github.com/smtdfc/nagare/pkgs/security"
 )
 
-type KeyPair = keypair.Pair
+type KeyPair = security.Pair
 
 type KeyManager struct {
 	keyStorePath string
@@ -63,7 +63,7 @@ func (k *KeyManager) EnsureKey(name string) (*KeyPair, error) {
 	}
 
 	if !exist {
-		newKeyPair, err := keypair.Generate()
+		newKeyPair, err := security.GenerateKeyPair()
 		if err != nil {
 			return nil, err
 		}

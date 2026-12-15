@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/smtdfc/nagare/cli/helpers"
-	"github.com/smtdfc/nagare/pkgs/jwt"
+	"github.com/smtdfc/nagare/pkgs/security"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -34,9 +34,9 @@ func TestAuthTokenCmd_IssuesToken(t *testing.T) {
 	// The token must verify with the persisted keypair.
 	pair, err := helpers.NewKeyStore(dataDir).Ensure(helpers.AuthKeyName)
 	require.NoError(t, err)
-	publicKey, err := jwt.ParsePublicKey(pair.Public)
+	publicKey, err := security.ParsePublicKey(pair.Public)
 	require.NoError(t, err)
-	assert.NoError(t, jwt.Verify(publicKey, token))
+	assert.NoError(t, security.Verify(publicKey, token))
 }
 
 func TestLocalUser_PrefersOSSystemThenEnv(t *testing.T) {
