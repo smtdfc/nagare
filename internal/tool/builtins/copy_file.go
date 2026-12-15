@@ -76,5 +76,5 @@ var CopyFileTool = DefineTool(
 
 		return CopyFileOutput{Source: input.Source, Destination: input.Destination, Bytes: written}, nil
 	},
-	[]base.ToolCategory{base.FileSystem},
+	[]base.ToolCategory{base.FsOrganize},
 )

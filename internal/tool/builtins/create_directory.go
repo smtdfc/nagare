@@ -24,5 +24,5 @@ var CreateDirectoryTool = DefineTool(
 		}
 		return CreateDirectoryOutput{Path: input.Path}, nil
 	},
-	[]base.ToolCategory{base.FileSystem},
+	[]base.ToolCategory{base.FsOrganize},
 )
