@@ -9,6 +9,7 @@ import (
 	"github.com/smtdfc/nagare/core/conversation"
 	"github.com/smtdfc/nagare/core/cronjob"
 	"github.com/smtdfc/nagare/core/datastore/filesystem"
+	"github.com/smtdfc/nagare/core/mcp"
 	pluginHost "github.com/smtdfc/nagare/core/plugin/host"
 	pluginManager "github.com/smtdfc/nagare/core/plugin/manager"
 	"github.com/smtdfc/nagare/core/transport"
@@ -27,6 +28,7 @@ type Entrypoint struct {
 	ipcHost            *ipcTransport.IPCHost
 	pluginHost         *pluginHost.PluginHost
 	pluginMgr          *pluginManager.PluginManager
+	mcpMgr             *mcp.Manager
 	db                 *bun.DB
 
 	Logger *logger.Logger
@@ -68,6 +70,13 @@ func (e *Entrypoint) Start() error {
 		e.Logger.Warn("start plugins failed", "err", err)
 	}
 
+	e.Logger.Info("Starting MCP servers")
+	if e.mcpMgr != nil {
+		if err := e.mcpMgr.Start(context.Background()); err != nil {
+			e.Logger.Warn("start mcp servers failed", "err", err)
+		}
+	}
+
 	e.Logger.Info("Starting gateway")
 	e.gateway.Start()
 
@@ -77,6 +86,10 @@ func (e *Entrypoint) Start() error {
 }
 
 func (e *Entrypoint) Shutdown() error {
+	e.Logger.Info("Stopping MCP servers")
+	if e.mcpMgr != nil {
+		e.mcpMgr.Close()
+	}
 	e.Logger.Info("Stopping cronjob worker")
 	if e.cronJobWorker != nil {
 		e.cronJobWorker.Stop()
@@ -103,7 +116,7 @@ func (e *Entrypoint) Shutdown() error {
 
 // @Injectable
 // @Root
-func Run(dataDirInitializer *filesystem.DataDirInitializer, websocketWorker *ws.WebsocketWorker, db *bun.DB, logger *logger.Logger, gateway *transport.Gateway, conversationWorker *conversation.Worker, cronJobWorker *cronjob.Worker, ipcHost *ipcTransport.IPCHost, pluginHost *pluginHost.PluginHost, pluginMgr *pluginManager.PluginManager) *Entrypoint {
+func Run(dataDirInitializer *filesystem.DataDirInitializer, websocketWorker *ws.WebsocketWorker, db *bun.DB, logger *logger.Logger, gateway *transport.Gateway, conversationWorker *conversation.Worker, cronJobWorker *cronjob.Worker, ipcHost *ipcTransport.IPCHost, pluginHost *pluginHost.PluginHost, pluginMgr *pluginManager.PluginManager, mcpMgr *mcp.Manager) *Entrypoint {
 	return &Entrypoint{
 		dataDirInitializer: dataDirInitializer,
 		db:                 db,
@@ -115,5 +128,6 @@ func Run(dataDirInitializer *filesystem.DataDirInitializer, websocketWorker *ws.
 		ipcHost:            ipcHost,
 		pluginHost:         pluginHost,
 		pluginMgr:          pluginMgr,
+		mcpMgr:             mcpMgr,
 	}
 }

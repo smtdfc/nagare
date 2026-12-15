@@ -16,6 +16,7 @@ type RouteInitializer struct {
 	pluginController        *controllers.PluginController
 	cronJobController       *controllers.CronJobController
 	channelController       *controllers.ChannelController
+	mcpController           *controllers.McpController
 }
 
 func (r *RouteInitializer) Init(app *fiber.App, authMiddleware *middlewares.AuthMiddleware) {
@@ -51,6 +52,16 @@ func (r *RouteInitializer) Init(app *fiber.App, authMiddleware *middlewares.Auth
 	utils.RegisterRoute(app, rest.DeleteCronJobMethod, rest.DeleteCronJobEndpoint, authMiddleware.Handle, r.cronJobController.Delete)
 	utils.RegisterRoute(app, rest.ListChannelsMethod, rest.ListChannelsEndpoint, authMiddleware.Handle, r.channelController.List)
 	utils.RegisterRoute(app, rest.UpdateChannelMethod, rest.UpdateChannelEndpoint, authMiddleware.Handle, r.channelController.Update)
+	utils.RegisterRoute(app, rest.ListMcpServersMethod, rest.ListMcpServersEndpoint, authMiddleware.Handle, r.mcpController.List)
+	utils.RegisterRoute(app, rest.CreateMcpServerMethod, rest.CreateMcpServerEndpoint, authMiddleware.Handle, r.mcpController.Create)
+	utils.RegisterRoute(app, rest.GetMcpServerMethod, rest.GetMcpServerEndpoint, authMiddleware.Handle, r.mcpController.Get)
+	utils.RegisterRoute(app, rest.UpdateMcpServerMethod, rest.UpdateMcpServerEndpoint, authMiddleware.Handle, r.mcpController.Update)
+	utils.RegisterRoute(app, rest.DeleteMcpServerMethod, rest.DeleteMcpServerEndpoint, authMiddleware.Handle, r.mcpController.Delete)
+	utils.RegisterRoute(app, rest.ConnectMcpServerMethod, rest.ConnectMcpServerEndpoint, authMiddleware.Handle, r.mcpController.Connect)
+	utils.RegisterRoute(app, rest.DisconnectMcpServerMethod, rest.DisconnectMcpServerEndpoint, authMiddleware.Handle, r.mcpController.Disconnect)
+	utils.RegisterRoute(app, rest.GetMcpServerStatusMethod, rest.GetMcpServerStatusEndpoint, authMiddleware.Handle, r.mcpController.Status)
+	utils.RegisterRoute(app, rest.ListMcpToolsMethod, rest.ListMcpToolsEndpoint, authMiddleware.Handle, r.mcpController.ListTools)
+	utils.RegisterRoute(app, rest.RefreshMcpToolsMethod, rest.RefreshMcpToolsEndpoint, authMiddleware.Handle, r.mcpController.RefreshTools)
 
 	utils.RegisterRoute(app, rest.VerifyAuthMethod, rest.VerifyAuthEndpoint, r.authController.Verify)
 
@@ -74,6 +85,7 @@ func NewRouterInitializer(
 	pluginController *controllers.PluginController,
 	cronJobController *controllers.CronJobController,
 	channelController *controllers.ChannelController,
+	mcpController *controllers.McpController,
 ) *RouteInitializer {
 	return &RouteInitializer{
 		modelProviderController: modelProviderController,
@@ -83,5 +95,6 @@ func NewRouterInitializer(
 		pluginController:        pluginController,
 		cronJobController:       cronJobController,
 		channelController:       channelController,
+		mcpController:           mcpController,
 	}
 }

@@ -49,5 +49,6 @@ func testRouteInitializer() *routes.RouteInitializer {
 		controllers.NewPluginController(nil, logger.NewLogger()),
 		controllers.NewCronJobController(nil),
 		nil,
+		nil,
 	)
 }
