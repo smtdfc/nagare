@@ -8,8 +8,6 @@ import (
 	"github.com/smtdfc/nagare/pkgs/logger"
 )
 
-// Manager persists notifications emitted by other domains. Notify never
-// fails the caller: a notification is best-effort by design.
 type Manager struct {
 	repo   *repositories.NotificationRepository
 	logger *logger.Logger

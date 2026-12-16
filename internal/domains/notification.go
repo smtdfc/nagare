@@ -15,7 +15,7 @@ type Notification struct {
 	Title     string
 	Body      string
 	Level     string
-	SessionID string
+	Sender    string
 	IsRead    bool
 	Metadata  string
 	CreatedAt time.Time
