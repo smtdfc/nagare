@@ -268,7 +268,7 @@ func TestManager_AskPolicyApprovedCallsTool(t *testing.T) {
 		if !ok {
 			return
 		}
-		_ = hilMgr.Respond(context.Background(), eventbus.Approval{RequestID: req.RequestID, Approved: true})
+		_ = hilMgr.Respond(context.Background(), eventbus.Approval{RequestID: req.RequestID, Approved: true, SessionID: chunk.SessionID})
 	}()
 
 	echoTool := toolMgr.GetRegistry().FindByName("mcp_apprsrv_echo")
