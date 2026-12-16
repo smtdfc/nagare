@@ -14,6 +14,7 @@ export interface NagareUIBindings {
   environment: UIEnvironment;
   kv: KVStorage;
   pickFile?(options?: FilePickerOptions): Promise<string | null>;
+  openLogsDir?(): Promise<string>;
 }
 
 export {};
