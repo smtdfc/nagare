@@ -8,7 +8,7 @@ type Notification struct {
 	Title     string    `json:"title"`
 	Body      string    `json:"body"`
 	Level     string    `json:"level"`
-	SessionID string    `json:"session_id,omitempty"`
+	Sender    string    `json:"sender,omitempty"`
 	IsRead    bool      `json:"is_read"`
 	CreatedAt time.Time `json:"created_at"`
 }
