@@ -94,11 +94,11 @@ func (w *Worker) fire(ctx context.Context, job *domains.CronJob, now time.Time) 
 	}
 
 	w.notifier.Notify(ctx, &domains.Notification{
-		Type:      "cronjob.triggered",
-		Title:     "Cronjob ran",
-		Body:      job.Name,
-		Level:     domains.NotificationLevelInfo,
-		SessionID: job.SessionID,
+		Type:   "cronjob.triggered",
+		Title:  "Cronjob ran",
+		Body:   job.Name,
+		Level:  domains.NotificationLevelInfo,
+		Sender: "System",
 	})
 
 	return nil

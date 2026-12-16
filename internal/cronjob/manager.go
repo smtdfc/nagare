@@ -65,11 +65,11 @@ func (m *Manager) Create(ctx context.Context, sessionID, name, prompt, cronExpr 
 	}
 
 	m.notifier.Notify(ctx, &domains.Notification{
-		Type:      "cronjob.created",
-		Title:     "Cronjob created",
-		Body:      job.Name,
-		Level:     domains.NotificationLevelInfo,
-		SessionID: job.SessionID,
+		Type:   "cronjob.created",
+		Title:  "Cronjob created",
+		Body:   job.Name,
+		Level:  domains.NotificationLevelInfo,
+		Sender: "System",
 	})
 
 	return job, nil

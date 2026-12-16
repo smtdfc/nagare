@@ -174,6 +174,6 @@ func TestCronJobManager_CreateNotifies(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, notifications, 1)
 	assert.Equal(t, "cronjob.created", notifications[0].Type)
-	assert.Equal(t, session.ID, notifications[0].SessionID)
+	assert.Equal(t, "Cronjob", notifications[0].Sender)
 	assert.False(t, notifications[0].IsRead)
 }
