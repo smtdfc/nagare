@@ -30,7 +30,6 @@ import {
   SwitchModelEndpoint,
   SwitchModelRequest,
   SwitchModelResponse,
-  GetConversationSnapshotRequest,
   GetConversationSnapshotResponse,
   GetConversationSnapshotEndpoint,
 } from "@nagare-app/dtos";

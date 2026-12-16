@@ -286,7 +286,13 @@ function RouteComponent() {
   };
 
   const onStream = useCallback(
-    (message: ConversationMessage) => {
+    (
+      message: ConversationMessage,
+      meta?: { sessionId: string; seq: number },
+    ) => {
+      if (meta && meta.seq > lastSeqRef.current) {
+        lastSeqRef.current = meta.seq;
+      }
       if (message.type === "AgentStarted") {
         setInvokeID(message.invoke_id);
         activeInvokeRef.current = message.invoke_id;

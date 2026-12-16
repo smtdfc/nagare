@@ -16,7 +16,15 @@ import {
 import { getWebsocketInstance, WebSocketHelper } from "@/lib/websocket";
 import { ConversationMessage } from "@/types/conversation-message";
 
-export type ConversationMessageListener = (message: ConversationMessage) => void;
+export interface ConversationChunkMeta {
+  sessionId: string;
+  seq: number;
+}
+
+export type ConversationMessageListener = (
+  message: ConversationMessage,
+  meta: ConversationChunkMeta,
+) => void;
 
 export interface ConversationSubscription {
   readonly ready: Promise<void>;
@@ -62,7 +70,10 @@ export class ConversationStream {
       if (closed) return;
 
       const handleMessage = (payload: Payload<ConversationMessagePayload>) => {
-        listener(payload.data.message as ConversationMessage);
+        listener(payload.data.message as ConversationMessage, {
+          sessionId: payload.data.session_id,
+          seq: payload.data.seq,
+        });
       };
 
       await listen(socket, sessionID);
