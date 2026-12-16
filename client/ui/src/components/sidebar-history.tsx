@@ -12,7 +12,7 @@ export default function SidebarHistory() {
   const { data: sessions = [], isLoading, error } = useSessions();
 
   return (
-    <SidebarGroup>
+    <SidebarGroup className="group-data-[collapsible=icon]:hidden">
       <SidebarGroupLabel>History</SidebarGroupLabel>
       <SidebarGroupContent>
         <SidebarMenu>
