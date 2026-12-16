@@ -29,7 +29,9 @@ func (w *WebsocketWorker) Do() {
 				roomID,
 				dtos.ConversationMessage,
 				dtos.ConversationMessagePayload{
-					Message: cmc.Chunk,
+					Message:   cmc.Chunk,
+					SessionID: cmc.SessionID,
+					Seq:       cmc.Seq,
 				},
 				cmc.InvokeID,
 				nil,
