@@ -1,4 +1,11 @@
-import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
+import { useState } from "react";
+import {
+  createFileRoute,
+  Link,
+  Outlet,
+  useRouterState,
+} from "@tanstack/react-router";
+import { ListIcon } from "lucide-react";
 
 import {
   Breadcrumb,
@@ -8,15 +15,25 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
-import { Separator } from "@/components/ui/separator";
+import { Button } from "@/components/ui/button";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { SidebarTrigger } from "@/components/ui/sidebar";
+import { SettingNav } from "@/components/setting-nav";
 
 export const Route = createFileRoute("/(dashboard)/settings")({
   component: Layout,
 });
 
 function Layout() {
-  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const pathname = useRouterState({
+    select: (state) => state.location.pathname,
+  });
   const pageTitle = useRouterState({
     select: (state) =>
       (
@@ -25,6 +42,7 @@ function Layout() {
           | undefined
       )?.breadcrumb,
   });
+  const [navOpen, setNavOpen] = useState(false);
 
   const isRoot = pathname === "/settings" || !pageTitle;
 
@@ -32,7 +50,7 @@ function Layout() {
     <div className="flex min-h-0 flex-1 flex-col">
       <header className="flex h-14 shrink-0 items-center gap-2 px-3">
         <SidebarTrigger />
-        <Separator orientation="vertical" className="h-4" />
+
         <Breadcrumb>
           <BreadcrumbList>
             {isRoot ? (
@@ -55,9 +73,43 @@ function Layout() {
           </BreadcrumbList>
         </Breadcrumb>
       </header>
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-        <Outlet />
+
+      <div className="flex min-h-0 flex-1">
+        <aside className="sticky top-0 hidden h-full w-56 shrink-0 overflow-y-auto border-r p-3 lg:block xl:w-64 xl:p-4">
+          <SettingNav pathname={pathname} />
+        </aside>
+
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
+          <div className="p-3 lg:hidden">
+            <Button
+              size="sm"
+              variant="ghost"
+              className="gap-1.5 lg:hidden"
+              aria-label="Open settings navigation"
+              onClick={() => setNavOpen(true)}
+            >
+              <ListIcon />
+              <span>Open settings</span>
+            </Button>
+          </div>
+          <Outlet />
+        </div>
       </div>
+
+      <Sheet open={navOpen} onOpenChange={setNavOpen}>
+        <SheetContent side="left" className="w-72 sm:max-w-xs">
+          <SheetHeader>
+            <SheetTitle>Settings</SheetTitle>
+            <SheetDescription>Choose a settings section.</SheetDescription>
+          </SheetHeader>
+          <div className="overflow-y-auto px-4 pb-6">
+            <SettingNav
+              pathname={pathname}
+              onNavigate={() => setNavOpen(false)}
+            />
+          </div>
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }

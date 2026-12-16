@@ -69,7 +69,7 @@ function RouteComponent() {
     form.summary_model_provider || USE_CONVERSATION_MODEL;
 
   return (
-    <div className="flex w-full flex-col items-center p-6">
+    <div className="flex w-full flex-col items-center px-4 py-6 sm:px-6">
       <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
         <SettingsHeader
           title="Conversation settings"

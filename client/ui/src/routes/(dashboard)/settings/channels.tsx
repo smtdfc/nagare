@@ -74,7 +74,7 @@ function RouteComponent() {
     : undefined;
 
   return (
-    <div className="flex w-full flex-col items-center p-6">
+    <div className="flex w-full flex-col items-center px-4 py-6 sm:px-6">
       <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
         <SettingsHeader
           title="Channels"
