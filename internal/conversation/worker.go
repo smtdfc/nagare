@@ -47,11 +47,21 @@ type Worker struct {
 func (w *Worker) handleSendConversationEvent(ctx context.Context, _ string, data *eventbus.SendConversationMessage) {
 	pluginID := ""
 
+	var seqCounter int64
+	var seqMu sync.Mutex
+	seqByID := make(map[string]int64)
+	seqOf := func(id string) int64 {
+		seqMu.Lock()
+		defer seqMu.Unlock()
+		return seqByID[id]
+	}
+
 	emit := func(chunk message.Message) {
 		chunk.SetInvokeID(data.InvokeID)
 		err := w.conversationMessageQueue.Push(ctx, queues.ConversationMessageChunk{
 			InvokeID:  data.InvokeID,
 			SessionID: data.SessionID,
+			Seq:       seqOf(chunk.GetID()),
 			Role:      data.Role,
 			Chunk:     chunk,
 		})
@@ -143,8 +153,6 @@ func (w *Worker) handleSendConversationEvent(ctx context.Context, _ string, data
 		w.invocationRegistry.Complete(invocation, terminalStatus, terminalError)
 	}()
 
-	var seqCounter int64
-	var seqMu sync.Mutex
 	state.AppendHook = func(msg message.Message) {
 		seqMu.Lock()
 		seqCounter++
@@ -152,7 +160,11 @@ func (w *Worker) handleSendConversationEvent(ctx context.Context, _ string, data
 		seqMu.Unlock()
 		if err := w.sessionMgr.messageRepo.AppendMessage(ctx, data.SessionID, data.InvokeID, seq, msg); err != nil {
 			w.logger.Warn("persist invocation message failed", "err", err, "invoke_id", data.InvokeID, "seq", seq)
+			return
 		}
+		seqMu.Lock()
+		seqByID[msg.GetID()] = seq
+		seqMu.Unlock()
 	}
 
 	toolCtx := hil.WithManager(invocation.Context, w.hil, data.SessionID, data.InvokeID)
@@ -165,7 +177,6 @@ func (w *Worker) handleSendConversationEvent(ctx context.Context, _ string, data
 		WithSession(data.SessionID, data.InvokeID)
 	for _, input := range data.Message {
 		input.SetInvokeID(data.InvokeID)
-		emit(input)
 	}
 
 	systemPrompt, err := w.buildSystemPrompt(ctx)
@@ -181,6 +192,10 @@ func (w *Worker) handleSendConversationEvent(ctx context.Context, _ string, data
 	if err != nil {
 		fail(err)
 		return
+	}
+
+	for _, input := range data.Message {
+		emit(input)
 	}
 
 	var failureMessage string

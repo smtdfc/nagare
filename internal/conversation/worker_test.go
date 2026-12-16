@@ -108,10 +108,14 @@ func TestWorker_ProcessesMessageAndPersistsConversation(t *testing.T) {
 
 	seenText := false
 	seenEnd := false
+	var userSeq int64
 	deadline := time.After(3 * time.Second)
 	for !seenEnd {
 		select {
 		case chunk := <-chunks:
+			if text, ok := chunk.Chunk.(*message.TextMessage); ok && text.Content == "question" {
+				userSeq = chunk.Seq
+			}
 			if text, ok := chunk.Chunk.(*message.TextMessage); ok && text.Content == "reply" {
 				seenText = true
 			}
@@ -123,6 +127,7 @@ func TestWorker_ProcessesMessageAndPersistsConversation(t *testing.T) {
 		}
 	}
 	assert.True(t, seenText)
+	assert.Equal(t, int64(1), userSeq, "user input chunk must carry seq 1")
 
 	poolCtx, cancel := context.WithTimeout(t.Context(), 3*time.Second)
 	defer cancel()
