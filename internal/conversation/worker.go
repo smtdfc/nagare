@@ -14,6 +14,7 @@ import (
 	"github.com/smtdfc/nagare/core/hil"
 	"github.com/smtdfc/nagare/core/memory"
 	"github.com/smtdfc/nagare/core/modelprovider"
+	"github.com/smtdfc/nagare/core/notification"
 	"github.com/smtdfc/nagare/core/prompt"
 	"github.com/smtdfc/nagare/core/queues"
 	"github.com/smtdfc/nagare/core/tool"
@@ -35,6 +36,7 @@ type Worker struct {
 	cronJobNotifier    *cronjob.Notifier
 	tokenUsageRepo     *repositories.TokenUsageRepository
 	memoryMgr          *memory.Manager
+	notifier           *notification.Manager
 	agentPool          *agent.Pool
 
 	conversationMessageQueue queues.ConversationMessageQueue
@@ -71,6 +73,13 @@ func (w *Worker) handleSendConversationEvent(ctx context.Context, _ string, data
 
 	fail := func(err error) {
 		w.logger.Error("error", "err", err, "invoke_id", data.InvokeID)
+		w.notifier.Notify(ctx, &domains.Notification{
+			Type:      "conversation.failed",
+			Title:     "Conversation failed",
+			Body:      err.Error(),
+			Level:     domains.NotificationLevelError,
+			SessionID: data.SessionID,
+		})
 		emit(message.NewAgentInvocationErrorMessage(err.Error()))
 	}
 
@@ -148,9 +157,29 @@ func (w *Worker) handleSendConversationEvent(ctx context.Context, _ string, data
 		return
 	}
 
+	var failureMessage string
 	for chunk := range output {
+		switch v := chunk.(type) {
+		case *message.AgentEndedMessage:
+			if !v.IsSuccess && v.Error != "" {
+				failureMessage = v.Error
+			}
+		case *message.ResponseFailedMessage:
+			if failureMessage == "" {
+				failureMessage = v.Error
+			}
+		}
 		chunk.SetInvokeID(data.InvokeID)
 		emit(chunk)
+	}
+	if failureMessage != "" {
+		w.notifier.Notify(ctx, &domains.Notification{
+			Type:      "conversation.failed",
+			Title:     "Conversation failed",
+			Body:      failureMessage,
+			Level:     domains.NotificationLevelError,
+			SessionID: data.SessionID,
+		})
 	}
 
 	w.recordTokenUsage(ctx, collectDomainUsage(
@@ -292,6 +321,7 @@ func NewWorker(
 	cronJobNotifier *cronjob.Notifier,
 	tokenUsageRepo *repositories.TokenUsageRepository,
 	memoryMgr *memory.Manager,
+	notifier *notification.Manager,
 ) *Worker {
 	return &Worker{
 		logger:                   log,
@@ -309,5 +339,6 @@ func NewWorker(
 		cronJobNotifier:          cronJobNotifier,
 		tokenUsageRepo:           tokenUsageRepo,
 		memoryMgr:                memoryMgr,
+		notifier:                 notifier,
 	}
 }

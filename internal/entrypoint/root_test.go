@@ -50,13 +50,14 @@ func newTestEntrypoint(t *testing.T) *Entrypoint {
 			nil,
 			nil,
 			nil,
+			nil,
 		),
 		nil,
 	)
 	gateway := transport.NewGateway(server, nil)
 	conversationQueue := queues.NewConversationMessageQueue()
 	pluginQueue := queues.NewPluginMessageQueue()
-	worker := conversation.NewWorker(log, nil, nil, nil, nil, nil, nil, conversationQueue, pluginQueue, tool.NewToolManager(), nil, nil, nil, nil, nil)
+	worker := conversation.NewWorker(log, nil, nil, nil, nil, nil, nil, conversationQueue, pluginQueue, tool.NewToolManager(), nil, nil, nil, nil, nil, nil)
 	websocketWorker := ws.NewWebsocketWorker(conversationQueue, nil, log)
 	entry := Run(initializer, websocketWorker, db, log, gateway, worker, nil, nil, nil, nil, nil)
 	require.NotNil(t, entry)

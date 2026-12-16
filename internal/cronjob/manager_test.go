@@ -11,6 +11,7 @@ import (
 	"github.com/smtdfc/nagare/core/datastore/filesystem"
 	"github.com/smtdfc/nagare/core/domains"
 	apperrors "github.com/smtdfc/nagare/core/errors"
+	"github.com/smtdfc/nagare/core/notification"
 	"github.com/smtdfc/nagare/pkgs/logger"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -25,7 +26,7 @@ func newCronJobTestManager(t *testing.T) (*Manager, *repositories.SessionReposit
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = db.Close() })
 
-	return NewCronJobManager(logger.NewLogger(), repositories.NewCronJobRepository(db)), repositories.NewSessionRepository(db)
+	return NewCronJobManager(logger.NewLogger(), repositories.NewCronJobRepository(db), nil), repositories.NewSessionRepository(db)
 }
 
 func newCronJobTestSession(t *testing.T, sessions *repositories.SessionRepository) *domains.Session {
@@ -151,4 +152,28 @@ func TestCronJobManager_Advance(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, jobs, 1)
 	assert.Equal(t, job.ID, jobs[0].ID)
+}
+
+func TestCronJobManager_CreateNotifies(t *testing.T) {
+	db, err := database.InitDatabase(&filesystem.DataPaths{
+		MainDatabaseFile: filepath.Join(t.TempDir(), "main.db"),
+	})
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = db.Close() })
+
+	log := logger.NewLogger()
+	notificationRepo := repositories.NewNotificationRepository(db)
+	manager := NewCronJobManager(log, repositories.NewCronJobRepository(db), notification.NewManager(notificationRepo, log))
+	sessions := repositories.NewSessionRepository(db)
+	session := newCronJobTestSession(t, sessions)
+
+	_, err = manager.Create(context.Background(), session.ID, "Morning report", "Summarize yesterday", "0 9 * * *")
+	require.NoError(t, err)
+
+	notifications, err := notificationRepo.List(context.Background(), domains.NotificationFilter{})
+	require.NoError(t, err)
+	require.Len(t, notifications, 1)
+	assert.Equal(t, "cronjob.created", notifications[0].Type)
+	assert.Equal(t, session.ID, notifications[0].SessionID)
+	assert.False(t, notifications[0].IsRead)
 }

@@ -18,6 +18,7 @@ type RouteInitializer struct {
 	channelController       *controllers.ChannelController
 	mcpController           *controllers.McpController
 	usageController         *controllers.UsageController
+	notificationController  *controllers.NotificationController
 }
 
 func (r *RouteInitializer) Init(app *fiber.App, authMiddleware *middlewares.AuthMiddleware) {
@@ -67,6 +68,12 @@ func (r *RouteInitializer) Init(app *fiber.App, authMiddleware *middlewares.Auth
 	utils.RegisterRoute(app, rest.GetUsageSummaryMethod, rest.GetUsageSummaryEndpoint, authMiddleware.Handle, r.usageController.Summary)
 	utils.RegisterRoute(app, rest.GetSessionUsageMethod, rest.GetSessionUsageEndpoint, authMiddleware.Handle, r.usageController.SessionUsage)
 
+	utils.RegisterRoute(app, rest.GetUnreadNotificationCountMethod, rest.GetUnreadNotificationCountEndpoint, authMiddleware.Handle, r.notificationController.UnreadCount)
+	utils.RegisterRoute(app, rest.MarkAllNotificationsReadMethod, rest.MarkAllNotificationsReadEndpoint, authMiddleware.Handle, r.notificationController.MarkAllRead)
+	utils.RegisterRoute(app, rest.ListNotificationsMethod, rest.ListNotificationsEndpoint, authMiddleware.Handle, r.notificationController.List)
+	utils.RegisterRoute(app, rest.MarkNotificationReadMethod, rest.MarkNotificationReadEndpoint, authMiddleware.Handle, r.notificationController.MarkRead)
+	utils.RegisterRoute(app, rest.DeleteNotificationMethod, rest.DeleteNotificationEndpoint, authMiddleware.Handle, r.notificationController.Delete)
+
 	utils.RegisterRoute(app, rest.VerifyAuthMethod, rest.VerifyAuthEndpoint, r.authController.Verify)
 
 	utils.RegisterRoute(app, rest.ListPluginsMethod, rest.ListPluginsEndpoint, authMiddleware.Handle, r.pluginController.List)
@@ -91,6 +98,7 @@ func NewRouterInitializer(
 	channelController *controllers.ChannelController,
 	mcpController *controllers.McpController,
 	usageController *controllers.UsageController,
+	notificationController *controllers.NotificationController,
 ) *RouteInitializer {
 	return &RouteInitializer{
 		modelProviderController: modelProviderController,
@@ -102,5 +110,6 @@ func NewRouterInitializer(
 		channelController:       channelController,
 		mcpController:           mcpController,
 		usageController:         usageController,
+		notificationController:  notificationController,
 	}
 }

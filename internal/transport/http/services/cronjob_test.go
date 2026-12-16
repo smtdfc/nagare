@@ -27,7 +27,7 @@ func newTestCronJobService(t *testing.T) (*CronJobService, *cronjob.Manager, *re
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = db.Close() })
 
-	manager := cronjob.NewCronJobManager(logger.NewLogger(), repositories.NewCronJobRepository(db))
+	manager := cronjob.NewCronJobManager(logger.NewLogger(), repositories.NewCronJobRepository(db), nil)
 	return NewCronJobService(manager, mappers.NewCronJobMapper()), manager, repositories.NewSessionRepository(db)
 }
 

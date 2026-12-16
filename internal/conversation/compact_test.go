@@ -308,6 +308,13 @@ func TestWorker_CompactConversation(t *testing.T) {
 	assert.Contains(t, summary.Content, "[Conversation summary]")
 	assert.Contains(t, summary.Content, "Summary done.")
 	assert.Equal(t, "message-5", history[0].(*message.TextMessage).Content)
+
+	notifications, err := repositories.NewNotificationRepository(db).List(ctx, domains.NotificationFilter{})
+	require.NoError(t, err)
+	require.Len(t, notifications, 1)
+	assert.Equal(t, "conversation.compacted", notifications[0].Type)
+	assert.Equal(t, domains.NotificationLevelSuccess, notifications[0].Level)
+	assert.Equal(t, session.ID, notifications[0].SessionID)
 }
 
 func TestWorker_CompactConversationProviderError(t *testing.T) {

@@ -19,6 +19,7 @@ import (
 	"github.com/smtdfc/nagare/core/eventbus"
 	"github.com/smtdfc/nagare/core/memory"
 	"github.com/smtdfc/nagare/core/modelprovider"
+	"github.com/smtdfc/nagare/core/notification"
 	"github.com/smtdfc/nagare/core/queues"
 	"github.com/smtdfc/nagare/core/tool"
 	"github.com/smtdfc/nagare/pkgs/logger"
@@ -66,7 +67,7 @@ func newTestWorker(t *testing.T, providerURL string, poolSize int) (*Worker, *ev
 	t.Cleanup(pluginQueue.Close)
 	pool := agent.NewAgentPool(&configuration.Configuration{AgentPoolSize: poolSize}, log)
 	registry := NewInvocationRegistry()
-	worker := NewWorker(log, bus, registry, pool, providerMgr, sessionMgr, conversationMgr, chunkQueue, pluginQueue, tool.NewToolManager(), nil, nil, nil, repositories.NewTokenUsageRepository(db), memory.NewManager(repositories.NewMessageRepository(db), sessionRepo))
+	worker := NewWorker(log, bus, registry, pool, providerMgr, sessionMgr, conversationMgr, chunkQueue, pluginQueue, tool.NewToolManager(), nil, nil, nil, repositories.NewTokenUsageRepository(db), memory.NewManager(repositories.NewMessageRepository(db), sessionRepo), notification.NewManager(repositories.NewNotificationRepository(db), log))
 	return worker, bus, sessionMgr, registry, pool, provider, db
 }
 
@@ -273,6 +274,62 @@ func TestWorker_ChatUsageFailureDoesNotLoseReply(t *testing.T) {
 	_, history, err := sessionRepo.GetByIDWithMessages(t.Context(), session.ID, nil, domains.UserSession)
 	require.NoError(t, err)
 	assert.Equal(t, "reply", history[1].(*message.TextMessage).Content)
+}
+
+func TestWorker_FailedInvocationCreatesNotification(t *testing.T) {
+	providerServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusBadRequest)
+		_, _ = w.Write([]byte(`{"error":{"code":"invalid_request_error","message":"bad prompt shape","type":"invalid_request_error"}}`))
+	}))
+	t.Cleanup(providerServer.Close)
+
+	worker, bus, sessionMgr, _, _, provider, db := newTestWorker(t, providerServer.URL, 1)
+	session, err := sessionMgr.CreateUserSession(t.Context(), &domains.Session{
+		Title:             "Chat",
+		CurrentModel:      "test-model",
+		CurrentProviderID: provider.ID,
+	})
+	require.NoError(t, err)
+
+	chunks := make(chan queues.ConversationMessageChunk, 8)
+	go worker.conversationMessageQueue.Consume(t.Context(), func(chunk queues.ConversationMessageChunk) {
+		chunks <- chunk
+	})
+
+	worker.Do()
+	require.NoError(t, bus.Publish(eventbus.SendConversationMessageEvent, eventbus.Payload{
+		Data: eventbus.SendConversationMessage{
+			InvokeID:  "invoke-failed-1",
+			SessionID: session.ID,
+			Role:      eventbus.ConversationRoleUser,
+			Message:   []message.Message{message.NewTextMessage("question", message.User)},
+		},
+	}))
+
+	seenEnd := false
+	deadline := time.After(3 * time.Second)
+	for !seenEnd {
+		select {
+		case chunk := <-chunks:
+			if chunk.Chunk.GetType() == message.AgentEnded {
+				seenEnd = true
+			}
+		case <-deadline:
+			t.Fatal("worker did not finish the invocation")
+		}
+	}
+
+	notificationRepo := repositories.NewNotificationRepository(db)
+	var notifications []*domains.Notification
+	require.Eventually(t, func() bool {
+		var err error
+		notifications, err = notificationRepo.List(t.Context(), domains.NotificationFilter{})
+		return err == nil && len(notifications) == 1
+	}, 3*time.Second, 10*time.Millisecond)
+	assert.Equal(t, "conversation.failed", notifications[0].Type)
+	assert.Equal(t, domains.NotificationLevelError, notifications[0].Level)
+	assert.Equal(t, session.ID, notifications[0].SessionID)
+	assert.Contains(t, notifications[0].Body, "bad prompt shape")
 }
 
 func TestWorker_RejectingDuplicateInvocationMustNotCancelActiveOne(t *testing.T) {

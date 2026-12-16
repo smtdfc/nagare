@@ -103,6 +103,7 @@ func RunMigration(db *bun.DB) error {
 		(*models.Plugin)(nil),
 		(*models.CronJob)(nil),
 		(*models.TokenUsage)(nil),
+		(*models.Notification)(nil),
 	}
 
 	for _, model := range models {
@@ -118,6 +119,8 @@ func RunMigration(db *bun.DB) error {
 	for _, statement := range []string{
 		"CREATE INDEX IF NOT EXISTS idx_token_usages_session_created ON token_usages (session, created_at)",
 		"CREATE INDEX IF NOT EXISTS idx_token_usages_provider_model_created ON token_usages (provider, model, created_at)",
+		"CREATE INDEX IF NOT EXISTS idx_notifications_read_created ON notifications (is_read, created_at)",
+		"CREATE INDEX IF NOT EXISTS idx_notifications_created ON notifications (created_at)",
 	} {
 		if _, err := db.ExecContext(ctx, statement); err != nil {
 			return err

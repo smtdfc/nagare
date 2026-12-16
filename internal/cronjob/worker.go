@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/smtdfc/nagare/core/domains"
 	"github.com/smtdfc/nagare/core/eventbus"
+	"github.com/smtdfc/nagare/core/notification"
 	"github.com/smtdfc/nagare/pkgs/logger"
 	"github.com/smtdfc/nagare/pkgs/message"
 )
@@ -18,6 +19,7 @@ type Worker struct {
 	logger   *slog.Logger
 	manager  *Manager
 	eventBus *eventbus.EventBus
+	notifier *notification.Manager
 	interval time.Duration
 
 	cancel context.CancelFunc
@@ -87,15 +89,28 @@ func (w *Worker) fire(ctx context.Context, job *domains.CronJob, now time.Time) 
 		return err
 	}
 
-	return w.manager.Advance(ctx, job, now)
+	if err := w.manager.Advance(ctx, job, now); err != nil {
+		return err
+	}
+
+	w.notifier.Notify(ctx, &domains.Notification{
+		Type:      "cronjob.triggered",
+		Title:     "Cronjob ran",
+		Body:      job.Name,
+		Level:     domains.NotificationLevelInfo,
+		SessionID: job.SessionID,
+	})
+
+	return nil
 }
 
 // @Injectable
-func NewCronJobWorker(logger *logger.Logger, manager *Manager, eventBus *eventbus.EventBus) *Worker {
+func NewCronJobWorker(logger *logger.Logger, manager *Manager, eventBus *eventbus.EventBus, notifier *notification.Manager) *Worker {
 	return &Worker{
 		logger:   logger.With("worker", "cronjob"),
 		manager:  manager,
 		eventBus: eventBus,
+		notifier: notifier,
 		interval: defaultInterval,
 	}
 }

@@ -10,6 +10,7 @@ import (
 	"github.com/smtdfc/nagare/core/datastore/database/repositories"
 	"github.com/smtdfc/nagare/core/domains"
 	apperrors "github.com/smtdfc/nagare/core/errors"
+	"github.com/smtdfc/nagare/core/notification"
 	"github.com/smtdfc/nagare/pkgs/logger"
 )
 
@@ -18,6 +19,7 @@ var cronParser = cron.NewParser(cron.Minute | cron.Hour | cron.Dom | cron.Month 
 type Manager struct {
 	logger      *logger.Logger
 	cronJobRepo *repositories.CronJobRepository
+	notifier    *notification.Manager
 }
 
 func (m *Manager) logError(message string, args ...any) {
@@ -61,6 +63,14 @@ func (m *Manager) Create(ctx context.Context, sessionID, name, prompt, cronExpr 
 		m.logError("create cronjob failed", "err", err, "session_id", sessionID)
 		return nil, apperrors.ErrCreateCronJobFailed
 	}
+
+	m.notifier.Notify(ctx, &domains.Notification{
+		Type:      "cronjob.created",
+		Title:     "Cronjob created",
+		Body:      job.Name,
+		Level:     domains.NotificationLevelInfo,
+		SessionID: job.SessionID,
+	})
 
 	return job, nil
 }
@@ -167,9 +177,10 @@ func (m *Manager) Advance(ctx context.Context, job *domains.CronJob, now time.Ti
 }
 
 // @Injectable
-func NewCronJobManager(logger *logger.Logger, cronJobRepo *repositories.CronJobRepository) *Manager {
+func NewCronJobManager(logger *logger.Logger, cronJobRepo *repositories.CronJobRepository, notifier *notification.Manager) *Manager {
 	return &Manager{
 		logger:      logger,
 		cronJobRepo: cronJobRepo,
+		notifier:    notifier,
 	}
 }

@@ -44,7 +44,7 @@ func TestCronJobWorker_RunOnceFiresDueJob(t *testing.T) {
 	job.NextRunTime = &past
 	require.NoError(t, manager.cronJobRepo.Update(ctx, job))
 
-	worker := NewCronJobWorker(logger.NewLogger(), manager, bus)
+	worker := NewCronJobWorker(logger.NewLogger(), manager, bus, nil)
 	worker.runOnce(ctx, time.Now())
 
 	select {
