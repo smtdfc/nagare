@@ -1,0 +1,267 @@
+package agent
+
+import (
+	"strings"
+	"time"
+
+	apperrors "github.com/smtdfc/nagare/core/errors"
+	"github.com/smtdfc/nagare/core/execution"
+	messageutils "github.com/smtdfc/nagare/core/messageutils"
+	modelprovider "github.com/smtdfc/nagare/core/modelprovider/adapters"
+	"github.com/smtdfc/nagare/core/tool/base"
+	"github.com/smtdfc/nagare/core/tool/builtins"
+	"github.com/smtdfc/nagare/pkgs/logger"
+	"github.com/smtdfc/nagare/pkgs/message"
+)
+
+const maxIteration = 200
+
+type Executor struct {
+	ctx        *execution.Context
+	outputChan messageutils.MessageChannel
+	adapter    modelprovider.Adapter
+
+	config           *InvokeConfig
+	state            *State
+	logger           *logger.Logger
+	textBuilder      strings.Builder
+	reasoningBuilder strings.Builder
+}
+
+func (e *Executor) flushTextMessage() {
+	if e.textBuilder.Len() > 0 {
+		e.state.AppendMessages([]message.Message{
+			message.NewTextMessage(e.textBuilder.String(), message.Agent),
+		})
+		e.textBuilder.Reset()
+	}
+}
+
+func (e *Executor) flushReasoningMessage() {
+	if e.reasoningBuilder.Len() > 0 {
+		e.state.AppendMessages([]message.Message{
+			message.NewReasoningMessage(e.reasoningBuilder.String()),
+		})
+		e.reasoningBuilder.Reset()
+	}
+}
+
+func (e *Executor) handleMessage(stream messageutils.MessageChannel) {
+	defer func() {
+		e.flushTextMessage()
+		e.flushReasoningMessage()
+	}()
+
+	for {
+		select {
+		case <-e.ctx.Done():
+			return
+
+		case chunk, ok := <-stream:
+			if !ok {
+				return
+			}
+
+			switch v := chunk.(type) {
+			case *message.TextMessage:
+				e.flushReasoningMessage()
+				e.textBuilder.WriteString(v.Content)
+			case *message.ReasoningMessage:
+				e.reasoningBuilder.WriteString(v.Content)
+			case *message.ToolCallMessage:
+				e.flushTextMessage()
+				e.flushReasoningMessage()
+				e.state.AppendMessages([]message.Message{
+					chunk,
+				})
+				e.state.ToolCalls = append(e.state.ToolCalls, *v)
+			case *message.TokenUsageMessage:
+				v.InvokeID = e.ctx.GetInvokeID()
+				v.SessionID = e.ctx.GetSessionID()
+				e.state.UsageRecords = append(e.state.UsageRecords, pendingUsageRecord{message: v})
+			default:
+				e.flushTextMessage()
+				e.flushReasoningMessage()
+				e.logger.Debug("message not persisted in state", "type", chunk.GetType())
+			}
+			select {
+			case e.outputChan <- chunk:
+			case <-e.ctx.Done():
+				return
+			}
+		}
+	}
+}
+
+func (e *Executor) collectTools() []base.ITool[any, any] {
+	if e.ctx.ToolMgr == nil {
+		return nil
+	}
+
+	promoted := make([]string, 0)
+	for _, msg := range e.state.Capture() {
+		promote, ok := msg.(*message.ToolPromoteMessage)
+		if !ok {
+			continue
+		}
+		promoted = append(promoted, promote.Tools...)
+	}
+
+	return e.ctx.ToolMgr.GetRegistry().GetAvailableTools(promoted)
+}
+
+func (e *Executor) startTurn() error {
+	if e.state.loopCount >= maxIteration {
+		return apperrors.ErrAgentLoopMaxIterations
+	}
+
+	inputs := e.state.Capture()
+	if e.config.SystemPrompt != "" {
+		system := message.NewTextMessage(e.config.SystemPrompt, message.System)
+		inputs = append([]message.Message{system}, inputs...)
+	}
+
+	stream, err := e.adapter.Invoke(e.ctx, inputs, &modelprovider.InvokeConfig{
+		Model: e.config.Model,
+		Tools: e.collectTools(),
+	})
+	if err != nil {
+		return err
+	}
+
+	e.handleMessage(stream)
+	e.state.loopCount++
+	return nil
+}
+
+func (e *Executor) nextTurn() bool {
+	return len(e.state.ToolCalls) > 0
+}
+
+func (e *Executor) Start() error {
+	startTime := time.Now()
+	e.outputChan <- message.NewAgentStartedMessage()
+
+	defer close(e.outputChan)
+
+	for {
+		if err := e.ctx.Err(); err != nil {
+			e.logger.Info("agent canceled", "reason", err)
+			return err
+		}
+
+		if err := e.startTurn(); err != nil {
+			e.logger.Error("agent turn failed", "error", err, "loops", e.state.loopCount)
+
+			endTime := time.Now()
+			e.outputChan <- message.NewAgentEndedMessage(
+				false,
+				endTime.Sub(startTime).Seconds(),
+				err.Error(),
+			)
+			return err
+		}
+
+		if err := e.ctx.Err(); err != nil {
+			e.logger.Info("agent canceled", "reason", err)
+			return err
+		}
+
+		if !e.nextTurn() {
+			break
+		}
+
+		e.executeTools()
+		e.state.PrepareNextTurn()
+	}
+
+	endTime := time.Now()
+	duration := endTime.Sub(startTime).Seconds()
+	e.logger.Info("agent finished", "loops", e.state.loopCount, "duration", duration)
+
+	e.outputChan <- message.NewAgentEndedMessage(
+		true,
+		duration,
+		"",
+	)
+
+	return nil
+}
+
+func (e *Executor) executeTools() {
+	if e.ctx.ToolMgr != nil {
+		toolMgr := e.ctx.ToolMgr
+		for _, call := range e.state.ToolCalls {
+			select {
+			case <-e.ctx.Done():
+				e.logger.Info("tool execution canceled", "reason", e.ctx.Err(), "call_id", call.CallID, "tool_name", call.Name)
+				return
+			default:
+				e.logger.Info("calling tool", "call_id", call.CallID, "tool_name", call.Name)
+				isSuccess := true
+				result, err := toolMgr.Call(e.ctx, &call)
+				if err != nil {
+					e.logger.Info("tool error", "reason", err, "call_id", call.CallID, "tool_name", call.Name)
+					result = err.Error()
+					isSuccess = false
+				}
+
+				toolResultMessage := message.NewToolCallResultMessage(
+					call.CallID,
+					call.Name,
+					result,
+					!isSuccess,
+				)
+
+				e.outputChan <- toolResultMessage
+				e.state.AppendMessages([]message.Message{toolResultMessage})
+
+				if call.Name == "search_tool" && isSuccess {
+					e.promoteTools(result)
+				}
+			}
+		}
+	}
+}
+
+func (e *Executor) promoteTools(result string) {
+	names := builtins.ParseSearchToolResult(result)
+	if len(names) == 0 {
+		return
+	}
+
+	promote := message.NewToolPromoteMessage(names)
+	e.state.AppendMessages([]message.Message{promote})
+	e.outputChan <- promote
+}
+
+func (e *Executor) WithChannel(channel messageutils.MessageChannel) *Executor {
+	e.outputChan = channel
+	return e
+}
+
+func (e *Executor) WithAdapter(adapter modelprovider.Adapter) *Executor {
+	e.adapter = adapter
+	return e
+}
+
+func (e *Executor) WithConfig(config *InvokeConfig) *Executor {
+	e.config = config
+	return e
+}
+
+func (e *Executor) WithState(s *State) *Executor {
+	e.state = s
+	return e
+}
+
+func NewExecutor(ctx *execution.Context, l *logger.Logger) *Executor {
+	if l == nil {
+		l = logger.NewLogger()
+	}
+
+	return &Executor{
+		ctx:    ctx,
+		logger: l,
+	}
+}

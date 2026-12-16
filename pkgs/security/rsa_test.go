@@ -47,7 +47,7 @@ func TestGenerateRSAKeys(t *testing.T) {
 	}
 
 	// Verify public key matches private key modulus
-	if privKey.PublicKey.N.Cmp(pubKey.N) != 0 {
+	if privKey.N.Cmp(pubKey.N) != 0 {
 		t.Fatalf("public key does not match private key modulus")
 	}
 

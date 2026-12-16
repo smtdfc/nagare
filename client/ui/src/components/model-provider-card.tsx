@@ -1,117 +1,83 @@
+import {
+  MoreHorizontalIcon,
+  PencilIcon,
+  SparklesIcon,
+  Trash2Icon,
+} from "lucide-react";
 import type { ModelProvider } from "@nagare-app/dtos";
-import { ModelProviderService } from "@nagare-app/services";
-import { useState } from "react";
-import { toast } from "./ui/toast";
-import { showToastError } from "#/lib/toast";
-import { Brain, ChevronDown, ChevronUp, Loader2, Trash2 } from "lucide-react";
-import { Button } from "./ui/button";
-import { Separator } from "./ui/separator";
 
-export function ModelProviderCard({
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+
+export default function ModelProviderCard({
   provider,
+  onFetchModels,
+  onEdit,
   onDelete,
 }: {
   provider: ModelProvider;
-  onDelete: (id: string) => void;
+  onFetchModels: () => void;
+  onEdit: () => void;
+  onDelete: () => void;
 }) {
-  const [expanded, setExpanded] = useState(false);
-  const [isDeleting, setIsDeleting] = useState(false);
-
-  const handleDelete = async () => {
-    setIsDeleting(true);
-    try {
-      await ModelProviderService.delete(provider.id);
-      onDelete(provider.id);
-      toast.add({
-        title: "Deleted",
-        type: "success",
-        priority: "high",
-        description: `Provider "${provider.name}" has been removed.`,
-      });
-    } catch (e) {
-      showToastError(e);
-    } finally {
-      setIsDeleting(false);
-    }
-  };
-
   return (
-    <div className="rounded-xl border bg-card shadow-sm overflow-hidden">
-      <div className="flex items-center justify-between p-4 gap-3">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="p-2 rounded-lg bg-primary/10 text-primary shrink-0">
-            <Brain className="w-4 h-4" />
-          </div>
-          <div className="min-w-0">
-            <p className="text-sm font-medium truncate">{provider.name}</p>
-            <p className="text-xs text-muted-foreground capitalize">
+    <div className="rounded-xl border bg-card p-4 shadow-sm">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <h5 className="truncate text-sm font-medium text-card-foreground">
+              {provider.name}
+            </h5>
+            <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">
               {provider.compatible}
-            </p>
+            </span>
           </div>
-        </div>
-        <div className="flex items-center gap-1 shrink-0">
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            onClick={() => setExpanded((v) => !v)}
-            aria-label="Toggle details"
+          <code
+            className="max-w-full truncate rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] text-foreground"
+            title={provider.base_url}
           >
-            {expanded ? (
-              <ChevronUp className="w-4 h-4" />
-            ) : (
-              <ChevronDown className="w-4 h-4" />
-            )}
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            onClick={handleDelete}
-            disabled={isDeleting}
-            aria-label="Delete provider"
-          >
-            {isDeleting ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : (
-              <Trash2 className="w-4 h-4 text-destructive" />
-            )}
-          </Button>
+            {provider.base_url}
+          </code>
         </div>
-      </div>
 
-      {expanded && (
-        <>
-          <Separator />
-          <div className="p-4 flex flex-col gap-3 text-sm">
-            {provider.baseUrl && (
-              <div>
-                <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                  Base URL
-                </span>
-                <p className="mt-0.5 font-mono text-xs break-all">
-                  {provider.baseUrl}
-                </p>
-              </div>
-            )}
-            {provider.models.length > 0 && (
-              <div>
-                <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                  Models ({provider.models.length})
-                </span>
-                <div className="mt-1.5 flex flex-wrap gap-1.5">
-                  {provider.models.map((m) => (
-                    <span
-                      key={m}
-                      className="px-2 py-0.5 rounded-md bg-muted text-xs font-mono"
-                    >
-                      {m}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        </>
-      )}
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={
+              <Button
+                size="icon-sm"
+                variant="ghost"
+                aria-label="Model provider actions"
+              >
+                <MoreHorizontalIcon />
+              </Button>
+            }
+          />
+          <DropdownMenuContent align="end" className="w-48">
+            <DropdownMenuGroup>
+              <DropdownMenuItem onClick={onFetchModels}>
+                <SparklesIcon />
+                <span>Fetch models</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={onEdit}>
+                <PencilIcon />
+                <span>Edit</span>
+              </DropdownMenuItem>
+            </DropdownMenuGroup>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem variant="destructive" onClick={onDelete}>
+              <Trash2Icon />
+              <span>Delete</span>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
     </div>
   );
 }

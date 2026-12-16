@@ -1,2 +1,11 @@
 github.com/Microsoft/go-winio v0.6.2 h1:F2VQgta7ecxGYO8k3ZZz3RS8fVIXVxONVUPlNERoyfY=
+github.com/Microsoft/go-winio v0.6.2/go.mod h1:yd8OoFMLzJbo9gZq8j5qaps8bJ9aShtEA8Ipt1oGCvU=
+github.com/google/uuid v1.6.0 h1:NIvaJDMOsjHA8n1jAhLSgzrAzy1Hgr+hNrb57e+94F0=
+github.com/google/uuid v1.6.0/go.mod h1:TIyPZe4MgqvfeYDBFedMoGGpEw/LqOeaOT+nhxU+yHo=
+github.com/smtdfc/nagare v1.14.0/go.mod h1:y80uyj7n5TH8Tay/Dah69LevkLVosYrzWr9hRLyLFbo=
+github.com/smtdfc/nagare/pkgs/helpers v0.0.0-20261115224324-89c7489f2a4b h1:3njzG+wSs/6bPUPrrw/ORdnKpEg4ulz/fl4w6P4P8rQ=
+github.com/smtdfc/nagare/pkgs/helpers v0.0.0-20261115224324-89c7489f2a4b/go.mod h1:mSPLUxfOq7lTmlW04bocVvNrsxvvmBwgM1HV1wk9VWs=
+github.com/smtdfc/nagare/pkgs/paths v0.0.0-20261115224324-89c7489f2a4b h1:lohQB7grUDd9tpTcl2ltCpMxRmlcurLJOvOnuUUA5JE=
+github.com/smtdfc/nagare/pkgs/paths v0.0.0-20261115224324-89c7489f2a4b/go.mod h1:GZJTZbqSdDQmwcWxJqbGv2e5JLob+AR1ZQkQMAM0TDc=
 golang.org/x/sys v0.49.0 h1:XbzkgYJHdqh/8m2Uu0W/dQv8nktxx4BFHp1M0gROTXA=
+golang.org/x/sys v0.49.0/go.mod h1:hNLxWAXmnKAxqDtdwIYC4bM9oQPEecfsnNMuSxOs3og=

@@ -1,141 +1,113 @@
 "use client";
 
-import * as React from "react";
+import type { ComponentProps } from "react";
+import { Link, useMatch } from "@tanstack/react-router";
+import { Clock, Plug2, PlusIcon, Search, SettingsIcon } from "lucide-react";
 
-import { NavListChat } from "#/components/nav-list-chat.tsx";
-import { NavMain } from "@/components/nav-main";
-import { NavSecondary } from "@/components/nav-secondary";
 import {
   Sidebar,
   SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
   SidebarHeader,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
   SidebarRail,
+  useSidebar,
 } from "@/components/ui/sidebar";
-import {
-  TerminalIcon,
-  SearchIcon,
-  Settings2Icon,
-  MessageCircleQuestionIcon,
-  PlugIcon,
-  MessageCircle,
-} from "lucide-react";
-import { useChat } from "#/hooks/use-chat.ts";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { ChatService } from "@nagare-app/services";
-import { showToastError } from "#/lib/toast.ts";
+import NotificationBell from "./notification-bell";
+import SidebarHistory from "./sidebar-history";
+import { ThemeToggle } from "./theme-toggle";
+import Logo from "./logo";
 
-const SESSION_PAGE_SIZE = 50;
-
-const data = {
-  teams: [
-    {
-      name: "Acme Inc",
-      logo: <TerminalIcon />,
-      plan: "Enterprise",
-    },
-  ],
-  navMain: [
-    {
-      title: "New chat",
-      url: "/chat/new",
-      icon: <MessageCircle />,
-    },
-    {
-      title: "Search",
-      url: "#",
-      icon: <SearchIcon />,
-    },
-  ],
-  navSecondary: [
-    {
-      title: "Settings",
-      url: "/settings",
-      icon: <Settings2Icon />,
-    },
-    {
-      title: "Plugins",
-      url: "/settings/plugins",
-      icon: <PlugIcon />,
-    },
-    {
-      title: "Help",
-      url: "#",
-      icon: <MessageCircleQuestionIcon />,
-    },
-  ],
-};
-
-export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
-  const sessions = useChat((c) => c.sessions);
-  const setSessions = useChat((c) => c.setSessions);
-  const [isLoadingSessions, setIsLoadingSessions] = useState(false);
-  const sessionOffsetRef = useRef(0);
-  const isLoadingSessionsRef = useRef(false);
-  const reachedEndRef = useRef(false);
-
-  const loadSessions = useCallback(
-    async (append: boolean) => {
-      if (isLoadingSessionsRef.current || (append && reachedEndRef.current)) {
-        return;
-      }
-
-      isLoadingSessionsRef.current = true;
-      setIsLoadingSessions(true);
-
-      try {
-        const loadedSessions = await ChatService.listSessions(
-          SESSION_PAGE_SIZE,
-          append ? sessionOffsetRef.current : 0,
-        );
-
-        if (!loadedSessions || loadedSessions.length === 0) {
-          reachedEndRef.current = true;
-          return;
-        }
-
-        sessionOffsetRef.current = append
-          ? sessionOffsetRef.current + loadedSessions.length
-          : loadedSessions.length;
-
-        setSessions(
-          append
-            ? [...useChat.getState().sessions, ...loadedSessions]
-            : loadedSessions,
-        );
-      } catch (error) {
-        showToastError(error);
-      } finally {
-        isLoadingSessionsRef.current = false;
-        setIsLoadingSessions(false);
-      }
-    },
-    [setSessions],
-  );
-
-  useEffect(() => {
-    void loadSessions(false);
-  }, [loadSessions]);
-
-  const handleSessionsScroll = useCallback(
-    (event: React.UIEvent<HTMLDivElement>) => {
-      const target = event.currentTarget;
-      if (target.scrollHeight - target.scrollTop - target.clientHeight <= 80) {
-        void loadSessions(true);
-      }
-    },
-    [loadSessions],
-  );
+export function AppSidebar(props: ComponentProps<typeof Sidebar>) {
+  const { state: sidebarState, isMobile } = useSidebar();
+  const cronJobMatch = useMatch({
+    from: "/(dashboard)/cronjobs",
+    shouldThrow: false,
+  });
+  const pluginMatch = useMatch({
+    from: "/(dashboard)/settings/plugins",
+    shouldThrow: false,
+  });
 
   return (
-    <Sidebar className="border-r-0" {...props}>
+    <Sidebar collapsible="icon" className="border-r-0" {...props}>
       <SidebarHeader>
-        <h3 className="p-4">Nagare</h3>
-        <NavMain items={data.navMain} />
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton size="lg" tooltip="Nagare" className="group-data-[collapsible=icon]:justify-center" render={<Link to="/" />}>
+              <Logo collapsed={!isMobile && sidebarState === "collapsed"} />
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
       </SidebarHeader>
-      <SidebarContent onScroll={handleSessionsScroll}>
-        <NavListChat sessions={sessions} isLoading={isLoadingSessions} />
+
+      <SidebarContent>
+        <SidebarGroup>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton tooltip="New chat" render={<Link to="/" />}>
+                  <PlusIcon />
+                  <span>New chat</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton tooltip="Search" render={<Link to="/" />}>
+                  <Search />
+                  <span>Search</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  tooltip="Cronjob"
+                  isActive={Boolean(cronJobMatch)}
+                  render={<Link to="/cronjobs" />}
+                >
+                  <Clock />
+                  <span>Cronjob</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+
+        <SidebarHistory />
       </SidebarContent>
-      <NavSecondary items={data.navSecondary} className="mt-auto" />
+
+      <SidebarFooter>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              tooltip="Plugin"
+              isActive={Boolean(pluginMatch)}
+              render={<Link to="/settings/plugins" />}
+            >
+              <Plug2 />
+              <span>Plugin</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+          <SidebarMenuItem>
+            <ThemeToggle />
+          </SidebarMenuItem>
+          <SidebarMenuItem>
+            <NotificationBell />
+          </SidebarMenuItem>
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              tooltip="Settings"
+              render={<Link to="/settings" />}
+            >
+              <SettingsIcon />
+              <span>Settings</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarFooter>
+
       <SidebarRail />
     </Sidebar>
   );

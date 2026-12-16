@@ -4,6 +4,10 @@
   "author": "smtdfc",
   "version": "1.0.1",
   "api_version": "1",
-  "description": "An Telegram plugin for nagare",
-  "features": ["chat", "model_provider"]
+  "features": ["chat", "model_provider"],
+  "bin": {
+    "linux": "bin/nagare-telegram",
+    "darwin": "bin/nagare-telegram",
+    "windows": "bin/nagare-telegram.exe"
+  }
 }

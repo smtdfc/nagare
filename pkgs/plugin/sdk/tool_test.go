@@ -15,7 +15,7 @@ type sampleToolResult struct {
 }
 
 func TestDefineToolAndExecution(t *testing.T) {
-	tool := DefineTool("search_tool", "searches things", func(ctx *context.Context, args *sampleToolArgs) (*sampleToolResult, error) {
+	tool := DefineTool("search_tool", "searches things", func(_ *context.Context, args *sampleToolArgs) (*sampleToolResult, error) {
 		return &sampleToolResult{Answer: "result for " + args.Query}, nil
 	}, []string{"search"})
 

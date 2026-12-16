@@ -1,86 +1,151 @@
-import { useRef, useState, useEffect, type SyntheticEvent } from "react";
-import type { ChatData } from "#/types/chat.ts";
-import { Button } from "#/components/ui/button.tsx";
-import { PlusIcon, SendIcon, SquareIcon } from "lucide-react";
-import { Textarea } from "#/components/ui/textarea.tsx";
+"use client";
 
-type ChatInputProps = {
-  isProcess?: boolean;
-  currentChatData?: ChatData;
-  onSend(data: ChatData): void;
-  onCancel(): void;
+import * as React from "react";
+import { ArrowUpIcon, Loader2Icon, PlusIcon, SquareIcon } from "lucide-react";
+
+import { ModelSelect } from "@/components/model-select";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupTextarea,
+} from "@/components/ui/input-group";
+import { cn } from "@/lib/utils";
+import { ModelData } from "@/types/model";
+
+export type ChatInputSubmission = {
+  text: string;
+  modelData: ModelData;
 };
 
-export default function ChatInput({
-  currentChatData,
-  onSend,
+export type ChatInputProps = {
+  value: string;
+  onValueChange: (value: string) => void;
+  onSubmit?: (submission: ChatInputSubmission) => void;
+  onCancel?: () => void;
+  onModelChange?: (modelData: ModelData) => void;
+  modelData: ModelData;
+  placeholder?: string;
+  disabled?: boolean;
+  isStreaming?: boolean;
+  isCancelling?: boolean;
+  autoFocus?: boolean;
+  className?: string;
+  ref?: React.Ref<HTMLTextAreaElement>;
+};
+
+export function ChatInput({
+  value,
+  onValueChange,
+  onSubmit,
   onCancel,
-  isProcess,
+  onModelChange,
+  placeholder = "Ask me anything about your computer...",
+  disabled = false,
+  isStreaming = false,
+  isCancelling = false,
+  autoFocus = false,
+  className,
+  modelData,
+  ref,
 }: ChatInputProps) {
-  const [text, setText] = useState(currentChatData?.text || "");
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const formRef = React.useRef<HTMLFormElement>(null);
 
-  useEffect(() => {
-    if (currentChatData?.text !== undefined) {
-      setText(currentChatData.text);
-    }
-  }, [currentChatData]);
+  const canSend = !disabled && value.trim().length > 0;
+  const [currentModelData, setCurrentModelData] = React.useState<ModelData>({
+    model: modelData.model,
+    provider: modelData.provider,
+  });
 
-  const handleInput = (_: SyntheticEvent<HTMLTextAreaElement>) => {
-    const textarea = textareaRef.current;
-    if (textarea) {
-      textarea.style.height = "auto";
-      textarea.style.height = `${textarea.scrollHeight}px`;
-    }
-  };
+  React.useEffect(() => {
+    setCurrentModelData({
+      model: modelData.model,
+      provider: modelData.provider,
+    });
+  }, [modelData.model, modelData.provider]);
 
-  const handleSend = () => {
-    if (isProcess) {
-      onCancel();
+  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!canSend) {
       return;
     }
 
-    if (!text.trim()) return;
-    onSend({
-      text: text,
-    });
-    setText("");
-    if (textareaRef.current) {
-      textareaRef.current.style.height = "auto";
-    }
-  };
+    onSubmit?.({ text: value, modelData: currentModelData });
+    onValueChange("");
+  }
 
   return (
-    <div className="flex justify-center drop-shadow-accent w-full px-3 py-2 backdrop-blur-3xl">
-      <div className="flex items-end gap-3 border border-solid border-accent rounded-xl p-2 w-full max-w-3xl bg-background">
-        <Button variant="outline" size="icon" className="mb-0.5 shrink-0">
-          <PlusIcon />
-        </Button>
-        <Textarea
-          ref={textareaRef}
-          id="textarea-message"
-          placeholder="Type your message here."
-          rows={1}
-          onInput={handleInput}
-          className="rounded-lg p-3 border-none focus-visible:ring-0 shadow-none resize-none"
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey) {
-              e.preventDefault();
-              handleSend();
-            }
-          }}
-        />
-        <Button
-          variant={isProcess ? "destructive" : "outline"}
-          size="icon"
-          className="mb-0.5 shrink-0"
-          onClick={handleSend}
-        >
-          {isProcess ? <SquareIcon className="h-4 w-4 fill-current" /> : <SendIcon />}
-        </Button>
-      </div>
+    <div className={cn("w-full", className)}>
+      <form ref={formRef} onSubmit={handleSubmit}>
+        <InputGroup className="rounded-2xl shadow-sm">
+          <InputGroupTextarea
+            ref={ref}
+            value={value}
+            onChange={(event) => onValueChange(event.target.value)}
+            placeholder={placeholder}
+            autoFocus={autoFocus}
+            onKeyDown={(event) => {
+              if (
+                event.key === "Enter" &&
+                !event.shiftKey &&
+                !event.nativeEvent.isComposing
+              ) {
+                event.preventDefault();
+                formRef.current?.requestSubmit();
+              }
+            }}
+            className="min-h-28 overflow-x-hidden p-4 text-base md:text-base"
+          />
+          <InputGroupAddon align="block-end" className="px-3 pb-3">
+            <InputGroupButton
+              type="button"
+              size="icon-sm"
+              variant="outline"
+              className="rounded-full"
+              aria-label="Attach"
+            >
+              <PlusIcon />
+            </InputGroupButton>
+            <ModelSelect
+              value={currentModelData}
+              disabled={disabled}
+              onValueChange={(v) => {
+                setCurrentModelData(v);
+                onModelChange?.(v);
+              }}
+            />
+
+            {isStreaming && onCancel ? (
+              <InputGroupButton
+                type="button"
+                size="icon-sm"
+                variant="destructive"
+                className="rounded-full"
+                disabled={isCancelling}
+                aria-label="Stop"
+                onClick={onCancel}
+              >
+                {isCancelling ? (
+                  <Loader2Icon className="animate-spin" />
+                ) : (
+                  <SquareIcon />
+                )}
+              </InputGroupButton>
+            ) : (
+              <InputGroupButton
+                type="submit"
+                size="icon-sm"
+                variant="default"
+                className="rounded-full"
+                disabled={!canSend}
+                aria-label="Send"
+              >
+                <ArrowUpIcon />
+              </InputGroupButton>
+            )}
+          </InputGroupAddon>
+        </InputGroup>
+      </form>
     </div>
   );
 }

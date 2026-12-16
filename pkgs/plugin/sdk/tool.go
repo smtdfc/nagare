@@ -112,8 +112,8 @@ func (p *PluginClient) RegisterPluginTool(ctx context.Context, tool PluginTool) 
 	}
 
 	resp, err := sendAndWait[contracts.RegisterPluginToolSuccessEventPayload, contracts.RegisterPluginToolFailedEventPayload](
-		p,
 		ctx,
+		p,
 		contracts.RegisterPluginToolEvent,
 		payload,
 		contracts.RegisterPluginToolFailedEvent,
@@ -142,8 +142,8 @@ func (p *PluginClient) RegisterToolCategories(ctx context.Context, categories ma
 	}
 
 	resp, err := sendAndWait[contracts.RegisterToolCategoriesSuccessEventPayload, contracts.RegisterToolCategoriesFailedEventPayload](
-		p,
 		ctx,
+		p,
 		contracts.RegisterToolCategoriesEvent,
 		payload,
 		contracts.RegisterToolCategoriesFailedEvent,

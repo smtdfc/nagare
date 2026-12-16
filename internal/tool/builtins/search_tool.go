@@ -1,0 +1,55 @@
+package builtins
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+
+	"github.com/smtdfc/nagare/core/tool/base"
+)
+
+const FindToolsName = "search_tool"
+
+type SearchToolInput struct {
+	Categories []string `json:"categories" jsonschema_description:"Tool categories to look up, for example tool:fs-read / tool:fs-write / tool:fs-organize / tool:display / tool:shell / tool:network / tool:environment / tool:process / tool:power / tool:audio / tool:browser / tool:weather"`
+}
+
+type SearchToolMatch struct {
+	Name        string   `json:"name"`
+	Description string   `json:"description"`
+	Categories  []string `json:"categories"`
+}
+
+type SearchToolOutput struct {
+	Tools []SearchToolMatch `json:"tools"`
+}
+
+type toolSearchContext interface {
+	SearchTools(categories []string) []SearchToolMatch
+}
+
+var SearchTool = DefineTool(
+	FindToolsName,
+	"Finds tools by category. Matching tools become available to the model on the following turns.",
+	func(ctx context.Context, input *SearchToolInput) (SearchToolOutput, error) {
+		scoped, ok := ctx.(toolSearchContext)
+		if !ok {
+			return SearchToolOutput{}, fmt.Errorf("tool registry unavailable")
+		}
+		return SearchToolOutput{Tools: scoped.SearchTools(input.Categories)}, nil
+	},
+	[]base.ToolCategory{base.System},
+)
+
+func ParseSearchToolResult(result string) []string {
+	var output SearchToolOutput
+	if err := json.Unmarshal([]byte(result), &output); err != nil {
+		return nil
+	}
+
+	names := make([]string, 0, len(output.Tools))
+	for _, match := range output.Tools {
+		names = append(names, match.Name)
+	}
+	return names
+}

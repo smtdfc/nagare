@@ -1,0 +1,43 @@
+package agent
+
+import (
+	"context"
+	"testing"
+
+	"github.com/smtdfc/nagare/core/configuration"
+	"github.com/smtdfc/nagare/pkgs/logger"
+	"github.com/smtdfc/nagare/pkgs/message"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+func TestAgentPool_AcquireReleaseResetsAgent(t *testing.T) {
+	pool := NewAgentPool(&configuration.Configuration{AgentPoolSize: 1}, logger.NewLogger())
+
+	a, err := pool.Acquire(context.Background())
+	require.NoError(t, err)
+	require.NotNil(t, a)
+	a.State.AppendMessages([]message.Message{message.NewTextMessage("pending", message.User)})
+	a.OnComplete = func() {}
+
+	pool.Release(a)
+	reused, err := pool.Acquire(context.Background())
+	require.NoError(t, err)
+	assert.Same(t, a, reused)
+	assert.NotNil(t, reused.State)
+	assert.Nil(t, reused.OnComplete)
+	assert.Empty(t, reused.State.PendingMessage)
+}
+
+func TestAgentPool_AcquireReturnsContextErrorWhenExhausted(t *testing.T) {
+	pool := NewAgentPool(&configuration.Configuration{AgentPoolSize: 1}, logger.NewLogger())
+	_, err := pool.Acquire(context.Background())
+	require.NoError(t, err)
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	got, err := pool.Acquire(ctx)
+	assert.Nil(t, got)
+	assert.ErrorIs(t, err, context.Canceled)
+}

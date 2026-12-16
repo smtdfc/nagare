@@ -35,8 +35,8 @@ type contractsActionResult[T any, F any] struct {
 }
 
 func sendAndWait[S any, F any, P any](
-	p *PluginClient,
 	ctx context.Context,
+	p *PluginClient,
 	event contracts.Event,
 	payload P,
 	failedEvent contracts.Event,

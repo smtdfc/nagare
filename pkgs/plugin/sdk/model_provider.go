@@ -11,8 +11,8 @@ func (p *PluginClient) GetListModelProvider(ctx context.Context) (map[string]str
 	payload := contracts.GetModelProvidersEventPayload{}
 	var providerMap = make(map[string]string)
 	resp, err := sendAndWait[contracts.GetModelProvidersSuccessEventPayload, contracts.GetModelProvidersFailedEventPayload](
-		p,
 		ctx,
+		p,
 		contracts.GetModelProvidersEvent,
 		payload,
 		contracts.GetModelProvidersFailedEvent,

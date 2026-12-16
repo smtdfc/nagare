@@ -44,8 +44,8 @@ func TestSendAndWaitTimeout(t *testing.T) {
 	defer cancel()
 
 	_, err := sendAndWait[sampleData, sampleData](
-		p,
 		ctx,
+		p,
 		"send.event",
 		map[string]string{"foo": "bar"},
 		"fail.event",

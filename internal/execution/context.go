@@ -1,0 +1,84 @@
+package execution
+
+import (
+	"context"
+
+	"github.com/smtdfc/nagare/core/cronjob"
+	"github.com/smtdfc/nagare/core/hil"
+	"github.com/smtdfc/nagare/core/memory"
+	"github.com/smtdfc/nagare/core/tool"
+	"github.com/smtdfc/nagare/core/tool/builtins"
+)
+
+type Context struct {
+	context.Context
+	ToolMgr         *tool.Manager
+	HIL             *hil.Manager
+	CronJobMgr      *cronjob.Manager
+	CronJobNotifier *cronjob.Notifier
+	MemoryMgr       *memory.Manager
+	sessionID       string
+	invokeID        string
+}
+
+func (c *Context) WithMemoryManager(mgr *memory.Manager) *Context {
+	c.MemoryMgr = mgr
+	return c
+}
+
+func (c *Context) GetMemoryMgr() *memory.Manager {
+	return c.MemoryMgr
+}
+
+func (c *Context) WithCronJobNotifier(notifier *cronjob.Notifier) *Context {
+	c.CronJobNotifier = notifier
+	return c
+}
+
+func (c *Context) WithCronJobManager(mgr *cronjob.Manager) *Context {
+	c.CronJobMgr = mgr
+	return c
+}
+
+func (c *Context) GetCronJobMgr() *cronjob.Manager {
+	return c.CronJobMgr
+}
+
+func (c *Context) GetCronJobNotifier() *cronjob.Notifier {
+	return c.CronJobNotifier
+}
+
+func (c *Context) WithToolManager(toolMgr *tool.Manager) *Context {
+	c.ToolMgr = toolMgr
+	return c
+}
+
+func (c *Context) WithHIL(hilMgr *hil.Manager) *Context {
+	c.HIL = hilMgr
+	return c
+}
+
+func (c *Context) SearchTools(categories []string) []builtins.SearchToolMatch {
+	if c.ToolMgr == nil {
+		return nil
+	}
+	return c.ToolMgr.SearchTools(categories)
+}
+
+func (c *Context) WithSession(sessionID, invokeID string) *Context {
+	c.sessionID = sessionID
+	c.invokeID = invokeID
+	return c
+}
+
+func (c *Context) GetSessionID() string {
+	return c.sessionID
+}
+
+func (c *Context) GetInvokeID() string {
+	return c.invokeID
+}
+
+func NewContext(context context.Context) *Context {
+	return &Context{Context: context}
+}

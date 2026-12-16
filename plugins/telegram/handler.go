@@ -2,12 +2,12 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"strconv"
 
 	tu "github.com/mymmrac/telego/telegoutil"
-	"github.com/smtdfc/nagare/pkgs/helpers"
-	"github.com/smtdfc/nagare/pkgs/messages"
+	"github.com/smtdfc/nagare/pkgs/message"
 )
 
 func (tp *TelegramPlugin) OnReceivedChatMessage(channelID, chunk string) {
@@ -16,20 +16,21 @@ func (tp *TelegramPlugin) OnReceivedChatMessage(channelID, chunk string) {
 		return
 	}
 
-	msg, err := helpers.UnmarshalJson[messages.AnyMessage](chunk)
-	if err != nil {
+	var head struct {
+		Type string `json:"type"`
+	}
+	if err := json.Unmarshal([]byte(chunk), &head); err != nil {
 		return
 	}
 
-	switch msg.Type {
-	case messages.ApprovalRequestMessageType:
-		approval, err := helpers.UnmarshalJson[messages.ApprovalRequestMessage](chunk)
-		if err != nil {
+	switch head.Type {
+	case string(message.HumanApprovalRequest):
+		var approval message.HumanApprovalRequestMessage
+		if err := json.Unmarshal([]byte(chunk), &approval); err != nil {
 			return
 		}
 
-		title := escapeMarkdownV2(approval.Title)
-		text := fmt.Sprintf("⚠️ *Approval required*\n\nTool: *%s*\n\nDo you allow this tool execution?", title)
+		text := fmt.Sprintf("⚠️ *Approval required*\n\n%s\n\nDo you allow this tool execution?", escapeMarkdownV2(approval.Prompt))
 
 		params := tu.Message(tu.ID(chatIntID), text)
 		params.ParseMode = "MarkdownV2"
@@ -43,31 +44,38 @@ func (tp *TelegramPlugin) OnReceivedChatMessage(channelID, chunk string) {
 
 		tp.setPendingApproval(approval.RequestID, channelID, sent.MessageID)
 
-	case messages.TextMessageType:
-		textMsg, err := helpers.UnmarshalJson[messages.TextMessage](chunk)
-		if err != nil {
+	case string(message.Text):
+		var textMsg message.TextMessage
+		if err := json.Unmarshal([]byte(chunk), &textMsg); err != nil {
+			return
+		}
+		if textMsg.Role != message.Agent {
 			return
 		}
 		buf := tp.getOrCreateBuffer(channelID)
 		buf.Append(textMsg.Content)
 
-	case messages.AgentErrorMessageType:
-		errMsg, err := helpers.UnmarshalJson[messages.AgentErrorMessage](chunk)
-		if err != nil {
+	case string(message.AgentInvocationError), string(message.ResponseFailed):
+		var errMsg struct {
+			Error string `json:"error"`
+		}
+		if err := json.Unmarshal([]byte(chunk), &errMsg); err != nil {
 			return
 		}
-		tp.logger().Error("Agent error message received", "channelID", channelID, "error", errMsg.Error, "code", errMsg.Code)
+		tp.logger().Error("agent error message received", "channelID", channelID, "error", errMsg.Error)
 		_ = tp.sendTextMessage(context.Background(), chatIntID, errMsg.Error)
 		tp.finishProcessing(channelID)
 
-	case messages.AgentCompletedMessageType:
-		completedMsg, err := helpers.UnmarshalJson[messages.AgentCompletedMessage](chunk)
-		if err != nil {
+	case string(message.AgentEnded):
+		var ended message.AgentEndedMessage
+		if err := json.Unmarshal([]byte(chunk), &ended); err != nil {
 			return
 		}
-		if completedMsg.Success {
+		if ended.IsSuccess {
 			buf := tp.getOrCreateBuffer(channelID)
 			_ = tp.sendTextMessage(context.Background(), chatIntID, buf.String())
+		} else if ended.Error != "" {
+			_ = tp.sendTextMessage(context.Background(), chatIntID, ended.Error)
 		}
 		tp.finishProcessing(channelID)
 	}

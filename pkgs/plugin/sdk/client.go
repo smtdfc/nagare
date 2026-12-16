@@ -178,7 +178,7 @@ func NewPlugin() *PluginClient {
 	p := &PluginClient{
 		ConnectConfig:         &ConnectConfig{},
 		pendingRequests:       make(map[string]chan *contracts.Payload[any]),
-		OnReceivedChatMessage: func(channelID string, chunk string) {},
+		OnReceivedChatMessage: func(_ string, _ string) {},
 		Logger:                slog.New(handler),
 		tools:                 make([]PluginTool, 0),
 	}

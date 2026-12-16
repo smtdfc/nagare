@@ -4,7 +4,7 @@ import (
 	"testing"
 )
 
-func TestLoggerOutput(t *testing.T) {
+func TestLoggerOutput(_ *testing.T) {
 	// Verify logger helpers do not panic
 	printStep("Testing step")
 	printSuccess()

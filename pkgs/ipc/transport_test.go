@@ -42,7 +42,7 @@ func TestTransportFraming(t *testing.T) {
 	// Test reading EOF / short read
 	emptyBuf := bytes.NewReader([]byte{})
 	_, err = ReadMessage(emptyBuf)
-	if err != io.EOF {
+	if !errors.Is(err, io.EOF) {
 		t.Fatalf("expected EOF on empty reader, got %v", err)
 	}
 }

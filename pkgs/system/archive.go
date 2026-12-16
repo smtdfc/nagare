@@ -87,12 +87,12 @@ func ArchiveCreate(sources []string, dest string) error {
 	if err != nil {
 		return fmt.Errorf("failed to create archive: %w", err)
 	}
-	defer out.Close()
+	defer func() { _ = out.Close() }()
 
 	var writer io.Writer = out
 	if format == ArchiveFormatTarGz {
 		gz := gzip.NewWriter(out)
-		defer gz.Close()
+		defer func() { _ = gz.Close() }()
 		writer = gz
 	}
 
@@ -127,7 +127,7 @@ func ArchiveExtract(path string, dest string) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("failed to open archive: %w", err)
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 
 	var total int64
 	switch format {
@@ -148,8 +148,8 @@ func ArchiveExtract(path string, dest string) (string, error) {
 			if err != nil {
 				return "", fmt.Errorf("failed to open zip entry %s: %w", entry.Name, err)
 			}
-			_, err = extractEntry(rc, entry.Name, dest, &total)
-			rc.Close()
+			err = extractEntry(rc, entry.Name, dest, &total)
+			_ = rc.Close()
 			if err != nil {
 				return "", err
 			}
@@ -161,7 +161,7 @@ func ArchiveExtract(path string, dest string) (string, error) {
 			if err != nil {
 				return "", fmt.Errorf("failed to read gzip archive: %w", err)
 			}
-			defer gz.Close()
+			defer func() { _ = gz.Close() }()
 			tr = tar.NewReader(gz)
 		} else {
 			tr = tar.NewReader(f)
@@ -188,7 +188,7 @@ func ArchiveExtract(path string, dest string) (string, error) {
 			if header.Typeflag != tar.TypeReg {
 				continue
 			}
-			if _, err := extractEntry(tr, header.Name, dest, &total); err != nil {
+			if err := extractEntry(tr, header.Name, dest, &total); err != nil {
 				return "", err
 			}
 		}
@@ -224,45 +224,43 @@ func safeJoin(dest string, name string) (string, error) {
 }
 
 // extractEntry streams one entry into dest under the given name.
-func extractEntry(reader io.Reader, name string, dest string, total *int64) (int64, error) {
+func extractEntry(reader io.Reader, name string, dest string, total *int64) error {
 	target, err := safeJoin(dest, name)
 	if err != nil {
-		return 0, err
+		return err
 	}
 
 	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
-		return 0, fmt.Errorf("failed to create parent directory for %s: %w", name, err)
+		return fmt.Errorf("failed to create parent directory for %s: %w", name, err)
 	}
 
 	out, err := os.Create(target)
 	if err != nil {
-		return 0, fmt.Errorf("failed to create file for entry %s: %w", name, err)
+		return fmt.Errorf("failed to create file for entry %s: %w", name, err)
 	}
-	defer out.Close()
+	defer func() { _ = out.Close() }()
 
-	var written int64
 	buf := make([]byte, 32*1024)
 	for {
 		n, readErr := reader.Read(buf)
 		if n > 0 {
 			*total += int64(n)
 			if *total > MaxArchiveExtractBytes {
-				return written, fmt.Errorf("archive exceeds the %d byte extraction limit (possible archive bomb)", MaxArchiveExtractBytes)
+				return fmt.Errorf("archive exceeds the %d byte extraction limit (possible archive bomb)", MaxArchiveExtractBytes)
 			}
 			if _, writeErr := out.Write(buf[:n]); writeErr != nil {
-				return written, fmt.Errorf("failed to write entry %s: %w", name, writeErr)
+				return fmt.Errorf("failed to write entry %s: %w", name, writeErr)
 			}
-			written += int64(n)
 		}
 		if readErr == io.EOF {
 			break
 		}
 		if readErr != nil {
-			return written, fmt.Errorf("failed to read entry %s: %w", name, readErr)
+			return fmt.Errorf("failed to read entry %s: %w", name, readErr)
 		}
 	}
 
-	return written, nil
+	return nil
 }
 
 // collectDir recursively appends all regular files under current to entries,
@@ -298,7 +296,7 @@ func collectDir(current string, prefix string, entries *[]archiveEntry) error {
 // writeZip writes a ZIP archive containing the entries into writer.
 func writeZip(writer io.Writer, entries []archiveEntry) error {
 	zw := zip.NewWriter(writer)
-	defer zw.Close()
+	defer func() { _ = zw.Close() }()
 
 	seen := map[string]int{}
 	for _, entry := range entries {
@@ -306,7 +304,7 @@ func writeZip(writer io.Writer, entries []archiveEntry) error {
 		header := &zip.FileHeader{Name: name, Method: zip.Deflate}
 		mtime := mtimeOf(entry.path)
 		if !mtime.IsZero() {
-			header.SetModTime(mtime)
+			header.Modified = mtime
 		}
 
 		zf, err := zw.CreateHeader(header)
@@ -324,7 +322,7 @@ func writeZip(writer io.Writer, entries []archiveEntry) error {
 // writeTar writes a (possibly gzip-compressed) TAR archive of the entries.
 func writeTar(writer io.Writer, entries []archiveEntry) error {
 	tw := tar.NewWriter(writer)
-	defer tw.Close()
+	defer func() { _ = tw.Close() }()
 
 	seen := map[string]int{}
 	for _, entry := range entries {
@@ -351,7 +349,7 @@ func copyFileInto(dst io.Writer, path string) error {
 	if err != nil {
 		return fmt.Errorf("failed to open %s: %w", path, err)
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 
 	if _, err := io.Copy(dst, f); err != nil {
 		return fmt.Errorf("failed to add %s to archive: %w", path, err)
@@ -397,7 +395,7 @@ func ArchiveSourceFiles(source string) ([]string, error) {
 	var files []string
 	walkErr := filepath.WalkDir(resolved, func(path string, entry os.DirEntry, err error) error {
 		if err != nil {
-			return nil // skip unreadable entries
+			return nil //nolint:nilerr // unreadable entries are skipped
 		}
 		if entry.IsDir() || !entry.Type().IsRegular() {
 			return nil

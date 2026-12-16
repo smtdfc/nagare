@@ -1,0 +1,124 @@
+import { memo } from "react";
+import { Loader2Icon } from "lucide-react";
+import { isTextMessage, isUserTextMessage } from "@/lib/conversation";
+import { ConversationMessage } from "@/types/conversation-message";
+import { ChatAgentMessage } from "./chat-agent-message";
+import { ChatUserTextMessage } from "./chat-user-text-message";
+import { Message, MessageContent } from "./ui/message";
+import {
+  MessageScroller,
+  MessageScrollerButton,
+  MessageScrollerContent,
+  MessageScrollerItem,
+  MessageScrollerViewport,
+} from "./ui/message-scroller";
+
+type ChatViewProps = {
+  messages: ConversationMessage[];
+  sessionID?: string;
+  isStreaming?: boolean;
+  onScrollToStart?: () => void;
+};
+
+function awaitingModelOutput(messages: ConversationMessage[]): boolean {
+  const last = messages[messages.length - 1];
+  if (!last) return true;
+
+  switch (last.type) {
+    case "AgentStarted":
+    case "ToolCallResult":
+      return true;
+    case "text":
+      return isUserTextMessage(last);
+    default:
+      return false;
+  }
+}
+
+export const ChatView = memo(function ChatView({
+  messages,
+  sessionID,
+  isStreaming = false,
+  onScrollToStart,
+}: ChatViewProps) {
+  const toolCalls = new Set<string>();
+  const toolResultsByCallId = new Map<string, ConversationMessage>();
+
+  for (const message of messages) {
+    if (message.type === "ToolCall") {
+      toolCalls.add(message.call_id);
+    } else if (message.type === "ToolCallResult") {
+      toolResultsByCallId.set(message.call_id, message);
+    }
+  }
+
+  return (
+    <MessageScroller>
+      <MessageScrollerViewport
+        onScroll={(event) => {
+          if (event.currentTarget.scrollTop <= 400) onScrollToStart?.();
+        }}
+      >
+        <MessageScrollerContent className="gap-3 px-8 pt-0 pb-10">
+          {messages.map((message, index) => {
+            if (message.type === "ToolPromote") {
+              return null;
+            }
+
+            if (isTextMessage(message) && isUserTextMessage(message)) {
+              return (
+                <ChatUserTextMessage
+                  key={message.id}
+                  message={message}
+                />
+              );
+            }
+
+            if (
+              message.type === "ToolCallResult" &&
+              toolCalls.has(message.call_id)
+            ) {
+              return null;
+            }
+
+            const toolResult =
+              message.type === "ToolCall"
+                ? toolResultsByCallId.get(message.call_id)
+                : undefined;
+
+            return (
+              <MessageScrollerItem key={message.id} messageId={message.id}>
+                <Message>
+                  <MessageContent className="gap-3">
+                    <ChatAgentMessage
+                      sessionID={sessionID}
+                      message={message}
+                      running={index === messages.length - 1}
+                      toolResult={toolResult}
+                    />
+                  </MessageContent>
+                </Message>
+              </MessageScrollerItem>
+            );
+          })}
+          {isStreaming && awaitingModelOutput(messages) ? (
+            <MessageScrollerItem
+              key="thinking-indicator"
+              messageId="thinking-indicator"
+            >
+              <Message>
+                <MessageContent>
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <Loader2Icon className="size-3.5 animate-spin" />
+                    <span>Thinking...</span>
+                  </div>
+                </MessageContent>
+              </Message>
+            </MessageScrollerItem>
+          ) : null}
+        </MessageScrollerContent>
+      </MessageScrollerViewport>
+      <MessageScrollerButton />
+    </MessageScroller>
+  );
+});

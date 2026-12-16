@@ -26,7 +26,6 @@ It runs quietly in the background on your computer (Linux, macOS, Windows), help
 
 - 🖐️ **Hands on Your OS:** Nagare isn't just a text bot. Out of the box, it can manage files, check system volume, launch processes, inspect system status, and run scheduled tasks.
 - ⚡ **Lightweight Plugin System:** Write extensions in separate processes communicating over fast local IPC (Unix Sockets & Windows Named Pipes). A plugin crash never takes down your assistant.
-- 🦀 **Fast Local Memory:** Semantic search and long-term memory are powered by Rust plugin
 - 🖥️ **Built-in Web Interface:** Includes a clean, responsive React 19 chat dashboard accessible right from your browser.
 
 ---

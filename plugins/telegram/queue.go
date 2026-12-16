@@ -103,8 +103,8 @@ func (tp *TelegramPlugin) handleSingleMessage(ctx context.Context, update *teleg
 		msg.WriteString("List of model providers:\n")
 		idx := 0
 		for id, p := range providers {
-			msg.WriteString(fmt.Sprintf("%d: %s (ID: `%s`)\n", idx, p, id))
-			idx = idx + 1
+			fmt.Fprintf(&msg, "%d: %s (ID: `%s`)\n", idx, p, id)
+			idx++
 		}
 		_ = tp.sendTextMessage(ctx, chatIntID, msg.String())
 		tp.finishProcessing(channelID)

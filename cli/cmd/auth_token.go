@@ -3,27 +3,63 @@ package cmd
 import (
 	"fmt"
 	"os"
+	"os/user"
+	"time"
 
 	"github.com/smtdfc/nagare/cli/helpers"
+	"github.com/smtdfc/nagare/pkgs/security"
 	"github.com/spf13/cobra"
 )
 
-var tokenCmd = &cobra.Command{
+var (
+	tokenUser string
+	tokenTTL  time.Duration
+)
+
+var authTokenCmd = &cobra.Command{
 	Use:   "token",
-	Short: "Generate an authentication token",
-	Long:  "Generate a JWT signed with the RSA key pair stored in the system keyring. Create a new 4096-bit key pair when no keys exist.",
-	Run: func(cmd *cobra.Command, args []string) {
-		token, err := helpers.GenerateUserToken(helpers.DefaultTokenTTL)
-		if err != nil {
-			_, _ = fmt.Fprintf(os.Stderr, "Error generating RSA token: %v\n", err)
-			return
+	Short: "Issue an authentication token",
+	RunE: func(cmd *cobra.Command, _ []string) error {
+		subject := tokenUser
+		if subject == "" {
+			subject = localUser()
+		}
+		if tokenTTL <= 0 {
+			tokenTTL = helpers.DefaultTTL
 		}
 
-		fmt.Printf("Your token is: %s \n", token)
+		pair, err := helpers.NewKeyStore(helpers.DataDir()).Ensure(helpers.AuthKeyName)
+		if err != nil {
+			return err
+		}
+
+		privateKey, err := security.ParsePrivateKey(pair.Private)
+		if err != nil {
+			return err
+		}
+
+		token, err := security.Sign(privateKey, subject, helpers.TokenIssuer, tokenTTL)
+		if err != nil {
+			return err
+		}
+
+		_, _ = fmt.Fprintln(cmd.OutOrStdout(), token)
+		return nil
 	},
 }
 
-func init() {
-	authCmd.AddCommand(tokenCmd)
+func localUser() string {
+	if current, err := user.Current(); err == nil && current.Username != "" {
+		return current.Username
+	}
+	if name := os.Getenv("USER"); name != "" {
+		return name
+	}
+	return helpers.DefaultOwner
+}
 
+func init() {
+	authCmd.AddCommand(authTokenCmd)
+	authTokenCmd.Flags().StringVarP(&tokenUser, "user", "u", "", "subject of the token (defaults to the current OS user)")
+	authTokenCmd.Flags().DurationVar(&tokenTTL, "ttl", helpers.DefaultTTL, "token lifetime")
 }

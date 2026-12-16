@@ -21,8 +21,8 @@ func (p *PluginClient) InjectSystemPrompt(ctx context.Context, content string) e
 	}
 
 	resp, err := sendAndWait[contracts.InjectSystemPromptSuccessEventPayload, contracts.InjectSystemPromptFailedEventPayload](
-		p,
 		ctx,
+		p,
 		contracts.InjectSystemPromptEvent,
 		contracts.InjectSystemPromptEventPayload{
 			Content: content,
@@ -47,8 +47,8 @@ func (p *PluginClient) InjectSystemPrompt(ctx context.Context, content string) e
 // InjectSystemPrompt.
 func (p *PluginClient) ClearSystemPrompt(ctx context.Context) error {
 	resp, err := sendAndWait[contracts.ClearSystemPromptSuccessEventPayload, contracts.ClearSystemPromptFailedEventPayload](
-		p,
 		ctx,
+		p,
 		contracts.ClearSystemPromptEvent,
 		contracts.ClearSystemPromptEventPayload{},
 		contracts.ClearSystemPromptFailedEvent,

@@ -10,7 +10,7 @@ import (
 )
 
 func TestConnectorSendWithoutConnection(t *testing.T) {
-	connector := NewConnector(func(p *contracts.Payload[any]) {})
+	connector := NewConnector(func(_ *contracts.Payload[any]) {})
 	err := connector.Send("test.event", "data", "req-1")
 	if !errors.Is(err, ErrConnectionNotReady) {
 		t.Fatalf("expected ErrConnectionNotReady, got %v", err)

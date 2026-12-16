@@ -1,10 +1,5 @@
 [workspace]
-members = [
-    "crates/nagare_ipc",
-    "crates/nagare_module",
-    "crates/nagare_plugin",
-    "crates/nagare_vector",
-]
+members = ["client/desktop/src-tauri"]
 resolver = "2"
 
 [profile.release]

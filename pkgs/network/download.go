@@ -55,7 +55,7 @@ func Download(rawURL string, destination string, options DownloadOptions) (Downl
 	if err != nil {
 		return DownloadResult{}, fmt.Errorf("download failed: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode >= 400 {
 		return DownloadResult{}, fmt.Errorf("unsuccessful response status '%s' for %s", resp.Status, rawURL)
@@ -66,7 +66,7 @@ func Download(rawURL string, destination string, options DownloadOptions) (Downl
 		return DownloadResult{}, fmt.Errorf("failed to create temporary file: %w", err)
 	}
 	tmpPath := tmpFile.Name()
-	defer os.Remove(tmpPath)
+	defer func() { _ = os.Remove(tmpPath) }()
 
 	hasher := sha256.New()
 	var written int64
@@ -77,11 +77,11 @@ func Download(rawURL string, destination string, options DownloadOptions) (Downl
 			hasher.Write(buf[:n])
 			written += int64(n)
 			if written > options.MaxBytes {
-				tmpFile.Close()
+				_ = tmpFile.Close()
 				return DownloadResult{}, fmt.Errorf("download exceeds the %d byte limit of this helper", options.MaxBytes)
 			}
 			if _, writeErr := tmpFile.Write(buf[:n]); writeErr != nil {
-				tmpFile.Close()
+				_ = tmpFile.Close()
 				return DownloadResult{}, fmt.Errorf("failed to write download: %w", writeErr)
 			}
 		}
@@ -89,7 +89,7 @@ func Download(rawURL string, destination string, options DownloadOptions) (Downl
 			break
 		}
 		if readErr != nil {
-			tmpFile.Close()
+			_ = tmpFile.Close()
 			return DownloadResult{}, fmt.Errorf("failed to read download stream: %w", readErr)
 		}
 	}

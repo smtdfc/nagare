@@ -1,1 +1,2 @@
-export * from "./App.tsx";
+export * from "./routes/(dashboard)/app";
+export * from "./bindings/index";

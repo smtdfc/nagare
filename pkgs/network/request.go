@@ -1,6 +1,7 @@
 package network
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -62,7 +63,7 @@ func Do(options RequestOptions) (*Response, error) {
 	if err != nil {
 		return nil, fmt.Errorf("request failed: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	body, truncated := readBodyCapped(resp.Body, maxBytes)
 
@@ -85,7 +86,7 @@ func Do(options RequestOptions) (*Response, error) {
 
 func readBodyCapped(body io.Reader, maxBytes int64) ([]byte, bool) {
 	data, err := io.ReadAll(io.LimitReader(body, maxBytes+1))
-	if err != nil && err != io.EOF {
+	if err != nil && !errors.Is(err, io.EOF) {
 		return nil, false
 	}
 

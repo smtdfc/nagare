@@ -14,8 +14,8 @@ func (p *PluginClient) Handshake(ctx context.Context) error {
 	}
 
 	resp, err := sendAndWait[contracts.HandshakeSuccessEventPayload, contracts.HandshakeFailedEventPayload](
-		p,
 		ctx,
+		p,
 		contracts.HandshakeEvent,
 		payload,
 		contracts.HandshakeFailedEvent,

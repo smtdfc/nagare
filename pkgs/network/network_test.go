@@ -29,7 +29,7 @@ func TestGuardWebAccess(t *testing.T) {
 }
 
 func TestDo(t *testing.T) {
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "text/plain")
 		fmt.Fprint(w, "hello nagare")
 	}))
@@ -48,7 +48,7 @@ func TestDo(t *testing.T) {
 }
 
 func TestDoTruncation(t *testing.T) {
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		out := strings.Repeat("adamente ", 4000)
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte(out))
@@ -99,7 +99,7 @@ func TestDownload(t *testing.T) {
 }
 
 func TestDownloadChecksumMismatchDiscardsFile(t *testing.T) {
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		_, _ = w.Write([]byte("checksum me"))
 	}))
 	defer server.Close()
@@ -125,7 +125,7 @@ func TestDownloadChecksumMismatchDiscardsFile(t *testing.T) {
 }
 
 func TestDownloadSizeCap(t *testing.T) {
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		out := []byte(strings.Repeat("a", 4096))
 		_, _ = w.Write(out)
 	}))

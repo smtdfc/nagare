@@ -1,0 +1,75 @@
+package builtins
+
+import (
+	"context"
+	"encoding/json"
+
+	"github.com/invopop/jsonschema"
+	apperrors "github.com/smtdfc/nagare/core/errors"
+	"github.com/smtdfc/nagare/core/tool/base"
+	"github.com/smtdfc/nagare/pkgs/helpers"
+)
+
+type ToolCallback[I, O any] = func(ctx context.Context, input *I) (O, error)
+
+type BaseBuiltInTool[I, O any] struct {
+	name        string
+	description string
+	callback    ToolCallback[I, O]
+	categories  []base.ToolCategory
+}
+
+func (t *BaseBuiltInTool[I, O]) GetName() string {
+	return t.name
+}
+
+func (t *BaseBuiltInTool[I, O]) GetDescription() string {
+	return t.description
+}
+
+func (t *BaseBuiltInTool[I, O]) GetArgSchema() string {
+	var r I
+	reflector := &jsonschema.Reflector{
+		DoNotReference: true,
+	}
+	schema := reflector.Reflect(&r)
+
+	data, err := json.Marshal(schema)
+	if err != nil {
+		return "{}"
+	}
+
+	return string(data)
+}
+
+func (t *BaseBuiltInTool[I, O]) Execute(ctx context.Context, argRaw string) (string, error) {
+	args, err := helpers.UnmarshalJson[I](argRaw)
+	if err != nil {
+		return "{}", apperrors.ErrToolArgsIncorrect
+	}
+
+	result, err := t.callback(ctx, args)
+	if err != nil {
+		return "{}", err
+	}
+
+	resultJson, err := helpers.MarshalJson(&result)
+	if err != nil {
+		return "{}", apperrors.ErrMarshalToolResultFailed
+	}
+
+	return resultJson, nil
+}
+
+func (t *BaseBuiltInTool[I, O]) GetCategories() []base.ToolCategory {
+	return t.categories
+}
+
+func DefineTool[I, O any](name, description string, cb ToolCallback[I, O], categories []base.ToolCategory) base.ITool[I, O] {
+	return &BaseBuiltInTool[I, O]{
+		name:        name,
+		description: description,
+		callback:    cb,
+		categories:  categories,
+	}
+}

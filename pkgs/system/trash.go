@@ -157,7 +157,7 @@ func moveTo(target string, src string) error {
 	if err != nil {
 		return err
 	}
-	defer in.Close()
+	defer func() { _ = in.Close() }()
 
 	out, err := os.OpenFile(target, os.O_CREATE|os.O_WRONLY|os.O_EXCL, info.Mode().Perm())
 	if err != nil {
@@ -165,12 +165,12 @@ func moveTo(target string, src string) error {
 	}
 
 	if _, err := io.Copy(out, in); err != nil {
-		out.Close()
-		os.Remove(target)
+		_ = out.Close()
+		_ = os.Remove(target)
 		return fmt.Errorf("failed to copy '%s' to trash: %w", src, err)
 	}
 	if err := out.Close(); err != nil {
-		os.Remove(target)
+		_ = os.Remove(target)
 		return fmt.Errorf("failed to finalize trash copy of '%s': %w", src, err)
 	}
 

@@ -1,14 +1,13 @@
-go 1.27.3
+go 1.27.5
 
 use (
 	./cli
-	./client/desktop
-	./core
-	./gateway
-	./pkgs/event_bus
+	./internal
+	./pkgs/dtos
 	./pkgs/helpers
 	./pkgs/ipc
-	./pkgs/messages
+	./pkgs/logger
+	./pkgs/message
 	./pkgs/network
 	./pkgs/paths
 	./pkgs/plugin/builder
@@ -18,5 +17,4 @@ use (
 	./pkgs/security
 	./pkgs/system
 	./plugins/telegram
-	./scripts/go
 )

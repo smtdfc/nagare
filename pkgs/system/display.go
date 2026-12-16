@@ -22,6 +22,6 @@ func Screenshot(index int, fileName string) error {
 	}
 
 	file, _ := os.Create(fileName)
-	defer file.Close()
+	defer func() { _ = file.Close() }()
 	return png.Encode(file, img)
 }
