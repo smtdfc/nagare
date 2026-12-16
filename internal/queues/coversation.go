@@ -9,6 +9,7 @@ const chunkQueueSize = 1024
 type ConversationMessageChunk struct {
 	InvokeID  string
 	SessionID string
+	Seq       int64
 	Role      string
 	Chunk     message.Message
 }
