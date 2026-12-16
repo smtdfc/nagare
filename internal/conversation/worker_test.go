@@ -13,6 +13,7 @@ import (
 	"github.com/smtdfc/nagare/core/agent"
 	"github.com/smtdfc/nagare/core/configuration"
 	"github.com/smtdfc/nagare/core/datastore/database"
+	"github.com/smtdfc/nagare/core/datastore/database/models"
 	"github.com/smtdfc/nagare/core/datastore/database/repositories"
 	"github.com/smtdfc/nagare/core/datastore/filesystem"
 	"github.com/smtdfc/nagare/core/domains"
@@ -66,7 +67,7 @@ func newTestWorker(t *testing.T, providerURL string, poolSize int) (*Worker, *ev
 	pluginQueue := queues.NewPluginMessageQueue()
 	t.Cleanup(pluginQueue.Close)
 	pool := agent.NewAgentPool(&configuration.Configuration{AgentPoolSize: poolSize}, log)
-	registry := NewInvocationRegistry()
+	registry := NewInvocationRegistry(repositories.NewInvocationRepository(db), log)
 	worker := NewWorker(log, bus, registry, pool, providerMgr, sessionMgr, conversationMgr, chunkQueue, pluginQueue, tool.NewToolManager(), nil, nil, nil, repositories.NewTokenUsageRepository(db), memory.NewManager(repositories.NewMessageRepository(db), sessionRepo), notification.NewManager(repositories.NewNotificationRepository(db), log))
 	return worker, bus, sessionMgr, registry, pool, provider, db
 }
@@ -134,6 +135,20 @@ func TestWorker_ProcessesMessageAndPersistsConversation(t *testing.T) {
 	require.Len(t, history, 2)
 	assert.Equal(t, "question", history[0].(*message.TextMessage).Content)
 	assert.Equal(t, "reply", history[1].(*message.TextMessage).Content)
+
+	var ledger models.Invocation
+	require.NoError(t, db.NewSelect().Model(&ledger).Where("id = ?", "invoke-1").Scan(t.Context()))
+	assert.Equal(t, domains.InvocationStatusSucceeded, ledger.Status)
+	assert.Equal(t, domains.InvocationKindChat, ledger.Kind)
+	assert.Equal(t, int64(2), ledger.LastSeq)
+	require.NotNil(t, ledger.FinishedAt)
+
+	var persisted []*models.Message
+	require.NoError(t, db.NewSelect().Model(&persisted).Where("invoke_id = ?", "invoke-1").OrderExpr("seq ASC").Scan(t.Context()))
+	require.Len(t, persisted, 2)
+	require.NotNil(t, persisted[0].Seq)
+	assert.Equal(t, int64(1), *persisted[0].Seq)
+	assert.Equal(t, int64(2), *persisted[1].Seq)
 }
 
 func newUsageProviderServer(t *testing.T) *httptest.Server {
@@ -327,6 +342,11 @@ func TestWorker_FailedInvocationCreatesNotification(t *testing.T) {
 		return err == nil && len(notifications) == 1
 	}, 3*time.Second, 10*time.Millisecond)
 	assert.Equal(t, "conversation.failed", notifications[0].Type)
+
+	var ledger models.Invocation
+	require.NoError(t, db.NewSelect().Model(&ledger).Where("id = ?", "invoke-failed-1").Scan(t.Context()))
+	assert.Equal(t, domains.InvocationStatusFailed, ledger.Status)
+	assert.Contains(t, ledger.Error, "bad prompt shape")
 	assert.Equal(t, domains.NotificationLevelError, notifications[0].Level)
 	assert.Equal(t, "Nagare", notifications[0].Sender)
 	assert.Contains(t, notifications[0].Body, "bad prompt shape")
@@ -453,7 +473,7 @@ func TestWorker_StreamsChunksIncrementally(t *testing.T) {
 	}))
 	t.Cleanup(providerServer.Close)
 
-	worker, bus, sessionMgr, _, _, provider, _ := newTestWorker(t, providerServer.URL, 1)
+	worker, bus, sessionMgr, _, _, provider, db := newTestWorker(t, providerServer.URL, 1)
 	session, err := sessionMgr.CreateUserSession(t.Context(), &domains.Session{
 		Title:             "Chat",
 		CurrentModel:      "test-model",
@@ -500,12 +520,21 @@ func TestWorker_StreamsChunksIncrementally(t *testing.T) {
 		select {
 		case chunk := <-chunks:
 			if chunk.Chunk.GetType() == message.AgentEnded {
-				return
+				goto finished
 			}
 		case <-deadline:
 			t.Fatal("worker did not finish the invocation")
 		}
 	}
+
+finished:
+	require.Eventually(t, func() bool {
+		var ledger models.Invocation
+		if err := db.NewSelect().Model(&ledger).Where("id = ?", "invoke-stream").Scan(t.Context()); err != nil {
+			return false
+		}
+		return ledger.Status == domains.InvocationStatusSucceeded
+	}, 3*time.Second, 10*time.Millisecond)
 }
 
 func TestWorker_PersistsReasoningMessages(t *testing.T) {

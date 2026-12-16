@@ -3,6 +3,7 @@ package conversation
 import (
 	"context"
 	"strings"
+	"sync"
 
 	"github.com/smtdfc/nagare/core/agent"
 	"github.com/smtdfc/nagare/core/cronjob"
@@ -71,8 +72,13 @@ func (w *Worker) handleSendConversationEvent(ctx context.Context, _ string, data
 		}
 	}
 
+	terminalStatus := domains.InvocationStatusSucceeded
+	terminalError := ""
+
 	fail := func(err error) {
 		w.logger.Error("error", "err", err, "invoke_id", data.InvokeID)
+		terminalStatus = domains.InvocationStatusFailed
+		terminalError = err.Error()
 		emit(message.NewAgentInvocationErrorMessage(err.Error()))
 	}
 
@@ -112,15 +118,42 @@ func (w *Worker) handleSendConversationEvent(ctx context.Context, _ string, data
 
 	state := agent.NewState()
 	state.CurrentMessage = append(state.CurrentMessage, conversation.Messages...)
-	existingCount := len(state.CurrentMessage)
 	a = a.WithState(state)
 
-	invocation, err := w.invocationRegistry.Start(ctx, data.InvokeID, data.SessionID)
+	kind := domains.InvocationKindChat
+	for _, input := range data.Message {
+		if _, isCron := input.(*message.CronJobTriggerMessage); isCron {
+			kind = domains.InvocationKindCron
+			break
+		}
+	}
+
+	invocation, err := w.invocationRegistry.Start(ctx, InvocationSpec{
+		ID:         data.InvokeID,
+		SessionID:  data.SessionID,
+		Kind:       kind,
+		Model:      conversation.Session.CurrentModel,
+		ProviderID: conversation.Session.CurrentProviderID,
+	})
 	if err != nil {
 		fail(apperrors.ErrStartInvocationFailed)
 		return
 	}
-	defer w.invocationRegistry.FinishInvocation(invocation)
+	defer func() {
+		w.invocationRegistry.Complete(invocation, terminalStatus, terminalError)
+	}()
+
+	var seqCounter int64
+	var seqMu sync.Mutex
+	state.AppendHook = func(msg message.Message) {
+		seqMu.Lock()
+		seqCounter++
+		seq := seqCounter
+		seqMu.Unlock()
+		if err := w.sessionMgr.messageRepo.AppendMessage(ctx, data.SessionID, data.InvokeID, seq, msg); err != nil {
+			w.logger.Warn("persist invocation message failed", "err", err, "invoke_id", data.InvokeID, "seq", seq)
+		}
+	}
 
 	toolCtx := hil.WithManager(invocation.Context, w.hil, data.SessionID, data.InvokeID)
 	executeCtx := execution.NewContext(toolCtx).
@@ -180,14 +213,12 @@ func (w *Worker) handleSendConversationEvent(ctx context.Context, _ string, data
 		conversation.Session.CurrentProviderID, domains.TokenUsageKindChat,
 	))
 
-	allMessages := a.State.Capture()
-	var newMessages []message.Message
-	if existingCount < len(allMessages) {
-		newMessages = allMessages[existingCount:]
-	}
-	if err := w.conversationMgr.AddBatchMessages(ctx, data.SessionID, newMessages); err != nil {
-		fail(err)
-		return
+	switch {
+	case failureMessage != "":
+		terminalStatus = domains.InvocationStatusFailed
+		terminalError = failureMessage
+	case invocation.Context.Err() != nil:
+		terminalStatus = domains.InvocationStatusCancelled
 	}
 }
 
