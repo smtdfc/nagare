@@ -16,6 +16,28 @@ import (
 
 var ErrApprovalTimeout = errors.New("hil: approval timed out")
 
+var (
+	ErrApprovalRequestNotFound   = errors.New("hil: approval request not found")
+	ErrApprovalPrincipalMismatch = errors.New("hil: approval principal mismatch")
+)
+
+type pendingApproval struct {
+	result    chan eventbus.Approval
+	sessionID string
+	pluginID  string
+	channelID string
+}
+
+func (p *pendingApproval) accepts(approval eventbus.Approval) bool {
+	if approval.PluginID != "" {
+		return p.pluginID != "" &&
+			approval.PluginID == p.pluginID &&
+			approval.ChannelID == p.channelID &&
+			approval.SessionID == p.sessionID
+	}
+	return approval.SessionID == p.sessionID
+}
+
 const defaultTimeout = 5 * time.Minute
 
 type Manager struct {
@@ -28,7 +50,7 @@ type Manager struct {
 	timeout     time.Duration
 
 	mu        sync.Mutex
-	pending   map[string]chan eventbus.Approval
+	pending   map[string]*pendingApproval
 	startOnce sync.Once
 	startErr  error
 	sub       *eventbus.Subscription
@@ -56,14 +78,17 @@ func (m *Manager) dispatch(payload any) {
 	}
 
 	m.mu.Lock()
-	ch := m.pending[approval.RequestID]
+	pending := m.pending[approval.RequestID]
 	m.mu.Unlock()
-	if ch == nil {
+	if pending == nil || !pending.accepts(approval) {
+		if m.logger != nil {
+			m.logger.Warn("dropped approval with mismatched principal", "request_id", approval.RequestID, "plugin_id", approval.PluginID, "session_id", approval.SessionID)
+		}
 		return
 	}
 
 	select {
-	case ch <- approval:
+	case pending.result <- approval:
 	default:
 	}
 }
@@ -81,8 +106,15 @@ func (m *Manager) Request(
 	requestID := uuid.NewString()
 	result := make(chan eventbus.Approval, 1)
 
+	pluginID, channelID := m.resolvePluginTarget(ctx, sessionID)
+
 	m.mu.Lock()
-	m.pending[requestID] = result
+	m.pending[requestID] = &pendingApproval{
+		result:    result,
+		sessionID: sessionID,
+		pluginID:  pluginID,
+		channelID: channelID,
+	}
 	m.mu.Unlock()
 	defer func() {
 		m.mu.Lock()
@@ -103,7 +135,6 @@ func (m *Manager) Request(
 	}
 
 	if m.pluginQueue != nil {
-		pluginID, channelID := m.resolvePluginTarget(ctx, sessionID)
 		if err := m.pluginQueue.Push(ctx, queues.PluginConversationChunk{
 			InvokeID:  invokeID,
 			SessionID: sessionID,
@@ -129,7 +160,34 @@ func (m *Manager) Request(
 	}
 }
 
+func (m *Manager) validateApproval(approval eventbus.Approval) error {
+	m.mu.Lock()
+	pending := m.pending[approval.RequestID]
+	m.mu.Unlock()
+
+	if pending == nil {
+		return ErrApprovalRequestNotFound
+	}
+	if !pending.accepts(approval) {
+		return ErrApprovalPrincipalMismatch
+	}
+	return nil
+}
+
 func (m *Manager) Respond(_ context.Context, approval eventbus.Approval) error {
+	if err := m.validateApproval(approval); err != nil {
+		return err
+	}
+	return m.eventBus.Publish(eventbus.ApprovalEvent, approval)
+}
+
+func (m *Manager) RespondFromPlugin(_ context.Context, pluginID, channelID, sessionID string, approval eventbus.Approval) error {
+	approval.PluginID = pluginID
+	approval.ChannelID = channelID
+	approval.SessionID = sessionID
+	if err := m.validateApproval(approval); err != nil {
+		return err
+	}
 	return m.eventBus.Publish(eventbus.ApprovalEvent, approval)
 }
 
@@ -138,7 +196,7 @@ func (m *Manager) Close() {
 		m.sub.Unsubscribe()
 	}
 	m.mu.Lock()
-	m.pending = make(map[string]chan eventbus.Approval)
+	m.pending = make(map[string]*pendingApproval)
 	m.mu.Unlock()
 }
 
@@ -182,6 +240,6 @@ func NewManager(
 		sessionRepo: sessionRepo,
 		channelRepo: channelRepo,
 		timeout:     ttl,
-		pending:     make(map[string]chan eventbus.Approval),
+		pending:     make(map[string]*pendingApproval),
 	}
 }

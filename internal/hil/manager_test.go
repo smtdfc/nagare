@@ -64,7 +64,7 @@ func TestManager_Request_Approved(t *testing.T) {
 	require.True(t, ok)
 	require.NotEmpty(t, req.RequestID)
 
-	require.NoError(t, m.Respond(context.Background(), eventbus.Approval{RequestID: req.RequestID, Approved: true}))
+	require.NoError(t, m.Respond(context.Background(), eventbus.Approval{RequestID: req.RequestID, Approved: true, SessionID: "session-1"}))
 
 	select {
 	case approval := <-approvalCh:
@@ -92,7 +92,7 @@ func TestManager_Request_Denied(t *testing.T) {
 
 	chunk := popChunk(t, q)
 	req := chunk.Chunk.(*message.HumanApprovalRequestMessage)
-	require.NoError(t, m.Respond(context.Background(), eventbus.Approval{RequestID: req.RequestID, Approved: false}))
+	require.NoError(t, m.Respond(context.Background(), eventbus.Approval{RequestID: req.RequestID, Approved: false, SessionID: "session-1"}))
 
 	select {
 	case approval := <-approvalCh:
@@ -147,13 +147,175 @@ func TestContext_Request_DeniedAction(t *testing.T) {
 	chunk := popChunk(t, q)
 	req := chunk.Chunk.(*message.HumanApprovalRequestMessage)
 	require.NotEmpty(t, req.RequestID)
-	require.NoError(t, m.Respond(context.Background(), eventbus.Approval{RequestID: req.RequestID, Approved: false}))
+	require.NoError(t, m.Respond(context.Background(), eventbus.Approval{RequestID: req.RequestID, Approved: false, SessionID: "session-1"}))
 
 	select {
 	case err := <-done:
 		assert.ErrorIs(t, err, ErrActionDenied)
 	case <-time.After(2 * time.Second):
 		t.Fatal("Request did not return after the denial was dispatched")
+	}
+}
+
+func newPluginBoundTestManager(t *testing.T) (*Manager, *eventbus.EventBus, queues.ConversationMessageQueue, string) {
+	t.Helper()
+
+	db, err := database.InitDatabase(&filesystem.DataPaths{
+		MainDatabaseFile: filepath.Join(t.TempDir(), "main.db"),
+	})
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = db.Close() })
+
+	ctx := context.Background()
+	session := &domains.Session{Title: "telegram:42", Type: domains.PluginSession, PluginID: "plugin-1"}
+	sessionRepo := repositories.NewSessionRepository(db)
+	require.NoError(t, sessionRepo.Create(ctx, session))
+	channelRepo := repositories.NewChannelRepository(db)
+	require.NoError(t, channelRepo.Create(ctx, &domains.Channel{
+		SessionID:     session.ID,
+		PluginID:      "plugin-1",
+		ExternalID:    "telegram:42",
+		IsActive:      true,
+		AllowMessages: true,
+	}))
+
+	bus := eventbus.ProvideEventBus()
+	t.Cleanup(bus.Close)
+	convQ := queues.NewConversationMessageQueue()
+	t.Cleanup(convQ.Close)
+	pluginQ := queues.NewPluginMessageQueue()
+	t.Cleanup(pluginQ.Close)
+
+	m := NewManager(logger.NewLogger(), bus, convQ, pluginQ, sessionRepo, channelRepo)
+	m.timeout = 2 * time.Second
+	t.Cleanup(m.Close)
+
+	return m, bus, convQ, session.ID
+}
+
+func startManagerRequest(t *testing.T, m *Manager, q queues.ConversationMessageQueue, sessionID, invokeID string) (chan eventbus.Approval, chan error, string) {
+	t.Helper()
+
+	approvalCh := make(chan eventbus.Approval, 1)
+	errCh := make(chan error, 1)
+	go func() {
+		approval, err := m.Request(context.Background(), sessionID, invokeID, "do the thing?")
+		if err != nil {
+			errCh <- err
+			return
+		}
+		approvalCh <- approval
+	}()
+
+	chunk := popChunk(t, q)
+	req, ok := chunk.Chunk.(*message.HumanApprovalRequestMessage)
+	require.True(t, ok)
+	require.NotEmpty(t, req.RequestID)
+
+	return approvalCh, errCh, req.RequestID
+}
+
+func requireBlocked(t *testing.T, approvalCh chan eventbus.Approval, errCh chan error) {
+	t.Helper()
+
+	select {
+	case approval := <-approvalCh:
+		t.Fatalf("request unblocked unexpectedly with approval %+v", approval)
+	case err := <-errCh:
+		t.Fatalf("request failed unexpectedly: %v", err)
+	case <-time.After(150 * time.Millisecond):
+	}
+}
+
+func TestManager_Respond_WrongSessionRejected(t *testing.T) {
+	m, _, q := newTestManager(t, 2*time.Second)
+	approvalCh, errCh, requestID := startManagerRequest(t, m, q, "session-1", "invoke-1")
+
+	err := m.Respond(context.Background(), eventbus.Approval{RequestID: requestID, Approved: true, SessionID: "other-session"})
+	assert.ErrorIs(t, err, ErrApprovalPrincipalMismatch)
+	requireBlocked(t, approvalCh, errCh)
+
+	require.NoError(t, m.Respond(context.Background(), eventbus.Approval{RequestID: requestID, Approved: true, SessionID: "session-1"}))
+	select {
+	case approval := <-approvalCh:
+		assert.True(t, approval.Approved)
+	case err := <-errCh:
+		t.Fatalf("Request returned unexpected error: %v", err)
+	case <-time.After(2 * time.Second):
+		t.Fatal("Request did not unblock after correct approval")
+	}
+}
+
+func TestManager_Respond_UnknownRequest(t *testing.T) {
+	m, _, _ := newTestManager(t, 2*time.Second)
+
+	err := m.Respond(context.Background(), eventbus.Approval{RequestID: "missing", Approved: true, SessionID: "session-1"})
+	assert.ErrorIs(t, err, ErrApprovalRequestNotFound)
+}
+
+func TestManager_DispatchDropsMismatchedPublisher(t *testing.T) {
+	m, bus, q := newTestManager(t, 2*time.Second)
+	approvalCh, errCh, requestID := startManagerRequest(t, m, q, "session-1", "invoke-1")
+
+	require.NoError(t, bus.Publish(eventbus.ApprovalEvent, eventbus.Approval{
+		RequestID: requestID,
+		Approved:  true,
+		SessionID: "attacker-session",
+	}))
+	requireBlocked(t, approvalCh, errCh)
+
+	require.NoError(t, m.Respond(context.Background(), eventbus.Approval{RequestID: requestID, Approved: true, SessionID: "session-1"}))
+	select {
+	case <-approvalCh:
+	case err := <-errCh:
+		t.Fatalf("Request returned unexpected error: %v", err)
+	case <-time.After(2 * time.Second):
+		t.Fatal("Request did not unblock after correct approval")
+	}
+}
+
+func TestManager_RespondFromPlugin_Binding(t *testing.T) {
+	m, _, q, sessionID := newPluginBoundTestManager(t)
+	approvalCh, errCh, requestID := startManagerRequest(t, m, q, sessionID, "invoke-9")
+
+	err := m.RespondFromPlugin(context.Background(), "plugin-2", "telegram:42", sessionID, eventbus.Approval{RequestID: requestID, Approved: true})
+	assert.ErrorIs(t, err, ErrApprovalPrincipalMismatch)
+
+	err = m.RespondFromPlugin(context.Background(), "plugin-1", "telegram:99", sessionID, eventbus.Approval{RequestID: requestID, Approved: true})
+	assert.ErrorIs(t, err, ErrApprovalPrincipalMismatch)
+
+	err = m.RespondFromPlugin(context.Background(), "plugin-1", "telegram:42", "other-session", eventbus.Approval{RequestID: requestID, Approved: true})
+	assert.ErrorIs(t, err, ErrApprovalPrincipalMismatch)
+
+	requireBlocked(t, approvalCh, errCh)
+
+	require.NoError(t, m.RespondFromPlugin(context.Background(), "plugin-1", "telegram:42", sessionID, eventbus.Approval{RequestID: requestID, Approved: true}))
+	select {
+	case approval := <-approvalCh:
+		assert.True(t, approval.Approved)
+	case err := <-errCh:
+		t.Fatalf("Request returned unexpected error: %v", err)
+	case <-time.After(2 * time.Second):
+		t.Fatal("Request did not unblock after plugin approval")
+	}
+}
+
+func TestManager_RespondFromPlugin_UISessionRejected(t *testing.T) {
+	m, _, q := newTestManager(t, 2*time.Second)
+	approvalCh, errCh, requestID := startManagerRequest(t, m, q, "session-1", "invoke-1")
+
+	err := m.RespondFromPlugin(context.Background(), "plugin-1", "telegram:42", "session-1", eventbus.Approval{RequestID: requestID, Approved: true})
+	assert.ErrorIs(t, err, ErrApprovalPrincipalMismatch)
+	requireBlocked(t, approvalCh, errCh)
+
+	require.NoError(t, m.Respond(context.Background(), eventbus.Approval{RequestID: requestID, Approved: false, SessionID: "session-1"}))
+	select {
+	case approval := <-approvalCh:
+		assert.False(t, approval.Approved)
+	case err := <-errCh:
+		t.Fatalf("Request returned unexpected error: %v", err)
+	case <-time.After(2 * time.Second):
+		t.Fatal("Request did not unblock after UI denial")
 	}
 }
 
@@ -215,7 +377,7 @@ func TestManager_Request_ForwardsToPluginQueue(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, req.RequestID, pluginReq.RequestID)
 
-	require.NoError(t, m.Respond(context.Background(), eventbus.Approval{RequestID: req.RequestID, Approved: true}))
+	require.NoError(t, m.Respond(context.Background(), eventbus.Approval{RequestID: req.RequestID, Approved: true, SessionID: session.ID}))
 
 	select {
 	case approval := <-approvalCh:
