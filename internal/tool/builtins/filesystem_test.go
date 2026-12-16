@@ -199,7 +199,7 @@ func approveHilRequests(t *testing.T, mgr *hil.Manager, q queues.ConversationMes
 			if !ok {
 				return
 			}
-			_ = mgr.Respond(context.Background(), eventbus.Approval{RequestID: req.RequestID, Approved: true})
+			_ = mgr.Respond(context.Background(), eventbus.Approval{RequestID: req.RequestID, Approved: true, SessionID: chunk.SessionID})
 		}
 	}()
 }
