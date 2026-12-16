@@ -18,7 +18,7 @@ func (m *NotificationMapper) ToDto(entity *domains.Notification) *rest.Notificat
 		Title:     entity.Title,
 		Body:      entity.Body,
 		Level:     entity.Level,
-		SessionID: entity.SessionID,
+		Sender:    entity.Sender,
 		IsRead:    entity.IsRead,
 		CreatedAt: entity.CreatedAt,
 	}
