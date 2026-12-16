@@ -1,16 +1,12 @@
 import { ChatInput, ChatInputSubmission } from "@/components/chat-input";
 import { ChatView } from "@/components/chat-view";
 import { MessageScrollerProvider } from "@/components/ui/message-scroller";
-import { useConversation } from "@/hooks/use-conversation";
+import { useSessionChat } from "@/hooks/use-session-chat";
 import { getErrorMessage } from "@/lib/error";
 import { queryClient } from "@/lib/query-client";
 import { sessionQuery, sessionsQuery, useSession } from "@/queries/session";
-import {
-  ConversationStream,
-  ConversationSubscription,
-} from "@/services/conversation-stream";
+import { chatStreamManager } from "@/services/chat-stream-manager";
 import { SessionService } from "@/services/session";
-import { ConversationMessage } from "@/types/conversation-message";
 import { ModelData } from "@/types/model";
 import type { Session } from "@nagare-app/dtos";
 import { Link, createFileRoute } from "@tanstack/react-router";
@@ -34,8 +30,6 @@ import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 
 const compactKeepRecentMessages = 10;
-
-const historyPageSize = 50;
 
 export const Route = createFileRoute("/(dashboard)/conversation/$id")({
   component: RouteComponent,
@@ -77,7 +71,8 @@ function ChatComposer({
 
 function RouteComponent() {
   const { id } = Route.useParams();
-  const { messages, addMessage, setMessages } = useConversation();
+  const chat = useSessionChat(id);
+  const { messages } = chat;
   const {
     data: session,
     error: sessionError,
@@ -89,22 +84,8 @@ function RouteComponent() {
     id,
   ]);
   const flushed = useRef(false);
-  const sending = useRef(false);
-  const compactingRef = useRef(false);
-  const loadingOlderRef = useRef(false);
-  const hasMoreOlderRef = useRef(true);
-  const stream = useRef<ConversationSubscription | null>(null);
-  const activeInvokeRef = useRef("");
-  const lastSeqRef = useRef(0);
-  const loadedOlderRef = useRef(false);
-  const [invokeID, setInvokeID] = useState("");
-  const [isSending, setIsSending] = useState(false);
-  const [isStreaming, setIsStreaming] = useState(false);
-  const [isCancelling, setIsCancelling] = useState(false);
+  const compactingWasRef = useRef(false);
   const [compactOpen, setCompactOpen] = useState(false);
-  const [isCompacting, setIsCompacting] = useState(false);
-  const [historyError, setHistoryError] = useState<unknown>(null);
-  const [historyAttempt, setHistoryAttempt] = useState(0);
   const [isRetrying, setIsRetrying] = useState(false);
 
   const applyModel = useCallback(
@@ -136,18 +117,6 @@ function RouteComponent() {
     [id],
   );
 
-  const appendSnapshotMessages = useCallback(
-    (incoming: ConversationMessage[]) => {
-      if (incoming.length === 0) return;
-      setMessages((current) => {
-        const seen = new Set(current.map((message) => message.id));
-        const fresh = incoming.filter((message) => !seen.has(message.id));
-        return fresh.length > 0 ? [...current, ...fresh] : current;
-      });
-    },
-    [setMessages],
-  );
-
   const handleModelChange = useCallback(
     (modelData: ModelData) => {
       void applyModel(modelData).catch((error) => {
@@ -161,122 +130,52 @@ function RouteComponent() {
     [applyModel],
   );
 
-  const sendText = async (text: string, modelData?: ModelData) => {
-    if (sending.current || isStreaming || text.trim().length === 0) return;
-    sending.current = true;
-    setIsSending(true);
-    setIsStreaming(true);
-    try {
-      await stream.current?.ready;
-      if (modelData) {
-        await applyModel(modelData);
-      }
-      const response = await SessionService.sendMessage(id, {
-        text: text.trim(),
-      });
-      setInvokeID(response.invoke_id);
-      activeInvokeRef.current = response.invoke_id;
-      lastSeqRef.current = 0;
-    } catch (error) {
-      setIsStreaming(false);
-      toast.add({
-        type: "error",
-        description: getErrorMessage(error),
-        priority: "high",
-      });
-      throw error;
-    } finally {
-      sending.current = false;
-      setIsSending(false);
-    }
-  };
-
   const handleSubmit = (data: ChatInputSubmission) => {
-    void sendText(data.text, data.modelData);
-  };
-
-  const reloadHistory = useCallback(async () => {
-    try {
-      const history = await SessionService.getHistory(id);
-      hasMoreOlderRef.current = history.length >= historyPageSize;
-      setMessages(history);
-    } catch (error) {
-      toast.add({
-        type: "error",
-        description: getErrorMessage(error),
-        priority: "high",
-      });
-    }
-  }, [id, setMessages]);
-
-  const loadOlderHistory = useCallback(async () => {
-    if (loadingOlderRef.current || !hasMoreOlderRef.current) return;
-
-    const oldest = messages[0];
-    if (!oldest) return;
-
-    loadingOlderRef.current = true;
-    try {
-      const older = await SessionService.getHistory(id, oldest.id);
-      if (older.length < historyPageSize) {
-        hasMoreOlderRef.current = false;
-      }
-      if (older.length > 0) {
-        loadedOlderRef.current = true;
-        setMessages((current) => {
-          const seen = new Set(current.map((message) => message.id));
-          return [
-            ...older.filter((message) => !seen.has(message.id)),
-            ...current,
-          ];
+    void (async () => {
+      try {
+        if (data.modelData) {
+          await applyModel(data.modelData);
+        }
+        await chat.send(data.text);
+      } catch (error) {
+        toast.add({
+          type: "error",
+          description: getErrorMessage(error),
+          priority: "high",
         });
       }
+    })();
+  };
+
+  const loadOlderHistory = useCallback(async () => {
+    try {
+      await chat.loadOlder();
     } catch (error) {
       toast.add({
         type: "error",
         description: getErrorMessage(error),
         priority: "high",
       });
-    } finally {
-      loadingOlderRef.current = false;
     }
-  }, [id, messages]);
+  }, [chat.loadOlder]);
 
   const handleCancel = async () => {
-    if (!invokeID || isCancelling) return;
-
-    setIsCancelling(true);
     try {
-      await SessionService.cancelInvocation(id, invokeID);
-      setInvokeID("");
-      setIsStreaming(false);
-      if (compactingRef.current) {
-        compactingRef.current = false;
-        setIsCompacting(false);
-        void reloadHistory();
-      }
+      await chat.cancel();
     } catch (error) {
       toast.add({
         type: "error",
         description: getErrorMessage(error),
         priority: "high",
       });
-    } finally {
-      setIsCancelling(false);
     }
   };
 
   const handleCompact = async () => {
-    setIsCompacting(true);
-    compactingRef.current = true;
     try {
-      const result = await SessionService.compactSession(id);
-      setInvokeID(result.invoke_id);
-      setIsStreaming(true);
+      await chat.compact();
       setCompactOpen(false);
     } catch (error) {
-      compactingRef.current = false;
-      setIsCompacting(false);
       toast.add({
         type: "error",
         description: getErrorMessage(error),
@@ -285,107 +184,29 @@ function RouteComponent() {
     }
   };
 
-  const onStream = useCallback(
-    (
-      message: ConversationMessage,
-      meta?: { sessionId: string; seq: number },
-    ) => {
-      if (meta && meta.seq > lastSeqRef.current) {
-        lastSeqRef.current = meta.seq;
-      }
-      if (message.type === "AgentStarted") {
-        setInvokeID(message.invoke_id);
-        activeInvokeRef.current = message.invoke_id;
-        setIsStreaming(true);
-      } else if (
-        message.type === "AgentEnded" ||
-        message.type === "AgentInvocationError" ||
-        message.type === "ResponseFailed"
-      ) {
-        setInvokeID("");
-        setIsStreaming(false);
-        if (compactingRef.current) {
-          compactingRef.current = false;
-          setIsCompacting(false);
-          if (message.type === "AgentEnded" && message.is_success) {
-            toast.add({
-              type: "success",
-              description: "Conversation compacted.",
-              priority: "high",
-            });
-          } else {
-            toast.add({
-              type: "error",
-              description: message.error,
-              priority: "high",
-            });
-          }
-          void reloadHistory();
-        }
-      }
-      addMessage(message);
-    },
-    [addMessage, reloadHistory],
-  );
-
   useEffect(() => {
-    let disposed = false;
-
-    const subscription = ConversationStream.subscribe(id, (message) => {
-      if (!disposed) onStream(message);
-    });
-    stream.current = subscription;
-
-    const flushPending = async () => {
-      if (disposed) return;
-
-      const pending = queryClient.getQueryData<ChatInputSubmission>([
-        "conversation",
-        id,
-      ]);
-      if (!pending || flushed.current) return;
-
-      flushed.current = true;
-      setIsSending(true);
-      setIsStreaming(true);
+    if (!pendingMessage || flushed.current) return;
+    flushed.current = true;
+    void (async () => {
       try {
-        await applyModel(pending.modelData);
-        const response = await SessionService.sendMessage(id, {
-          text: pending.text,
-        });
-        setInvokeID(response.invoke_id);
-        activeInvokeRef.current = response.invoke_id;
-        lastSeqRef.current = 0;
+        await chat.ready;
+        await applyModel(pendingMessage.modelData);
+        await chat.send(pendingMessage.text);
         queryClient.removeQueries({ queryKey: ["conversation", id] });
       } catch (error) {
         flushed.current = false;
-        setIsStreaming(false);
         console.error("Failed to send pending message", error);
-      } finally {
-        setIsSending(false);
       }
-    };
-
-    void subscription.ready.then(flushPending).catch((error) => {
-      if (!disposed) console.error("Failed to listen conversation", error);
-    });
-
-    return () => {
-      disposed = true;
-      stream.current = null;
-      void subscription.close().catch((error) => {
-        console.error("Failed to stop listening conversation", error);
-      });
-    };
-  }, [id, onStream, applyModel]);
+    })();
+  }, [id, pendingMessage, applyModel, chat.ready, chat.send]);
 
   useEffect(() => {
     const handler = () => {
       if (
         messages.length > compactKeepRecentMessages &&
-        !isStreaming &&
-        !isSending &&
-        !isCompacting
+        !chat.isStreaming &&
+        !chat.isSending &&
+        !chat.isCompacting
       ) {
         setCompactOpen(true);
       } else {
@@ -402,134 +223,40 @@ function RouteComponent() {
     window.addEventListener("nagare:compact-conversation", handler);
     return () =>
       window.removeEventListener("nagare:compact-conversation", handler);
-  }, [messages.length, isStreaming, isSending, isCompacting]);
+  }, [messages.length, chat.isStreaming, chat.isSending, chat.isCompacting]);
 
   useEffect(() => {
-    setMessages([]);
-    setIsSending(false);
-    setIsStreaming(false);
-    setIsCancelling(false);
-    setHistoryError(null);
-    setIsCompacting(false);
-    setCompactOpen(false);
-    compactingRef.current = false;
-    activeInvokeRef.current = "";
-    lastSeqRef.current = 0;
-    loadedOlderRef.current = false;
-    loadingOlderRef.current = false;
-    hasMoreOlderRef.current = true;
-    flushed.current = false;
-    sending.current = false;
-    setInvokeID("");
-  }, [id, setMessages]);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    void SessionService.getHistory(id)
-      .then((history) => {
-        if (cancelled) return;
-        hasMoreOlderRef.current = history.length >= historyPageSize;
-        setHistoryError(null);
-        setIsRetrying(false);
-        setMessages((current) => {
-          const seen = new Set(current.map((message) => message.id));
-          return [
-            ...history.filter((message) => !seen.has(message.id)),
-            ...current,
-          ];
+    if (compactingWasRef.current && !chat.isCompacting) {
+      if (chat.lastError) {
+        toast.add({
+          type: "error",
+          description: chat.lastError,
+          priority: "high",
         });
-        void SessionService.getSnapshot(id)
-          .then((snapshot) => {
-            if (cancelled) return;
-            appendSnapshotMessages(snapshot.messages as ConversationMessage[]);
-            if (snapshot.active_invocation) {
-              activeInvokeRef.current = snapshot.active_invocation.invoke_id;
-              lastSeqRef.current = snapshot.active_invocation.last_seq;
-              setInvokeID(snapshot.active_invocation.invoke_id);
-              setIsStreaming(true);
-            }
-          })
-          .catch(() => undefined);
-      })
-      .catch((error) => {
-        if (cancelled) return;
-        setHistoryError(error);
-        setIsRetrying(false);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [id, setMessages, historyAttempt]);
-
-  useEffect(() => {
-    if (!invokeID || !isStreaming) return;
-
-    let cancelled = false;
-    const poll = async () => {
-      if (compactingRef.current) return;
-      try {
-        const snapshot = await SessionService.getSnapshot(
-          id,
-          lastSeqRef.current,
-        );
-        if (cancelled) return;
-
-        const liveStreamed = (message: ConversationMessage) =>
-          message.type === "Reasoning" ||
-          (message.type === "text" && message.role === "agent");
-
-        if (snapshot.active_invocation) {
-          if (
-            snapshot.active_invocation.invoke_id !== activeInvokeRef.current
-          ) {
-            activeInvokeRef.current = snapshot.active_invocation.invoke_id;
-            setInvokeID(snapshot.active_invocation.invoke_id);
-          }
-          lastSeqRef.current = snapshot.active_invocation.last_seq;
-          appendSnapshotMessages(
-            (snapshot.messages as ConversationMessage[]).filter(
-              (message) => !liveStreamed(message),
-            ),
-          );
-          return;
-        }
-
-        appendSnapshotMessages(
-          (snapshot.messages as ConversationMessage[]).filter(
-            (message) => !liveStreamed(message),
-          ),
-        );
-        if (!loadedOlderRef.current) {
-          const full = await SessionService.getSnapshot(id);
-          if (!cancelled) {
-            setMessages(full.messages as ConversationMessage[]);
-          }
-        }
-        activeInvokeRef.current = "";
-        lastSeqRef.current = 0;
-        setInvokeID("");
-        setIsStreaming(false);
-        sending.current = false;
-      } catch {
-        // Keep polling; the next tick retries the snapshot fetch.
+      } else {
+        toast.add({
+          type: "success",
+          description: "Conversation compacted.",
+          priority: "high",
+        });
       }
-    };
+      void chatStreamManager.reconcile(id, true);
+    }
+    compactingWasRef.current = chat.isCompacting;
+  }, [chat.isCompacting, chat.lastError, id]);
 
-    const timer = setInterval(() => void poll(), 2000);
-    return () => {
-      cancelled = true;
-      clearInterval(timer);
-    };
-  }, [id, invokeID, isStreaming, appendSnapshotMessages, setMessages]);
-
-  const loadError = sessionError ?? historyError;
+  const loadError =
+    sessionError ??
+    (!chat.initialized && chat.lastError ? chat.lastError : null);
   const handleRetry = () => {
     setIsRetrying(true);
-    setHistoryError(null);
-    setHistoryAttempt((attempt) => attempt + 1);
-    void refetchSession();
+    void (async () => {
+      try {
+        await Promise.allSettled([refetchSession(), chat.reload()]);
+      } finally {
+        setIsRetrying(false);
+      }
+    })();
   };
 
   if (loadError) {
@@ -571,7 +298,7 @@ function RouteComponent() {
           <ChatView
             messages={messages}
             sessionID={id}
-            isStreaming={isStreaming}
+            isStreaming={chat.isStreaming}
             onScrollToStart={loadOlderHistory}
           />
         </div>
@@ -582,9 +309,9 @@ function RouteComponent() {
             onSubmit={handleSubmit}
             onCancel={handleCancel}
             onModelChange={handleModelChange}
-            disabled={isSending || isStreaming}
-            isStreaming={isStreaming && invokeID !== ""}
-            isCancelling={isCancelling}
+            disabled={chat.isSending || chat.isStreaming}
+            isStreaming={chat.isStreaming}
+            isCancelling={chat.isCancelling}
             modelData={
               pendingMessage?.modelData ?? {
                 model: session?.current_model ?? "",
@@ -597,7 +324,7 @@ function RouteComponent() {
         <AlertDialog
           open={compactOpen}
           onOpenChange={(open) => {
-            if (!open && !isCompacting) setCompactOpen(false);
+            if (!open && !chat.isCompacting) setCompactOpen(false);
           }}
         >
           <AlertDialogContent>
@@ -610,14 +337,14 @@ function RouteComponent() {
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel disabled={isCompacting}>
+              <AlertDialogCancel disabled={chat.isCompacting}>
                 Cancel
               </AlertDialogCancel>
               <Button
-                disabled={isCompacting}
+                disabled={chat.isCompacting}
                 onClick={() => void handleCompact()}
               >
-                {isCompacting ? (
+                {chat.isCompacting ? (
                   <Loader2Icon className="animate-spin" />
                 ) : (
                   <ShrinkIcon />
