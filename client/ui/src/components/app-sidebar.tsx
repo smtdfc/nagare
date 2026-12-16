@@ -15,6 +15,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarRail,
+  useSidebar,
 } from "@/components/ui/sidebar";
 import NotificationBell from "./notification-bell";
 import SidebarHistory from "./sidebar-history";
@@ -22,6 +23,7 @@ import { ThemeToggle } from "./theme-toggle";
 import Logo from "./logo";
 
 export function AppSidebar(props: ComponentProps<typeof Sidebar>) {
+  const { state: sidebarState, isMobile } = useSidebar();
   const cronJobMatch = useMatch({
     from: "/(dashboard)/cronjobs",
     shouldThrow: false,
@@ -32,12 +34,12 @@ export function AppSidebar(props: ComponentProps<typeof Sidebar>) {
   });
 
   return (
-    <Sidebar className="border-r-0" {...props}>
+    <Sidebar collapsible="icon" className="border-r-0" {...props}>
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton size="lg" render={<Link to="/" />}>
-              <Logo />
+            <SidebarMenuButton size="lg" tooltip="Nagare" className="group-data-[collapsible=icon]:justify-center" render={<Link to="/" />}>
+              <Logo collapsed={!isMobile && sidebarState === "collapsed"} />
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
@@ -48,19 +50,20 @@ export function AppSidebar(props: ComponentProps<typeof Sidebar>) {
           <SidebarGroupContent>
             <SidebarMenu>
               <SidebarMenuItem>
-                <SidebarMenuButton render={<Link to="/" />}>
+                <SidebarMenuButton tooltip="New chat" render={<Link to="/" />}>
                   <PlusIcon />
                   <span>New chat</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
-                <SidebarMenuButton render={<Link to="/" />}>
+                <SidebarMenuButton tooltip="Search" render={<Link to="/" />}>
                   <Search />
                   <span>Search</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
                 <SidebarMenuButton
+                  tooltip="Cronjob"
                   isActive={Boolean(cronJobMatch)}
                   render={<Link to="/cronjobs" />}
                 >

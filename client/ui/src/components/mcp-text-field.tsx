@@ -9,6 +9,7 @@ export default function McpTextField({
   placeholder,
   mono = false,
   disabled = false,
+  type = "text",
   onChange,
 }: {
   id: string;
@@ -17,6 +18,7 @@ export default function McpTextField({
   placeholder?: string;
   mono?: boolean;
   disabled?: boolean;
+  type?: string;
   onChange: (value: string) => void;
 }) {
   return (
@@ -24,6 +26,7 @@ export default function McpTextField({
       <Label htmlFor={id}>{label}</Label>
       <Input
         id={id}
+        type={type}
         value={value}
         placeholder={placeholder}
         disabled={disabled}
