@@ -51,6 +51,7 @@ func newTestEntrypoint(t *testing.T) *Entrypoint {
 			nil,
 			nil,
 			nil,
+			nil,
 		),
 		nil,
 	)
