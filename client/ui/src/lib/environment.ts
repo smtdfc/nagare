@@ -17,3 +17,15 @@ export async function pickFilePath(
 ): Promise<string | null> {
   return (await window.__nagareUIBindings?.pickFile?.(options)) ?? null;
 }
+
+export function canOpenLogsDir(): boolean {
+  return typeof window.__nagareUIBindings?.openLogsDir === "function";
+}
+
+export async function openLogsDir(): Promise<string> {
+  const opener = window.__nagareUIBindings?.openLogsDir;
+  if (!opener) {
+    throw new Error("Opening the logs folder is only available in the desktop app");
+  }
+  return opener();
+}
