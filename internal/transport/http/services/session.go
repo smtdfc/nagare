@@ -210,6 +210,7 @@ func (m *SessionService) Approve(ctx context.Context, request *rest.ApproveHILRe
 		RequestID: request.ID,
 		Approved:  request.Approved,
 		Reason:    request.Reason,
+		SessionID: request.SessionID,
 	})
 	if err != nil {
 		return nil, err
