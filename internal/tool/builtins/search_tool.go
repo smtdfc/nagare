@@ -8,6 +8,8 @@ import (
 	"github.com/smtdfc/nagare/core/tool/base"
 )
 
+const FindToolsName = "search_tool"
+
 type SearchToolInput struct {
 	Categories []string `json:"categories" jsonschema_description:"Tool categories to look up, for example tool:fs-read / tool:fs-write / tool:fs-organize / tool:display / tool:shell / tool:network / tool:environment / tool:process / tool:power / tool:audio / tool:browser / tool:weather"`
 }
@@ -27,7 +29,7 @@ type toolSearchContext interface {
 }
 
 var SearchTool = DefineTool(
-	"search_tool",
+	FindToolsName,
 	"Finds tools by category. Matching tools become available to the model on the following turns.",
 	func(ctx context.Context, input *SearchToolInput) (SearchToolOutput, error) {
 		scoped, ok := ctx.(toolSearchContext)
