@@ -9,6 +9,7 @@ import (
 
 type pluginConnection struct {
 	connection  ipcContract.Connection
+	pluginName  string
 	pluginID    string
 	packageName string
 	scopes      []string

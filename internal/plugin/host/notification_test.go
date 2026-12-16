@@ -7,7 +7,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/smtdfc/nagare/core/conversation"
 	"github.com/smtdfc/nagare/core/datastore/database"
 	"github.com/smtdfc/nagare/core/datastore/database/repositories"
 	"github.com/smtdfc/nagare/core/datastore/filesystem"
@@ -51,7 +50,6 @@ type notificationTestSetup struct {
 	host       *PluginHost
 	repo       *repositories.NotificationRepository
 	connection *fakeNotificationConnection
-	ownSession string
 }
 
 func newNotificationTestSetup(t *testing.T, scopes []string) *notificationTestSetup {
@@ -64,26 +62,11 @@ func newNotificationTestSetup(t *testing.T, scopes []string) *notificationTestSe
 	t.Cleanup(func() { _ = db.Close() })
 
 	log := logger.NewLogger()
-	sessionRepo := repositories.NewSessionRepository(db)
-	sessionMgr := conversation.NewSessionManager(
-		log,
-		sessionRepo,
-		repositories.NewMessageRepository(db),
-		repositories.NewPluginRepository(db),
-		repositories.NewChannelRepository(db),
-		nil,
-		nil,
-	)
-
-	ownSession := &domains.Session{Title: "Telegram chat", Type: domains.PluginSession, PluginID: "plugin-1"}
-	require.NoError(t, sessionRepo.Create(context.Background(), ownSession))
-
 	fake := &fakeNotificationConnection{id: "conn-1"}
 	repo := repositories.NewNotificationRepository(db)
 	host := &PluginHost{
-		sessionMgr: sessionMgr,
-		notifier:   notification.NewManager(repo, log),
-		logger:     log.With("module", "plugin-host"),
+		notifier: notification.NewManager(repo, log),
+		logger:   log.With("module", "plugin-host"),
 		connections: map[string]*pluginConnection{
 			"plugin-1": {
 				connection:  fake,
@@ -99,7 +82,6 @@ func newNotificationTestSetup(t *testing.T, scopes []string) *notificationTestSe
 		host:       host,
 		repo:       repo,
 		connection: fake,
-		ownSession: ownSession.ID,
 	}
 }
 
@@ -126,11 +108,10 @@ func TestHandleSendNotification_PersistsNamespacedNotification(t *testing.T) {
 	setup := newNotificationTestSetup(t, []string{"notification"})
 
 	sent := setup.dispatch(t, map[string]any{
-		"title":     "Backup finished",
-		"body":      "Snapshot uploaded",
-		"level":     "success",
-		"type":      "backup.done",
-		"sessionID": setup.ownSession,
+		"title": "Backup finished",
+		"body":  "Snapshot uploaded",
+		"level": "success",
+		"type":  "backup.done",
 	})
 
 	assert.Equal(t, string(contracts.SendNotificationSuccessEvent), sent[0].name)
@@ -142,8 +123,7 @@ func TestHandleSendNotification_PersistsNamespacedNotification(t *testing.T) {
 	assert.Equal(t, "plugin.com.example.telegram.backup.done", stored[0].Type)
 	assert.Equal(t, "Backup finished", stored[0].Title)
 	assert.Equal(t, domains.NotificationLevelSuccess, stored[0].Level)
-	assert.Equal(t, setup.ownSession, stored[0].SessionID)
-	assert.Contains(t, stored[0].Metadata, `"plugin_id":"plugin-1"`)
+	assert.Equal(t, "com.example.telegram", stored[0].Sender)
 }
 
 func TestHandleSendNotification_RejectsWithoutScope(t *testing.T) {
@@ -161,19 +141,17 @@ func TestHandleSendNotification_RejectsWithoutScope(t *testing.T) {
 	assert.Empty(t, stored)
 }
 
-func TestHandleSendNotification_RejectsForeignSessionAndBadLevel(t *testing.T) {
+func TestHandleSendNotification_RejectsBadLevel(t *testing.T) {
 	setup := newNotificationTestSetup(t, []string{"notification"})
 
 	sent := setup.dispatch(t, map[string]any{"title": "Hi", "level": "urgent"})
-	assert.Equal(t, string(contracts.SendNotificationFailedEvent), sent[0].name)
 
-	other := newNotificationTestSetup(t, []string{"notification"})
-	sent = other.dispatch(t, map[string]any{
-		"title":     "Hi",
-		"sessionID": setup.ownSession,
-	})
 	assert.Equal(t, string(contracts.SendNotificationFailedEvent), sent[0].name)
 	failed, ok := sent[0].data.(*contracts.SendNotificationFailedEventPayload)
 	require.True(t, ok)
-	assert.Contains(t, failed.Cause, "session not found")
+	assert.Contains(t, failed.Cause, "invalid level")
+
+	stored, err := setup.repo.List(context.Background(), domains.NotificationFilter{})
+	require.NoError(t, err)
+	assert.Empty(t, stored)
 }

@@ -28,6 +28,7 @@ func (h *PluginHost) handleHandshake(connection ipcContract.Connection, event ip
 
 	pluginConn := &pluginConnection{
 		connection:  connection,
+		pluginName:  pluginEntity.Name,
 		pluginID:    pluginEntity.ID,
 		packageName: pluginEntity.PackageName,
 		scopes:      scopes,

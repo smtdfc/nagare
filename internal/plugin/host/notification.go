@@ -2,7 +2,6 @@ package host
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"strings"
 
@@ -81,28 +80,12 @@ func (h *PluginHost) handleSendNotification(connection ipcContract.Connection, e
 		return
 	}
 
-	ctx := context.Background()
-	sessionID := strings.TrimSpace(data.SessionID)
-	if sessionID != "" {
-		session, err := h.sessionMgr.GetSession(ctx, sessionID)
-		if err != nil || session == nil || session.PluginID != pluginConn.pluginID {
-			fail("session not found for plugin")
-			return
-		}
-	}
-
-	metadata, _ := json.Marshal(map[string]string{
-		"plugin_id": pluginConn.pluginID,
-		"package":   pluginConn.packageName,
-	})
-
-	h.notifier.Notify(ctx, &domains.Notification{
-		Type:      fmt.Sprintf("plugin.%s.%s", pluginConn.packageName, sanitizeNotificationType(data.Type)),
-		Title:     truncateRunes(title, maxNotificationTitleRunes),
-		Body:      truncateRunes(data.Body, maxNotificationBodyRunes),
-		Level:     level,
-		SessionID: sessionID,
-		Metadata:  string(metadata),
+	h.notifier.Notify(context.Background(), &domains.Notification{
+		Type:   fmt.Sprintf("plugin.%s.%s", pluginConn.packageName, sanitizeNotificationType(data.Type)),
+		Title:  truncateRunes(title, maxNotificationTitleRunes),
+		Body:   truncateRunes(data.Body, maxNotificationBodyRunes),
+		Level:  level,
+		Sender: pluginConn.pluginName,
 	})
 
 	_ = send(connection, contracts.SendNotificationSuccessEvent, &contracts.SendNotificationSuccessEventPayload{}, event.RequestID)
