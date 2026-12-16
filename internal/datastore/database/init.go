@@ -127,6 +127,22 @@ func RunMigration(db *bun.DB) error {
 		}
 	}
 
+	if err := ensureColumns(ctx, db, "notifications", map[string]string{
+		"sender": "VARCHAR",
+	}); err != nil {
+		return err
+	}
+
+	hasNotificationSession, err := hasColumn(ctx, db, "notifications", "session_id")
+	if err != nil {
+		return err
+	}
+	if hasNotificationSession {
+		if _, err := db.ExecContext(ctx, "ALTER TABLE notifications DROP COLUMN session_id"); err != nil {
+			return err
+		}
+	}
+
 	if err := ensureColumns(ctx, db, "sessions", map[string]string{
 		"current_model":    "VARCHAR",
 		"current_provider": "uuid",
