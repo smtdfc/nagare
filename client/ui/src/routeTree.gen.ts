@@ -20,8 +20,11 @@ import { Route as dashboardConversationIdRouteImport } from './routes/(dashboard
 import { Route as dashboardSettingsIndexRouteImport } from './routes/(dashboard)/settings/index'
 import { Route as dashboardSettingsChannelsRouteImport } from './routes/(dashboard)/settings/channels'
 import { Route as dashboardSettingsConversationRouteImport } from './routes/(dashboard)/settings/conversation'
+import { Route as dashboardSettingsLogsRouteImport } from './routes/(dashboard)/settings/logs'
 import { Route as dashboardSettingsMcpRouteImport } from './routes/(dashboard)/settings/mcp'
 import { Route as dashboardSettingsPluginsRouteImport } from './routes/(dashboard)/settings/plugins'
+import { Route as dashboardSettingsProvidersRouteImport } from './routes/(dashboard)/settings/providers'
+import { Route as dashboardSettingsStatusRouteRouteImport } from './routes/(dashboard)/settings/status/route'
 import { Route as dashboardSettingsUsageRouteImport } from './routes/(dashboard)/settings/usage'
 
 const dashboardRouteRoute = dashboardRouteRouteImport.update({
@@ -81,6 +84,11 @@ const dashboardSettingsConversationRoute =
     path: '/conversation',
     getParentRoute: () => dashboardSettingsRouteRoute,
   } as any)
+const dashboardSettingsLogsRoute = dashboardSettingsLogsRouteImport.update({
+  id: '/logs',
+  path: '/logs',
+  getParentRoute: () => dashboardSettingsRouteRoute,
+} as any)
 const dashboardSettingsMcpRoute = dashboardSettingsMcpRouteImport.update({
   id: '/mcp',
   path: '/mcp',
@@ -90,6 +98,18 @@ const dashboardSettingsPluginsRoute =
   dashboardSettingsPluginsRouteImport.update({
     id: '/plugins',
     path: '/plugins',
+    getParentRoute: () => dashboardSettingsRouteRoute,
+  } as any)
+const dashboardSettingsProvidersRoute =
+  dashboardSettingsProvidersRouteImport.update({
+    id: '/providers',
+    path: '/providers',
+    getParentRoute: () => dashboardSettingsRouteRoute,
+  } as any)
+const dashboardSettingsStatusRouteRoute =
+  dashboardSettingsStatusRouteRouteImport.update({
+    id: '/status',
+    path: '/status',
     getParentRoute: () => dashboardSettingsRouteRoute,
   } as any)
 const dashboardSettingsUsageRoute = dashboardSettingsUsageRouteImport.update({
@@ -105,11 +125,14 @@ export interface FileRoutesByFullPath {
   '/auth': typeof authAuthRoute
   '/cronjobs': typeof dashboardCronjobsRoute
   '/notifications': typeof dashboardNotificationsRoute
+  '/settings/status': typeof dashboardSettingsStatusRouteRoute
   '/conversation/$id': typeof dashboardConversationIdRoute
   '/settings/channels': typeof dashboardSettingsChannelsRoute
   '/settings/conversation': typeof dashboardSettingsConversationRoute
+  '/settings/logs': typeof dashboardSettingsLogsRoute
   '/settings/mcp': typeof dashboardSettingsMcpRoute
   '/settings/plugins': typeof dashboardSettingsPluginsRoute
+  '/settings/providers': typeof dashboardSettingsProvidersRoute
   '/settings/usage': typeof dashboardSettingsUsageRoute
   '/settings/': typeof dashboardSettingsIndexRoute
 }
@@ -119,11 +142,14 @@ export interface FileRoutesByTo {
   '/cronjobs': typeof dashboardCronjobsRoute
   '/notifications': typeof dashboardNotificationsRoute
   '/': typeof dashboardIndexRoute
+  '/settings/status': typeof dashboardSettingsStatusRouteRoute
   '/conversation/$id': typeof dashboardConversationIdRoute
   '/settings/channels': typeof dashboardSettingsChannelsRoute
   '/settings/conversation': typeof dashboardSettingsConversationRoute
+  '/settings/logs': typeof dashboardSettingsLogsRoute
   '/settings/mcp': typeof dashboardSettingsMcpRoute
   '/settings/plugins': typeof dashboardSettingsPluginsRoute
+  '/settings/providers': typeof dashboardSettingsProvidersRoute
   '/settings/usage': typeof dashboardSettingsUsageRoute
   '/settings': typeof dashboardSettingsIndexRoute
 }
@@ -136,11 +162,14 @@ export interface FileRoutesById {
   '/(dashboard)/cronjobs': typeof dashboardCronjobsRoute
   '/(dashboard)/notifications': typeof dashboardNotificationsRoute
   '/(dashboard)/': typeof dashboardIndexRoute
+  '/(dashboard)/settings/status': typeof dashboardSettingsStatusRouteRoute
   '/(dashboard)/conversation/$id': typeof dashboardConversationIdRoute
   '/(dashboard)/settings/channels': typeof dashboardSettingsChannelsRoute
   '/(dashboard)/settings/conversation': typeof dashboardSettingsConversationRoute
+  '/(dashboard)/settings/logs': typeof dashboardSettingsLogsRoute
   '/(dashboard)/settings/mcp': typeof dashboardSettingsMcpRoute
   '/(dashboard)/settings/plugins': typeof dashboardSettingsPluginsRoute
+  '/(dashboard)/settings/providers': typeof dashboardSettingsProvidersRoute
   '/(dashboard)/settings/usage': typeof dashboardSettingsUsageRoute
   '/(dashboard)/settings/': typeof dashboardSettingsIndexRoute
 }
@@ -153,11 +182,14 @@ export interface FileRouteTypes {
     | '/auth'
     | '/cronjobs'
     | '/notifications'
+    | '/settings/status'
     | '/conversation/$id'
     | '/settings/channels'
     | '/settings/conversation'
+    | '/settings/logs'
     | '/settings/mcp'
     | '/settings/plugins'
+    | '/settings/providers'
     | '/settings/usage'
     | '/settings/'
   fileRoutesByTo: FileRoutesByTo
@@ -167,11 +199,14 @@ export interface FileRouteTypes {
     | '/cronjobs'
     | '/notifications'
     | '/'
+    | '/settings/status'
     | '/conversation/$id'
     | '/settings/channels'
     | '/settings/conversation'
+    | '/settings/logs'
     | '/settings/mcp'
     | '/settings/plugins'
+    | '/settings/providers'
     | '/settings/usage'
     | '/settings'
   id:
@@ -183,11 +218,14 @@ export interface FileRouteTypes {
     | '/(dashboard)/cronjobs'
     | '/(dashboard)/notifications'
     | '/(dashboard)/'
+    | '/(dashboard)/settings/status'
     | '/(dashboard)/conversation/$id'
     | '/(dashboard)/settings/channels'
     | '/(dashboard)/settings/conversation'
+    | '/(dashboard)/settings/logs'
     | '/(dashboard)/settings/mcp'
     | '/(dashboard)/settings/plugins'
+    | '/(dashboard)/settings/providers'
     | '/(dashboard)/settings/usage'
     | '/(dashboard)/settings/'
   fileRoutesById: FileRoutesById
@@ -276,6 +314,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof dashboardSettingsConversationRouteImport
       parentRoute: typeof dashboardSettingsRouteRoute
     }
+    '/(dashboard)/settings/logs': {
+      id: '/(dashboard)/settings/logs'
+      path: '/logs'
+      fullPath: '/settings/logs'
+      preLoaderRoute: typeof dashboardSettingsLogsRouteImport
+      parentRoute: typeof dashboardSettingsRouteRoute
+    }
     '/(dashboard)/settings/mcp': {
       id: '/(dashboard)/settings/mcp'
       path: '/mcp'
@@ -288,6 +333,20 @@ declare module '@tanstack/react-router' {
       path: '/plugins'
       fullPath: '/settings/plugins'
       preLoaderRoute: typeof dashboardSettingsPluginsRouteImport
+      parentRoute: typeof dashboardSettingsRouteRoute
+    }
+    '/(dashboard)/settings/providers': {
+      id: '/(dashboard)/settings/providers'
+      path: '/providers'
+      fullPath: '/settings/providers'
+      preLoaderRoute: typeof dashboardSettingsProvidersRouteImport
+      parentRoute: typeof dashboardSettingsRouteRoute
+    }
+    '/(dashboard)/settings/status': {
+      id: '/(dashboard)/settings/status'
+      path: '/status'
+      fullPath: '/settings/status'
+      preLoaderRoute: typeof dashboardSettingsStatusRouteRouteImport
       parentRoute: typeof dashboardSettingsRouteRoute
     }
     '/(dashboard)/settings/usage': {
@@ -315,20 +374,26 @@ const dashboardConversationRouteRouteWithChildren =
   )
 
 interface dashboardSettingsRouteRouteChildren {
+  dashboardSettingsStatusRouteRoute: typeof dashboardSettingsStatusRouteRoute
   dashboardSettingsChannelsRoute: typeof dashboardSettingsChannelsRoute
   dashboardSettingsConversationRoute: typeof dashboardSettingsConversationRoute
+  dashboardSettingsLogsRoute: typeof dashboardSettingsLogsRoute
   dashboardSettingsMcpRoute: typeof dashboardSettingsMcpRoute
   dashboardSettingsPluginsRoute: typeof dashboardSettingsPluginsRoute
+  dashboardSettingsProvidersRoute: typeof dashboardSettingsProvidersRoute
   dashboardSettingsUsageRoute: typeof dashboardSettingsUsageRoute
   dashboardSettingsIndexRoute: typeof dashboardSettingsIndexRoute
 }
 
 const dashboardSettingsRouteRouteChildren: dashboardSettingsRouteRouteChildren =
   {
+    dashboardSettingsStatusRouteRoute: dashboardSettingsStatusRouteRoute,
     dashboardSettingsChannelsRoute: dashboardSettingsChannelsRoute,
     dashboardSettingsConversationRoute: dashboardSettingsConversationRoute,
+    dashboardSettingsLogsRoute: dashboardSettingsLogsRoute,
     dashboardSettingsMcpRoute: dashboardSettingsMcpRoute,
     dashboardSettingsPluginsRoute: dashboardSettingsPluginsRoute,
+    dashboardSettingsProvidersRoute: dashboardSettingsProvidersRoute,
     dashboardSettingsUsageRoute: dashboardSettingsUsageRoute,
     dashboardSettingsIndexRoute: dashboardSettingsIndexRoute,
   }
