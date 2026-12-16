@@ -2,7 +2,6 @@ import { memo } from "react";
 import { Loader2Icon } from "lucide-react";
 import { isTextMessage, isUserTextMessage } from "@/lib/conversation";
 import { ConversationMessage } from "@/types/conversation-message";
-import { useReducedMotion } from "motion/react";
 import { ChatAgentMessage } from "./chat-agent-message";
 import { ChatUserTextMessage } from "./chat-user-text-message";
 import { Message, MessageContent } from "./ui/message";
@@ -42,7 +41,6 @@ export const ChatView = memo(function ChatView({
   isStreaming = false,
   onScrollToStart,
 }: ChatViewProps) {
-  const shouldReduceMotion = useReducedMotion();
   const toolCalls = new Set<string>();
   const toolResultsByCallId = new Map<string, ConversationMessage>();
 
@@ -72,7 +70,6 @@ export const ChatView = memo(function ChatView({
                 <ChatUserTextMessage
                   key={message.id}
                   message={message}
-                  shouldReduceMotion={shouldReduceMotion}
                 />
               );
             }
