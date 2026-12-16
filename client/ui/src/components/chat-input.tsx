@@ -1,24 +1,9 @@
 "use client";
 
 import * as React from "react";
-import {
-  ArrowUpIcon,
-  ChevronDownIcon,
-  Loader2Icon,
-  PlusIcon,
-  SquareIcon,
-} from "lucide-react";
+import { ArrowUpIcon, Loader2Icon, PlusIcon, SquareIcon } from "lucide-react";
 
 import { ModelSelect } from "@/components/model-select";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import {
   InputGroup,
   InputGroupAddon,
@@ -28,16 +13,9 @@ import {
 import { cn } from "@/lib/utils";
 import { ModelData } from "@/types/model";
 
-const efforts = [
-  { id: "low", name: "Low" },
-  { id: "medium", name: "Medium" },
-  { id: "high", name: "High" },
-];
-
 export type ChatInputSubmission = {
   text: string;
   modelData: ModelData;
-  effort: string;
 };
 
 export type ChatInputProps = {
@@ -71,10 +49,8 @@ export function ChatInput({
   modelData,
   ref,
 }: ChatInputProps) {
-  const [effort, setEffort] = React.useState(efforts[1].id);
   const formRef = React.useRef<HTMLFormElement>(null);
-  const currentEffort =
-    efforts.find((item) => item.id === effort) ?? efforts[1];
+
   const canSend = !disabled && value.trim().length > 0;
   const [currentModelData, setCurrentModelData] = React.useState<ModelData>({
     model: modelData.model,
@@ -94,7 +70,7 @@ export function ChatInput({
       return;
     }
 
-    onSubmit?.({ text: value, modelData: currentModelData, effort });
+    onSubmit?.({ text: value, modelData: currentModelData });
     onValueChange("");
   }
 
@@ -138,40 +114,7 @@ export function ChatInput({
                 onModelChange?.(v);
               }}
             />
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={
-                  <InputGroupButton
-                    size="sm"
-                    variant="outline"
-                    aria-label={`Effort: ${currentEffort.name}`}
-                  >
-                    <span className="text-muted-foreground">Effort</span>
-                    {currentEffort.name}
-                    <ChevronDownIcon />
-                  </InputGroupButton>
-                }
-              />
-              <DropdownMenuContent align="start" className="w-36">
-                <DropdownMenuGroup>
-                  <DropdownMenuLabel>Effort</DropdownMenuLabel>
-                  <DropdownMenuRadioGroup
-                    value={effort}
-                    onValueChange={setEffort}
-                  >
-                    {efforts.map((item) => (
-                      <DropdownMenuRadioItem
-                        key={item.id}
-                        value={item.id}
-                        closeOnClick
-                      >
-                        {item.name}
-                      </DropdownMenuRadioItem>
-                    ))}
-                  </DropdownMenuRadioGroup>
-                </DropdownMenuGroup>
-              </DropdownMenuContent>
-            </DropdownMenu>
+
             {isStreaming && onCancel ? (
               <InputGroupButton
                 type="button"

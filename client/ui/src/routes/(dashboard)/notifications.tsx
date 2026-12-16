@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   BellIcon,
@@ -37,7 +37,6 @@ export const Route = createFileRoute("/(dashboard)/notifications")({
 });
 
 function RouteComponent() {
-  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [unreadOnly, setUnreadOnly] = useState(false);
 
@@ -80,12 +79,6 @@ function RouteComponent() {
   const openNotification = (notification: Notification) => {
     if (!notification.is_read) {
       markReadMutation.mutate(notification.id);
-    }
-    if (notification.session_id) {
-      void navigate({
-        to: "/conversation/$id",
-        params: { id: notification.session_id },
-      });
     }
   };
 

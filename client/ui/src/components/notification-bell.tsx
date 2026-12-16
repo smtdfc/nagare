@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { BellIcon, CheckCheckIcon, Loader2Icon } from "lucide-react";
 import type { Notification } from "@nagare-app/dtos";
@@ -23,7 +23,6 @@ import {
 import { NotificationService } from "@/services/notification";
 
 export default function NotificationBell() {
-  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
 
@@ -59,12 +58,6 @@ export default function NotificationBell() {
       markReadMutation.mutate(notification.id);
     }
     setOpen(false);
-    if (notification.session_id) {
-      void navigate({
-        to: "/conversation/$id",
-        params: { id: notification.session_id },
-      });
-    }
   };
 
   return (

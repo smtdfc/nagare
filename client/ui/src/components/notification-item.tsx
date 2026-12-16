@@ -93,6 +93,7 @@ export default function NotificationItem({
           </p>
         ) : null}
         <p className="text-[11px] text-muted-foreground">
+          {notification.sender ? `${notification.sender} · ` : ""}
           {formatNotificationTime(notification.created_at)}
         </p>
       </div>
