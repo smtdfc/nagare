@@ -10,8 +10,8 @@ import (
 )
 
 func TestInvocationRegistry_FinishCancelsContext(t *testing.T) {
-	registry := NewInvocationRegistry()
-	invocation, err := registry.Start(context.Background(), "invoke-1", "session-1")
+	registry := NewInvocationRegistry(nil, nil)
+	invocation, err := registry.Start(context.Background(), InvocationSpec{ID: "invoke-1", SessionID: "session-1"})
 	require.NoError(t, err)
 
 	registry.Finish("invoke-1")
@@ -20,11 +20,11 @@ func TestInvocationRegistry_FinishCancelsContext(t *testing.T) {
 }
 
 func TestInvocationRegistry_DuplicateStartPreservesOriginal(t *testing.T) {
-	registry := NewInvocationRegistry()
-	first, err := registry.Start(context.Background(), "invoke-1", "session-1")
+	registry := NewInvocationRegistry(nil, nil)
+	first, err := registry.Start(context.Background(), InvocationSpec{ID: "invoke-1", SessionID: "session-1"})
 	require.NoError(t, err)
 
-	second, err := registry.Start(context.Background(), "invoke-1", "session-2")
+	second, err := registry.Start(context.Background(), InvocationSpec{ID: "invoke-1", SessionID: "session-2"})
 
 	assert.Nil(t, second)
 	assert.Equal(t, apperrors.ErrConversationProcessing, err)
@@ -36,8 +36,8 @@ func TestInvocationRegistry_DuplicateStartPreservesOriginal(t *testing.T) {
 }
 
 func TestInvocationRegistry_CancelRejectsOtherSession(t *testing.T) {
-	registry := NewInvocationRegistry()
-	invocation, err := registry.Start(context.Background(), "invoke-1", "session-1")
+	registry := NewInvocationRegistry(nil, nil)
+	invocation, err := registry.Start(context.Background(), InvocationSpec{ID: "invoke-1", SessionID: "session-1"})
 	require.NoError(t, err)
 
 	assert.False(t, registry.Cancel("invoke-1", "session-2"))
@@ -49,7 +49,7 @@ func TestInvocationRegistry_CancelRejectsOtherSession(t *testing.T) {
 }
 
 func TestInvocationRegistry_FinishMissingDoesNotPanic(t *testing.T) {
-	registry := NewInvocationRegistry()
+	registry := NewInvocationRegistry(nil, nil)
 
 	assert.NotPanics(t, func() {
 		registry.Finish("missing")

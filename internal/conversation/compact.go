@@ -45,18 +45,17 @@ func (w *Worker) handleCompactConversationEvent(ctx context.Context, data *event
 		}
 	}
 
+	terminalStatus := domains.InvocationStatusSucceeded
+	terminalError := ""
+
 	fail := func(err error) {
 		w.logger.Error("compact conversation failed", "err", err, "invoke_id", data.InvokeID)
+		terminalStatus = domains.InvocationStatusFailed
+		terminalError = err.Error()
 		emit(message.NewAgentInvocationErrorMessage(err.Error()))
 	}
 
-	invocation, err := w.invocationRegistry.Start(ctx, data.InvokeID, data.SessionID)
-	if err != nil {
-		fail(apperrors.ErrStartInvocationFailed)
-		return
-	}
-	defer w.invocationRegistry.FinishInvocation(invocation)
-	runCtx := invocation.Context
+	runCtx := ctx
 	start := time.Now()
 
 	emit(message.NewAgentStartedMessage())
@@ -129,6 +128,22 @@ func (w *Worker) handleCompactConversationEvent(ctx context.Context, data *event
 		}
 	}
 
+	invocation, err := w.invocationRegistry.Start(ctx, InvocationSpec{
+		ID:         data.InvokeID,
+		SessionID:  data.SessionID,
+		Kind:       domains.InvocationKindCompaction,
+		Model:      model,
+		ProviderID: providerID,
+	})
+	if err != nil {
+		fail(apperrors.ErrStartInvocationFailed)
+		return
+	}
+	defer func() {
+		w.invocationRegistry.Complete(invocation, terminalStatus, terminalError)
+	}()
+	runCtx = invocation.Context
+
 	stream, err := adapter.Invoke(runCtx, inputs, &adapters.InvokeConfig{Model: model})
 	if err != nil {
 		fail(fmt.Errorf("%s: %w", apperrors.ErrCompactConversationFailed.Error(), err))
@@ -149,10 +164,12 @@ func (w *Worker) handleCompactConversationEvent(ctx context.Context, data *event
 			return
 		}
 		if runCtx.Err() != nil {
+			terminalStatus = domains.InvocationStatusCancelled
 			return
 		}
 	}
 	if runCtx.Err() != nil {
+		terminalStatus = domains.InvocationStatusCancelled
 		return
 	}
 
@@ -165,6 +182,7 @@ func (w *Worker) handleCompactConversationEvent(ctx context.Context, data *event
 	}
 
 	summary := message.NewTextMessage(summaryPrefix+"\n\n"+summaryText, message.System)
+	summary.SetInvokeID(data.InvokeID)
 
 	// Tool promotions are session capability state, not conversation
 	// content; keeping them live preserves the discovered tool set.

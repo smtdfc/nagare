@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/smtdfc/nagare/core/datastore/database/models"
 	"github.com/smtdfc/nagare/core/datastore/database/repositories"
 	"github.com/smtdfc/nagare/core/domains"
 	apperrors "github.com/smtdfc/nagare/core/errors"
@@ -308,6 +309,12 @@ func TestWorker_CompactConversation(t *testing.T) {
 	assert.Contains(t, summary.Content, "[Conversation summary]")
 	assert.Contains(t, summary.Content, "Summary done.")
 	assert.Equal(t, "message-5", history[0].(*message.TextMessage).Content)
+
+	var ledger models.Invocation
+	require.NoError(t, db.NewSelect().Model(&ledger).Where("session = ?", session.ID).Scan(ctx))
+	assert.Equal(t, "compact-1", ledger.ID)
+	assert.Equal(t, domains.InvocationKindCompaction, ledger.Kind)
+	assert.Equal(t, domains.InvocationStatusSucceeded, ledger.Status)
 }
 
 func TestWorker_CompactConversationProviderError(t *testing.T) {
