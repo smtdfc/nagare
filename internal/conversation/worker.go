@@ -158,6 +158,7 @@ func (w *Worker) handleSendConversationEvent(ctx context.Context, _ string, data
 		seqCounter++
 		seq := seqCounter
 		seqMu.Unlock()
+		msg.SetInvokeID(data.InvokeID)
 		if err := w.sessionMgr.messageRepo.AppendMessage(ctx, data.SessionID, data.InvokeID, seq, msg); err != nil {
 			w.logger.Warn("persist invocation message failed", "err", err, "invoke_id", data.InvokeID, "seq", seq)
 			return
