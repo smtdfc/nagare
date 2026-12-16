@@ -12,6 +12,9 @@ window.__nagareUIBindings = {
     });
     return typeof selected === "string" ? selected : null;
   },
+  async openLogsDir() {
+    return await invoke<string>("open_logs_dir");
+  },
   kv: {
     async set(name, value) {
       await invoke("kv_set", { name, value });

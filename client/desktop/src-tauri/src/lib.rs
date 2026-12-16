@@ -1,4 +1,5 @@
 use tauri::{AppHandle, Manager};
+use tauri_plugin_opener::OpenerExt;
 
 use crate::{
     preload::start_preload,
@@ -43,6 +44,17 @@ fn kv_get(name: &str) -> Result<Option<String>, String> {
     Ok(value)
 }
 
+#[tauri::command]
+fn open_logs_dir(app: AppHandle) -> Result<String, String> {
+    let home = dirs::home_dir().ok_or_else(|| "cannot resolve home directory".to_string())?;
+    let logs = home.join(".nagare/logs");
+    std::fs::create_dir_all(&logs).map_err(|e| e.to_string())?;
+    app.opener()
+        .open_path(logs.to_string_lossy(), None::<&str>)
+        .map_err(|e| e.to_string())?;
+    Ok(logs.to_string_lossy().into_owned())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -61,6 +73,7 @@ pub fn run() {
             get_profiles,
             kv_set,
             kv_get,
+            open_logs_dir,
             get_preload_status,
             retry_preload,
             quit_app
