@@ -100,7 +100,7 @@ func (m *SessionRepository) loadSessionWithMessages(
 	var model models.Session
 	query := m.db.NewSelect().Model(&model).
 		Relation("Messages", func(q *bun.SelectQuery) *bun.SelectQuery {
-			return q.Where("archived_at IS NULL").OrderExpr("created_at ASC")
+			return q.Where("archived_at IS NULL").OrderExpr("created_at ASC, seq ASC, id ASC")
 		}).
 		Where("id = ?", id)
 	if sessionType != "" {
@@ -208,6 +208,110 @@ func (m *SessionRepository) GetRecentMessages(ctx context.Context, sessionID str
 	return DecodeMessages(mergeMessageRows(recent, promoted))
 }
 
+// GetChatSnapshot returns the recent live window plus the session's active
+// invocation. With afterSeq set it returns only the messages of the latest
+// invocation newer than that sequence, so a reconnecting client can fill
+// the gap from the database instead of trusting socket delivery.
+func (m *SessionRepository) GetChatSnapshot(ctx context.Context, sessionID string, afterSeq *int64) ([]message.Message, *domains.Invocation, error) {
+	active, activeErr := m.activeInvocation(ctx, sessionID)
+	if activeErr != nil && !errors.Is(activeErr, ErrNotFound) {
+		return nil, nil, activeErr
+	}
+	if errors.Is(activeErr, ErrNotFound) {
+		active = nil
+	}
+
+	if afterSeq != nil {
+		target := active
+		if target == nil {
+			latest, err := m.latestInvocation(ctx, sessionID)
+			if err != nil {
+				if errors.Is(err, ErrNotFound) {
+					return []message.Message{}, nil, nil
+				}
+				return nil, nil, err
+			}
+			target = latest
+		}
+
+		var rows []*models.Message
+		err := m.db.NewSelect().
+			Model(&rows).
+			Where("session = ?", sessionID).
+			Where("archived_at IS NULL").
+			Where("invoke_id = ?", target.ID).
+			Where("seq > ?", *afterSeq).
+			OrderExpr("seq ASC").
+			Scan(ctx)
+		if err != nil {
+			return nil, nil, err
+		}
+
+		messages, err := DecodeMessages(rows)
+		if err != nil {
+			return nil, nil, err
+		}
+		return messages, active, nil
+	}
+
+	var recent []*models.Message
+	err := m.db.NewSelect().
+		Model(&recent).
+		Where("session = ?", sessionID).
+		Where("archived_at IS NULL").
+		OrderExpr("created_at DESC, seq DESC, id DESC").
+		Limit(int64(historyPageSize)).
+		Scan(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	for i, j := 0, len(recent)-1; i < j; i, j = i+1, j-1 {
+		recent[i], recent[j] = recent[j], recent[i]
+	}
+
+	messages, err := DecodeMessages(recent)
+	if err != nil {
+		return nil, nil, err
+	}
+	return messages, active, nil
+}
+
+func (m *SessionRepository) activeInvocation(ctx context.Context, sessionID string) (*domains.Invocation, error) {
+	var model models.Invocation
+	err := m.db.NewSelect().
+		Model(&model).
+		Where("session = ?", sessionID).
+		Where("status = ?", domains.InvocationStatusRunning).
+		OrderExpr("created_at DESC, id DESC").
+		Limit(1).
+		Scan(ctx)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, ErrNotFound
+		}
+		return nil, err
+	}
+	return mapInvocationToDomain(&model), nil
+}
+
+func (m *SessionRepository) latestInvocation(ctx context.Context, sessionID string) (*domains.Invocation, error) {
+	var model models.Invocation
+	err := m.db.NewSelect().
+		Model(&model).
+		Where("session = ?", sessionID).
+		OrderExpr("created_at DESC, id DESC").
+		Limit(1).
+		Scan(ctx)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, ErrNotFound
+		}
+		return nil, err
+	}
+	return mapInvocationToDomain(&model), nil
+}
+
 // mergeMessageRows unions the recent window with promoted tool messages, which
 // must survive the window or the session loses tools discovered earlier.
 func mergeMessageRows(groups ...[]*models.Message) []*models.Message {
@@ -230,6 +334,16 @@ func mergeMessageRows(groups ...[]*models.Message) []*models.Message {
 
 	sort.Slice(rows, func(i, j int) bool {
 		if rows[i].CreatedAt.Equal(rows[j].CreatedAt) {
+			seqI, seqJ := int64(0), int64(0)
+			if rows[i].Seq != nil {
+				seqI = *rows[i].Seq
+			}
+			if rows[j].Seq != nil {
+				seqJ = *rows[j].Seq
+			}
+			if seqI != seqJ {
+				return seqI < seqJ
+			}
 			return rows[i].ID < rows[j].ID
 		}
 		return rows[i].CreatedAt.Before(rows[j].CreatedAt)

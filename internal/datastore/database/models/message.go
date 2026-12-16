@@ -18,7 +18,8 @@ type Message struct {
 	CreatedAt time.Time `bun:",nullzero,notnull,default:current_timestamp"`
 	UpdatedAt time.Time `bun:",nullzero,notnull,default:current_timestamp"`
 
-	// ArchivedAt is set by compaction instead of deleting the row, so the
-	// message stays available to memory search.
 	ArchivedAt *time.Time `bun:"archived_at,nullzero"`
+
+	InvokeID string `bun:"invoke_id,nullzero"`
+	Seq      *int64 `bun:"seq,nullzero"`
 }

@@ -104,6 +104,7 @@ func RunMigration(db *bun.DB) error {
 		(*models.CronJob)(nil),
 		(*models.TokenUsage)(nil),
 		(*models.Notification)(nil),
+		(*models.Invocation)(nil),
 	}
 
 	for _, model := range models {
@@ -121,6 +122,7 @@ func RunMigration(db *bun.DB) error {
 		"CREATE INDEX IF NOT EXISTS idx_token_usages_provider_model_created ON token_usages (provider, model, created_at)",
 		"CREATE INDEX IF NOT EXISTS idx_notifications_read_created ON notifications (is_read, created_at)",
 		"CREATE INDEX IF NOT EXISTS idx_notifications_created ON notifications (created_at)",
+		"CREATE INDEX IF NOT EXISTS idx_invocations_session_status_created ON invocations (session, status, created_at)",
 	} {
 		if _, err := db.ExecContext(ctx, statement); err != nil {
 			return err
@@ -152,7 +154,13 @@ func RunMigration(db *bun.DB) error {
 
 	if err := ensureColumns(ctx, db, "messages", map[string]string{
 		"archived_at": "TIMESTAMP",
+		"invoke_id":   "VARCHAR",
+		"seq":         "INTEGER",
 	}); err != nil {
+		return err
+	}
+
+	if _, err := db.ExecContext(ctx, "CREATE UNIQUE INDEX IF NOT EXISTS idx_messages_invoke_seq ON messages (invoke_id, seq)"); err != nil {
 		return err
 	}
 
