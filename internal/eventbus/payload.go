@@ -23,6 +23,9 @@ type Approval struct {
 	RequestID string
 	Approved  bool
 	Reason    string
+	SessionID string
+	PluginID  string
+	ChannelID string
 }
 
 type SendConversationMessage struct {
