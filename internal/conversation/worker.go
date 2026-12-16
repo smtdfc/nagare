@@ -73,13 +73,6 @@ func (w *Worker) handleSendConversationEvent(ctx context.Context, _ string, data
 
 	fail := func(err error) {
 		w.logger.Error("error", "err", err, "invoke_id", data.InvokeID)
-		w.notifier.Notify(ctx, &domains.Notification{
-			Type:      "conversation.failed",
-			Title:     "Conversation failed",
-			Body:      err.Error(),
-			Level:     domains.NotificationLevelError,
-			SessionID: data.SessionID,
-		})
 		emit(message.NewAgentInvocationErrorMessage(err.Error()))
 	}
 
@@ -174,11 +167,11 @@ func (w *Worker) handleSendConversationEvent(ctx context.Context, _ string, data
 	}
 	if failureMessage != "" {
 		w.notifier.Notify(ctx, &domains.Notification{
-			Type:      "conversation.failed",
-			Title:     "Conversation failed",
-			Body:      failureMessage,
-			Level:     domains.NotificationLevelError,
-			SessionID: data.SessionID,
+			Type:   "conversation.failed",
+			Title:  "Conversation failed",
+			Body:   failureMessage,
+			Level:  domains.NotificationLevelError,
+			Sender: "Nagare",
 		})
 	}
 

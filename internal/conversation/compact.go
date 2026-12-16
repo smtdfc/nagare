@@ -47,13 +47,6 @@ func (w *Worker) handleCompactConversationEvent(ctx context.Context, data *event
 
 	fail := func(err error) {
 		w.logger.Error("compact conversation failed", "err", err, "invoke_id", data.InvokeID)
-		w.notifier.Notify(ctx, &domains.Notification{
-			Type:      "conversation.compact_failed",
-			Title:     "Compaction failed",
-			Body:      err.Error(),
-			Level:     domains.NotificationLevelError,
-			SessionID: data.SessionID,
-		})
 		emit(message.NewAgentInvocationErrorMessage(err.Error()))
 	}
 
@@ -191,14 +184,6 @@ func (w *Worker) handleCompactConversationEvent(ctx context.Context, data *event
 		fail(fmt.Errorf("%s: %w", apperrors.ErrCompactConversationFailed.Error(), err))
 		return
 	}
-
-	w.notifier.Notify(ctx, &domains.Notification{
-		Type:      "conversation.compacted",
-		Title:     "Conversation compacted",
-		Body:      "Older messages were archived and remain searchable.",
-		Level:     domains.NotificationLevelSuccess,
-		SessionID: data.SessionID,
-	})
 
 	emit(message.NewAgentEndedMessage(true, time.Since(start).Seconds(), ""))
 }

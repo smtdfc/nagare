@@ -328,7 +328,7 @@ func TestWorker_FailedInvocationCreatesNotification(t *testing.T) {
 	}, 3*time.Second, 10*time.Millisecond)
 	assert.Equal(t, "conversation.failed", notifications[0].Type)
 	assert.Equal(t, domains.NotificationLevelError, notifications[0].Level)
-	assert.Equal(t, session.ID, notifications[0].SessionID)
+	assert.Equal(t, "Nagare", notifications[0].Sender)
 	assert.Contains(t, notifications[0].Body, "bad prompt shape")
 }
 

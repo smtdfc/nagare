@@ -314,7 +314,7 @@ func TestWorker_CompactConversation(t *testing.T) {
 	require.Len(t, notifications, 1)
 	assert.Equal(t, "conversation.compacted", notifications[0].Type)
 	assert.Equal(t, domains.NotificationLevelSuccess, notifications[0].Level)
-	assert.Equal(t, session.ID, notifications[0].SessionID)
+	assert.Equal(t, "Nagare", notifications[0].Sender)
 }
 
 func TestWorker_CompactConversationProviderError(t *testing.T) {
