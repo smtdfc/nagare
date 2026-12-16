@@ -16,6 +16,7 @@ import {
   SidebarMenuItem,
   SidebarRail,
 } from "@/components/ui/sidebar";
+import NotificationBell from "./notification-bell";
 import SidebarHistory from "./sidebar-history";
 import { ThemeToggle } from "./theme-toggle";
 import Logo from "./logo";
@@ -88,6 +89,9 @@ export function AppSidebar(props: ComponentProps<typeof Sidebar>) {
           </SidebarMenuItem>
           <SidebarMenuItem>
             <ThemeToggle />
+          </SidebarMenuItem>
+          <SidebarMenuItem>
+            <NotificationBell />
           </SidebarMenuItem>
           <SidebarMenuItem>
             <SidebarMenuButton

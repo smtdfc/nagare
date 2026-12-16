@@ -106,7 +106,7 @@ func (r *NotificationRepository) UnreadCount(ctx context.Context) (int64, error)
 		Model((*models.Notification)(nil)).
 		Where("is_read = ?", false).
 		Count(ctx)
-	return int64(count), err
+	return count, err
 }
 
 func (r *NotificationRepository) MarkRead(ctx context.Context, id string) error {

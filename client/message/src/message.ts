@@ -72,6 +72,11 @@ export interface ResponseFailedMessage {
   "type": "ResponseFailed";
   error: string;
 }
+/**
+ * ConversationSummaryPrefix marks a system text message holding a
+ * compaction summary.
+ */
+export const ConversationSummaryPrefix = "[Conversation summary]" as const;
 
 export type Role = "user" | "agent" | "system";
 
