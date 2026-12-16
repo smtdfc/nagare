@@ -26,12 +26,6 @@ const settingSections: SettingSection[] = [
         icon: MessagesSquareIcon,
         to: "/settings/conversation",
       },
-      {
-        title: "Token usage",
-        description: "View provider-reported token usage statistics.",
-        icon: ChartColumnIcon,
-        to: "/settings/usage",
-      },
     ],
   },
   {
@@ -54,6 +48,17 @@ const settingSections: SettingSection[] = [
         description: "Connect external MCP servers and expose their tools.",
         icon: PlugZapIcon,
         to: "/settings/mcp",
+      },
+    ],
+  },
+  {
+    category: "Usage",
+    items: [
+      {
+        title: "Token usage",
+        description: "View token usage statistics.",
+        icon: ChartColumnIcon,
+        to: "/settings/usage",
       },
     ],
   },
