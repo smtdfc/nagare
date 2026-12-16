@@ -7,14 +7,11 @@ import (
 	contracts "github.com/smtdfc/nagare/pkgs/plugin/contracts"
 )
 
-// NotificationRequest describes a user-facing notification sent through the
-// host. Level accepts info, success, warning or error and defaults to info.
 type NotificationRequest struct {
-	Title     string
-	Body      string
-	Level     string
-	Type      string
-	SessionID string
+	Title string
+	Body  string
+	Level string
+	Type  string
 }
 
 func (p *PluginClient) Notify(ctx context.Context, request NotificationRequest) error {
@@ -23,11 +20,10 @@ func (p *PluginClient) Notify(ctx context.Context, request NotificationRequest) 
 		p,
 		contracts.SendNotificationEvent,
 		contracts.SendNotificationEventPayload{
-			Title:     request.Title,
-			Body:      request.Body,
-			Level:     request.Level,
-			Type:      request.Type,
-			SessionID: request.SessionID,
+			Title: request.Title,
+			Body:  request.Body,
+			Level: request.Level,
+			Type:  request.Type,
 		},
 		contracts.SendNotificationFailedEvent,
 		contracts.SendNotificationSuccessEvent,
