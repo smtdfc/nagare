@@ -50,12 +50,12 @@ func TestConversationMessagePayloadJSON(t *testing.T) {
 	original := &Payload[ConversationMessagePayload]{
 		Event:     ConversationMessage,
 		RequestID: "invoke-1",
-		Data:      ConversationMessagePayload{Message: msg},
+		Data:      ConversationMessagePayload{Message: msg, SessionID: "session-1", Seq: 7},
 	}
 	raw, err := json.Marshal(original)
 	require.NoError(t, err)
 
-	assert.JSONEq(t, `{"event":"conversation:message","request_id":"invoke-1","data":{"message":{"id":"`+msg.GetID()+`","invoke_id":"invoke-1","created_at":"`+msg.GetCreatedAt().Format(time.RFC3339Nano)+`","type":"text","content":"hi","role":"user"}}}`, string(raw))
+	assert.JSONEq(t, `{"event":"conversation:message","request_id":"invoke-1","data":{"message":{"id":"`+msg.GetID()+`","invoke_id":"invoke-1","created_at":"`+msg.GetCreatedAt().Format(time.RFC3339Nano)+`","type":"text","content":"hi","role":"user"},"session_id":"session-1","seq":7}}`, string(raw))
 }
 
 func TestEventConstants(t *testing.T) {

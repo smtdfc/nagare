@@ -29,5 +29,7 @@ type UnlistenConversationErrorPayload struct {
 }
 
 type ConversationMessagePayload struct {
-	Message message.Message `json:"message"`
+	Message   message.Message `json:"message"`
+	SessionID string          `json:"session_id"`
+	Seq       int64           `json:"seq"`
 }
