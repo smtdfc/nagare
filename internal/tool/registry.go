@@ -244,6 +244,10 @@ func init() {
 	toolRegistry.Register(builtins.GetCurrentTimeTool, false)
 	toolRegistry.Register(builtins.SearchTool, false)
 	toolRegistry.Register(executeTool, false)
+	toolRegistry.Register(builtins.SearchMemoryTool, false)
+	toolRegistry.Register(builtins.GetMemoryContextTool, false)
+	toolRegistry.Register(builtins.SearchSessionsTool, false)
+	toolRegistry.Register(builtins.GetSessionSummaryTool, false)
 	toolRegistry.Register(builtins.CreateCronjobTool, false)
 	toolRegistry.Register(builtins.ListCronJobsTool, false)
 	toolRegistry.Register(builtins.DeleteCronJobTool, false)
@@ -286,8 +290,4 @@ func init() {
 	toolRegistry.Register(builtins.ScreenshotTool, true)
 	toolRegistry.Register(builtins.GetActiveDisplayTool, true)
 
-	toolRegistry.Register(builtins.SearchMemoryTool, true)
-	toolRegistry.Register(builtins.GetMemoryContextTool, true)
-	toolRegistry.Register(builtins.SearchSessionsTool, true)
-	toolRegistry.Register(builtins.GetSessionSummaryTool, true)
 }
