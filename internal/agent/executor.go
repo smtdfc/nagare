@@ -216,7 +216,7 @@ func (e *Executor) executeTools() {
 				e.outputChan <- toolResultMessage
 				e.state.AppendMessages([]message.Message{toolResultMessage})
 
-				if call.Name == builtins.FindToolsName && isSuccess {
+				if call.Name == "search_tool" && isSuccess {
 					e.promoteTools(result)
 				}
 			}
