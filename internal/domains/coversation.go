@@ -5,6 +5,7 @@ import (
 )
 
 type Conversation struct {
-	Messages []message.Message
-	Session  *Session
+	Messages         []message.Message
+	Session          *Session
+	ActiveInvocation *Invocation
 }

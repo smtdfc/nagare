@@ -30,6 +30,7 @@ type Entrypoint struct {
 	pluginMgr          *pluginManager.PluginManager
 	mcpMgr             *mcp.Manager
 	db                 *bun.DB
+	invocationRegistry *conversation.InvocationRegistry
 
 	Logger *logger.Logger
 }
@@ -42,6 +43,15 @@ func (e *Entrypoint) Start() error {
 	err := e.dataDirInitializer.Init()
 	if err != nil {
 		return err
+	}
+
+	if e.invocationRegistry != nil {
+		interrupted, err := e.invocationRegistry.MarkInterrupted(context.Background())
+		if err != nil {
+			e.Logger.Warn("mark interrupted invocations failed", "err", err)
+		} else if interrupted > 0 {
+			e.Logger.Info("marked interrupted invocations", "count", interrupted)
+		}
 	}
 
 	e.Logger.Info("Starting conversation worker")
@@ -116,7 +126,7 @@ func (e *Entrypoint) Shutdown() error {
 
 // @Injectable
 // @Root
-func Run(dataDirInitializer *filesystem.DataDirInitializer, websocketWorker *ws.WebsocketWorker, db *bun.DB, logger *logger.Logger, gateway *transport.Gateway, conversationWorker *conversation.Worker, cronJobWorker *cronjob.Worker, ipcHost *ipcTransport.IPCHost, pluginHost *pluginHost.PluginHost, pluginMgr *pluginManager.PluginManager, mcpMgr *mcp.Manager) *Entrypoint {
+func Run(dataDirInitializer *filesystem.DataDirInitializer, websocketWorker *ws.WebsocketWorker, db *bun.DB, logger *logger.Logger, gateway *transport.Gateway, conversationWorker *conversation.Worker, cronJobWorker *cronjob.Worker, ipcHost *ipcTransport.IPCHost, pluginHost *pluginHost.PluginHost, pluginMgr *pluginManager.PluginManager, mcpMgr *mcp.Manager, invocationRegistry *conversation.InvocationRegistry) *Entrypoint {
 	return &Entrypoint{
 		dataDirInitializer: dataDirInitializer,
 		db:                 db,
@@ -129,5 +139,6 @@ func Run(dataDirInitializer *filesystem.DataDirInitializer, websocketWorker *ws.
 		pluginHost:         pluginHost,
 		pluginMgr:          pluginMgr,
 		mcpMgr:             mcpMgr,
+		invocationRegistry: invocationRegistry,
 	}
 }
