@@ -29,11 +29,11 @@ func TestNotificationRepository_CreateListMarkAndDelete(t *testing.T) {
 	ctx := context.Background()
 
 	first := &domains.Notification{
-		Type:      "conversation.compacted",
-		Title:     "Conversation compacted",
-		Body:      "Archived",
-		Level:     domains.NotificationLevelSuccess,
-		SessionID: "11111111-1111-1111-1111-111111111111",
+		Type:   "conversation.compacted",
+		Title:  "Conversation compacted",
+		Body:   "Archived",
+		Level:  domains.NotificationLevelSuccess,
+		Sender: "Nagare",
 	}
 	require.NoError(t, repo.Create(ctx, first))
 	require.NotEmpty(t, first.ID)

@@ -7,11 +7,10 @@ const (
 )
 
 type SendNotificationEventPayload struct {
-	Title     string `json:"title"`
-	Body      string `json:"body"`
-	Level     string `json:"level"`
-	Type      string `json:"type"`
-	SessionID string `json:"sessionID"`
+	Title string `json:"title"`
+	Body  string `json:"body"`
+	Level string `json:"level"`
+	Type  string `json:"type"`
 }
 
 type SendNotificationSuccessEventPayload struct{}
