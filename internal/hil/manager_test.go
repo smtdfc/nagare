@@ -10,6 +10,7 @@ import (
 	"github.com/smtdfc/nagare/core/datastore/database/repositories"
 	"github.com/smtdfc/nagare/core/datastore/filesystem"
 	"github.com/smtdfc/nagare/core/domains"
+	apperrors "github.com/smtdfc/nagare/core/errors"
 	"github.com/smtdfc/nagare/core/eventbus"
 	"github.com/smtdfc/nagare/core/queues"
 	"github.com/smtdfc/nagare/pkgs/logger"
@@ -108,7 +109,7 @@ func TestManager_Request_TimesOut(t *testing.T) {
 	m, _, _ := newTestManager(t, 50*time.Millisecond)
 
 	approval, err := m.Request(context.Background(), "session-1", "invoke-1", "do it?")
-	require.ErrorIs(t, err, ErrApprovalTimeout)
+	require.ErrorIs(t, err, apperrors.ErrApprovalTimeout)
 	assert.Equal(t, eventbus.Approval{}, approval)
 }
 
@@ -232,7 +233,7 @@ func TestManager_Respond_WrongSessionRejected(t *testing.T) {
 	approvalCh, errCh, requestID := startManagerRequest(t, m, q, "session-1", "invoke-1")
 
 	err := m.Respond(context.Background(), eventbus.Approval{RequestID: requestID, Approved: true, SessionID: "other-session"})
-	assert.ErrorIs(t, err, ErrApprovalPrincipalMismatch)
+	assert.ErrorIs(t, err, apperrors.ErrApprovalPrincipalMismatch)
 	requireBlocked(t, approvalCh, errCh)
 
 	require.NoError(t, m.Respond(context.Background(), eventbus.Approval{RequestID: requestID, Approved: true, SessionID: "session-1"}))
@@ -250,7 +251,7 @@ func TestManager_Respond_UnknownRequest(t *testing.T) {
 	m, _, _ := newTestManager(t, 2*time.Second)
 
 	err := m.Respond(context.Background(), eventbus.Approval{RequestID: "missing", Approved: true, SessionID: "session-1"})
-	assert.ErrorIs(t, err, ErrApprovalRequestNotFound)
+	assert.ErrorIs(t, err, apperrors.ErrApprovalRequestNotFound)
 }
 
 func TestManager_DispatchDropsMismatchedPublisher(t *testing.T) {
@@ -279,13 +280,13 @@ func TestManager_RespondFromPlugin_Binding(t *testing.T) {
 	approvalCh, errCh, requestID := startManagerRequest(t, m, q, sessionID, "invoke-9")
 
 	err := m.RespondFromPlugin(context.Background(), "plugin-2", "telegram:42", sessionID, eventbus.Approval{RequestID: requestID, Approved: true})
-	assert.ErrorIs(t, err, ErrApprovalPrincipalMismatch)
+	assert.ErrorIs(t, err, apperrors.ErrApprovalPrincipalMismatch)
 
 	err = m.RespondFromPlugin(context.Background(), "plugin-1", "telegram:99", sessionID, eventbus.Approval{RequestID: requestID, Approved: true})
-	assert.ErrorIs(t, err, ErrApprovalPrincipalMismatch)
+	assert.ErrorIs(t, err, apperrors.ErrApprovalPrincipalMismatch)
 
 	err = m.RespondFromPlugin(context.Background(), "plugin-1", "telegram:42", "other-session", eventbus.Approval{RequestID: requestID, Approved: true})
-	assert.ErrorIs(t, err, ErrApprovalPrincipalMismatch)
+	assert.ErrorIs(t, err, apperrors.ErrApprovalPrincipalMismatch)
 
 	requireBlocked(t, approvalCh, errCh)
 
@@ -305,7 +306,7 @@ func TestManager_RespondFromPlugin_UISessionRejected(t *testing.T) {
 	approvalCh, errCh, requestID := startManagerRequest(t, m, q, "session-1", "invoke-1")
 
 	err := m.RespondFromPlugin(context.Background(), "plugin-1", "telegram:42", "session-1", eventbus.Approval{RequestID: requestID, Approved: true})
-	assert.ErrorIs(t, err, ErrApprovalPrincipalMismatch)
+	assert.ErrorIs(t, err, apperrors.ErrApprovalPrincipalMismatch)
 	requireBlocked(t, approvalCh, errCh)
 
 	require.NoError(t, m.Respond(context.Background(), eventbus.Approval{RequestID: requestID, Approved: false, SessionID: "session-1"}))

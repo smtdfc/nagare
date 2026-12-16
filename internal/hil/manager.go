@@ -2,23 +2,16 @@ package hil
 
 import (
 	"context"
-	"errors"
 	"sync"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/smtdfc/nagare/core/datastore/database/repositories"
+	apperrors "github.com/smtdfc/nagare/core/errors"
 	"github.com/smtdfc/nagare/core/eventbus"
 	"github.com/smtdfc/nagare/core/queues"
 	"github.com/smtdfc/nagare/pkgs/logger"
 	"github.com/smtdfc/nagare/pkgs/message"
-)
-
-var ErrApprovalTimeout = errors.New("hil: approval timed out")
-
-var (
-	ErrApprovalRequestNotFound   = errors.New("hil: approval request not found")
-	ErrApprovalPrincipalMismatch = errors.New("hil: approval principal mismatch")
 )
 
 type pendingApproval struct {
@@ -154,7 +147,7 @@ func (m *Manager) Request(
 	case approval := <-result:
 		return approval, nil
 	case <-timer.C:
-		return eventbus.Approval{}, ErrApprovalTimeout
+		return eventbus.Approval{}, apperrors.ErrApprovalTimeout
 	case <-ctx.Done():
 		return eventbus.Approval{}, ctx.Err()
 	}
@@ -166,10 +159,10 @@ func (m *Manager) validateApproval(approval eventbus.Approval) error {
 	m.mu.Unlock()
 
 	if pending == nil {
-		return ErrApprovalRequestNotFound
+		return apperrors.ErrApprovalRequestNotFound
 	}
 	if !pending.accepts(approval) {
-		return ErrApprovalPrincipalMismatch
+		return apperrors.ErrApprovalPrincipalMismatch
 	}
 	return nil
 }
