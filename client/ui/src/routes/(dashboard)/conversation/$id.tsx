@@ -94,6 +94,9 @@ function RouteComponent() {
   const loadingOlderRef = useRef(false);
   const hasMoreOlderRef = useRef(true);
   const stream = useRef<ConversationSubscription | null>(null);
+  const activeInvokeRef = useRef("");
+  const lastSeqRef = useRef(0);
+  const loadedOlderRef = useRef(false);
   const [invokeID, setInvokeID] = useState("");
   const [isSending, setIsSending] = useState(false);
   const [isStreaming, setIsStreaming] = useState(false);
@@ -133,6 +136,18 @@ function RouteComponent() {
     [id],
   );
 
+  const appendSnapshotMessages = useCallback(
+    (incoming: ConversationMessage[]) => {
+      if (incoming.length === 0) return;
+      setMessages((current) => {
+        const seen = new Set(current.map((message) => message.id));
+        const fresh = incoming.filter((message) => !seen.has(message.id));
+        return fresh.length > 0 ? [...current, ...fresh] : current;
+      });
+    },
+    [setMessages],
+  );
+
   const handleModelChange = useCallback(
     (modelData: ModelData) => {
       void applyModel(modelData).catch((error) => {
@@ -160,6 +175,8 @@ function RouteComponent() {
         text: text.trim(),
       });
       setInvokeID(response.invoke_id);
+      activeInvokeRef.current = response.invoke_id;
+      lastSeqRef.current = 0;
     } catch (error) {
       setIsStreaming(false);
       toast.add({
@@ -205,6 +222,7 @@ function RouteComponent() {
         hasMoreOlderRef.current = false;
       }
       if (older.length > 0) {
+        loadedOlderRef.current = true;
         setMessages((current) => {
           const seen = new Set(current.map((message) => message.id));
           return [
@@ -271,6 +289,7 @@ function RouteComponent() {
     (message: ConversationMessage) => {
       if (message.type === "AgentStarted") {
         setInvokeID(message.invoke_id);
+        activeInvokeRef.current = message.invoke_id;
         setIsStreaming(true);
       } else if (
         message.type === "AgentEnded" ||
@@ -329,6 +348,8 @@ function RouteComponent() {
           text: pending.text,
         });
         setInvokeID(response.invoke_id);
+        activeInvokeRef.current = response.invoke_id;
+        lastSeqRef.current = 0;
         queryClient.removeQueries({ queryKey: ["conversation", id] });
       } catch (error) {
         flushed.current = false;
@@ -386,6 +407,9 @@ function RouteComponent() {
     setIsCompacting(false);
     setCompactOpen(false);
     compactingRef.current = false;
+    activeInvokeRef.current = "";
+    lastSeqRef.current = 0;
+    loadedOlderRef.current = false;
     loadingOlderRef.current = false;
     hasMoreOlderRef.current = true;
     flushed.current = false;
@@ -409,6 +433,18 @@ function RouteComponent() {
             ...current,
           ];
         });
+        void SessionService.getSnapshot(id)
+          .then((snapshot) => {
+            if (cancelled) return;
+            appendSnapshotMessages(snapshot.messages as ConversationMessage[]);
+            if (snapshot.active_invocation) {
+              activeInvokeRef.current = snapshot.active_invocation.invoke_id;
+              lastSeqRef.current = snapshot.active_invocation.last_seq;
+              setInvokeID(snapshot.active_invocation.invoke_id);
+              setIsStreaming(true);
+            }
+          })
+          .catch(() => undefined);
       })
       .catch((error) => {
         if (cancelled) return;
@@ -420,6 +456,67 @@ function RouteComponent() {
       cancelled = true;
     };
   }, [id, setMessages, historyAttempt]);
+
+  useEffect(() => {
+    if (!invokeID || !isStreaming) return;
+
+    let cancelled = false;
+    const poll = async () => {
+      if (compactingRef.current) return;
+      try {
+        const snapshot = await SessionService.getSnapshot(
+          id,
+          lastSeqRef.current,
+        );
+        if (cancelled) return;
+
+        const liveStreamed = (message: ConversationMessage) =>
+          message.type === "Reasoning" ||
+          (message.type === "text" && message.role === "agent");
+
+        if (snapshot.active_invocation) {
+          if (
+            snapshot.active_invocation.invoke_id !== activeInvokeRef.current
+          ) {
+            activeInvokeRef.current = snapshot.active_invocation.invoke_id;
+            setInvokeID(snapshot.active_invocation.invoke_id);
+          }
+          lastSeqRef.current = snapshot.active_invocation.last_seq;
+          appendSnapshotMessages(
+            (snapshot.messages as ConversationMessage[]).filter(
+              (message) => !liveStreamed(message),
+            ),
+          );
+          return;
+        }
+
+        appendSnapshotMessages(
+          (snapshot.messages as ConversationMessage[]).filter(
+            (message) => !liveStreamed(message),
+          ),
+        );
+        if (!loadedOlderRef.current) {
+          const full = await SessionService.getSnapshot(id);
+          if (!cancelled) {
+            setMessages(full.messages as ConversationMessage[]);
+          }
+        }
+        activeInvokeRef.current = "";
+        lastSeqRef.current = 0;
+        setInvokeID("");
+        setIsStreaming(false);
+        sending.current = false;
+      } catch {
+        // Keep polling; the next tick retries the snapshot fetch.
+      }
+    };
+
+    const timer = setInterval(() => void poll(), 2000);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [id, invokeID, isStreaming, appendSnapshotMessages, setMessages]);
 
   const loadError = sessionError ?? historyError;
   const handleRetry = () => {

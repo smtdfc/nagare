@@ -30,6 +30,9 @@ import {
   SwitchModelEndpoint,
   SwitchModelRequest,
   SwitchModelResponse,
+  GetConversationSnapshotRequest,
+  GetConversationSnapshotResponse,
+  GetConversationSnapshotEndpoint,
 } from "@nagare-app/dtos";
 import { ConversationMessage } from "@/types/conversation-message";
 
@@ -94,6 +97,15 @@ export class SessionService {
     } catch (err) {
       throw err;
     }
+  }
+
+  static async getSnapshot(id: string, afterSeq?: number) {
+    const resp = await get<GetConversationSnapshotResponse>(
+      GetConversationSnapshotEndpoint.replace(":id", id),
+      afterSeq !== undefined ? { params: { after_seq: afterSeq } } : undefined,
+    );
+
+    return resp.data;
   }
 
   static async sendMessage(id: string, props: InputMessage) {
