@@ -1,6 +1,10 @@
 package rest
 
-import "github.com/smtdfc/nagare/pkgs/message"
+import (
+	"time"
+
+	"github.com/smtdfc/nagare/pkgs/message"
+)
 
 // Get user conversation history
 const (
@@ -15,6 +19,30 @@ type GetHistoryRequest struct {
 
 type GetHistoryResponse struct {
 	Messages []message.Message `json:"messages"`
+}
+
+// Get a conversation snapshot
+const (
+	GetConversationSnapshotEndpoint = "/api/v1/sessions/:id/snapshot"
+	GetConversationSnapshotMethod   = GET
+)
+
+type GetConversationSnapshotRequest struct {
+	ID       string `json:"-"`
+	AfterSeq *int64 `json:"-"`
+}
+
+type ActiveInvocation struct {
+	InvokeID  string     `json:"invoke_id"`
+	Kind      string     `json:"kind"`
+	Status    string     `json:"status"`
+	LastSeq   int64      `json:"last_seq"`
+	StartedAt *time.Time `json:"started_at"`
+}
+
+type GetConversationSnapshotResponse struct {
+	Messages         []message.Message `json:"messages"`
+	ActiveInvocation *ActiveInvocation `json:"active_invocation"`
 }
 
 // Send message
