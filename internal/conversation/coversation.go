@@ -80,6 +80,29 @@ func (m *ConversationManager) GetPluginHistory(ctx context.Context, sessionID st
 	return m.getHistory(ctx, sessionID, cursor, domains.PluginSession)
 }
 
+func (m *ConversationManager) GetSnapshot(ctx context.Context, sessionID string, afterSeq *int64) (*domains.Conversation, error) {
+	if m.sessionMgr == nil {
+		return nil, apperrors.ErrGetSessionFailed
+	}
+
+	session, err := m.sessionMgr.getSession(ctx, sessionID, domains.UserSession)
+	if err != nil {
+		return nil, err
+	}
+
+	messages, active, err := m.sessionMgr.sessionRepo.GetChatSnapshot(ctx, sessionID, afterSeq)
+	if err != nil {
+		m.logError("get snapshot failed", "err", err, "session_id", sessionID)
+		return nil, apperrors.ErrGetSessionFailed
+	}
+
+	return &domains.Conversation{
+		Session:          session,
+		Messages:         messages,
+		ActiveInvocation: active,
+	}, nil
+}
+
 // @Injectable
 func NewConversationManager(
 	logger *logger.Logger,

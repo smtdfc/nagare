@@ -14,10 +14,17 @@ type State struct {
 	ToolCalls      []message.ToolCallMessage
 	UsageRecords   []pendingUsageRecord
 	loopCount      int
+
+	AppendHook func(msg message.Message)
 }
 
 func (s *State) AppendMessages(inputs []message.Message) {
 	s.PendingMessage = append(s.PendingMessage, inputs...)
+	if s.AppendHook != nil {
+		for _, input := range inputs {
+			s.AppendHook(input)
+		}
+	}
 }
 
 func (s *State) Capture() []message.Message {
