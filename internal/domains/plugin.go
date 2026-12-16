@@ -11,6 +11,7 @@ const (
 	ModelProviderFeature Feature = "model_provider"
 	SystemPromptFeature  Feature = "system_prompt"
 	ToolFeature          Feature = "plugin_tool"
+	NotificationFeature  Feature = "notification"
 )
 
 func (f Feature) ToString() string {
@@ -30,6 +31,8 @@ func ParseFeatures(raw string) []Feature {
 			features = append(features, SystemPromptFeature)
 		case ToolFeature:
 			features = append(features, ToolFeature)
+		case NotificationFeature:
+			features = append(features, NotificationFeature)
 		}
 	}
 

@@ -11,6 +11,7 @@ import (
 	"github.com/smtdfc/nagare/core/eventbus"
 	"github.com/smtdfc/nagare/core/hil"
 	"github.com/smtdfc/nagare/core/modelprovider"
+	"github.com/smtdfc/nagare/core/notification"
 	pluginManager "github.com/smtdfc/nagare/core/plugin/manager"
 	"github.com/smtdfc/nagare/core/plugin/resource"
 	"github.com/smtdfc/nagare/core/queues"
@@ -27,6 +28,7 @@ type PluginHost struct {
 	approvalMgr      *hil.Manager
 	eventBus         *eventbus.EventBus
 	pluginQueue      queues.PluginMessageQueue
+	notifier         *notification.Manager
 	logger           *slog.Logger
 
 	mu            sync.RWMutex
@@ -85,6 +87,8 @@ func (h *PluginHost) HandleEvent(connection ipcContract.Connection, event ipcCon
 		go h.handleResetChatChannel(connection, event)
 	case contracts.SubmitToolApprovalEvent:
 		go h.handleSubmitToolApproval(connection, event)
+	case contracts.SendNotificationEvent:
+		go h.handleSendNotification(connection, event)
 	default:
 		h.logger.Warn("unknown plugin event", "event", event.Name, "connection_id", connection.ID)
 	}
@@ -213,6 +217,7 @@ func NewPluginHost(
 	eventBus *eventbus.EventBus,
 	pluginQueue queues.PluginMessageQueue,
 	logger *logger.Logger,
+	notifier *notification.Manager,
 ) *PluginHost {
 	return &PluginHost{
 		pluginMgr:        pluginMgr,
@@ -222,6 +227,7 @@ func NewPluginHost(
 		approvalMgr:      approvalMgr,
 		eventBus:         eventBus,
 		pluginQueue:      pluginQueue,
+		notifier:         notifier,
 		logger:           logger.With("module", "plugin-host"),
 		connections:      map[string]*pluginConnection{},
 		chatListeners:    map[string]*pluginConnection{},
