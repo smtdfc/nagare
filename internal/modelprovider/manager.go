@@ -57,6 +57,14 @@ func (m *Manager) ListProviders(ctx context.Context) ([]*domains.ModelProvider, 
 }
 
 func (m *Manager) UpdateProvider(ctx context.Context, entity *domains.ModelProvider) (*domains.ModelProvider, error) {
+	if entity.APIKey == "" {
+		existing, err := m.GetProvider(ctx, entity.ID)
+		if err != nil {
+			return nil, err
+		}
+		entity.APIKey = existing.APIKey
+	}
+
 	err := m.modelProviderRepo.Update(ctx, entity)
 	if errors.Is(err, repositories.ErrNotFound) {
 		return nil, apperrors.ErrModelProviderNotFound

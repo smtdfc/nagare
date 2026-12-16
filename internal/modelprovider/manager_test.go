@@ -80,6 +80,32 @@ func TestManager_GetAdapter_UnknownProvider(t *testing.T) {
 	assert.Equal(t, apperrors.ErrModelProviderNotFound, err)
 }
 
+func TestManager_UpdateProvider_KeepsAPIKeyWhenOmitted(t *testing.T) {
+	manager, _ := newTestManager(t)
+	ctx := context.Background()
+
+	provider := &domains.ModelProvider{
+		Name:       "OpenAI",
+		BaseURL:    "https://api.openai.com/v1",
+		APIKey:     "secret",
+		Compatible: domains.OpenAI,
+	}
+	require.NoError(t, manager.modelProviderRepo.Create(ctx, provider))
+
+	_, err := manager.UpdateProvider(ctx, &domains.ModelProvider{
+		ID:         provider.ID,
+		Name:       "Renamed",
+		BaseURL:    "https://api.openai.com/v1",
+		Compatible: domains.OpenAI,
+	})
+	require.NoError(t, err)
+
+	got, err := manager.GetProvider(ctx, provider.ID)
+	require.NoError(t, err)
+	assert.Equal(t, "Renamed", got.Name)
+	assert.Equal(t, "secret", got.APIKey)
+}
+
 func TestManager_AddProvider_RepositoryError(t *testing.T) {
 	manager, db := newTestManager(t)
 	require.NoError(t, db.Close())
