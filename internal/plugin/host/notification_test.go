@@ -71,6 +71,7 @@ func newNotificationTestSetup(t *testing.T, scopes []string) *notificationTestSe
 			"plugin-1": {
 				connection:  fake,
 				pluginID:    "plugin-1",
+				pluginName:  "Telegram",
 				packageName: "com.example.telegram",
 				scopes:      scopes,
 			},
@@ -123,7 +124,7 @@ func TestHandleSendNotification_PersistsNamespacedNotification(t *testing.T) {
 	assert.Equal(t, "plugin.com.example.telegram.backup.done", stored[0].Type)
 	assert.Equal(t, "Backup finished", stored[0].Title)
 	assert.Equal(t, domains.NotificationLevelSuccess, stored[0].Level)
-	assert.Equal(t, "com.example.telegram", stored[0].Sender)
+	assert.Equal(t, "Telegram", stored[0].Sender)
 }
 
 func TestHandleSendNotification_RejectsWithoutScope(t *testing.T) {

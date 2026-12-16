@@ -138,12 +138,13 @@ func (h *PluginHost) handleSubmitToolApproval(connection ipcContract.Connection,
 		return
 	}
 
-	if _, err := h.sessionMgr.GetPluginSessionByChannel(context.Background(), data.ChannelID, pluginConn.pluginID); err != nil {
+	session, err := h.sessionMgr.GetPluginSessionByChannel(context.Background(), data.ChannelID, pluginConn.pluginID)
+	if err != nil {
 		_ = send(connection, contracts.SubmitToolApprovalFailedEvent, &contracts.SubmitToolApprovalFailedEventPayload{Cause: err.Error()}, event.RequestID)
 		return
 	}
 
-	err = h.approvalMgr.Respond(context.Background(), eventbus.Approval{
+	err = h.approvalMgr.RespondFromPlugin(context.Background(), pluginConn.pluginID, data.ChannelID, session.ID, eventbus.Approval{
 		RequestID: data.ApprovalRequestID,
 		Approved:  data.Accept,
 	})
