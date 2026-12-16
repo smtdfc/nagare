@@ -146,6 +146,33 @@ func (m *SessionService) GetHistory(ctx context.Context, request *rest.GetHistor
 	}, nil
 }
 
+func (m *SessionService) GetSnapshot(ctx context.Context, request *rest.GetConversationSnapshotRequest) (*rest.GetConversationSnapshotResponse, error) {
+	if request == nil || request.ID == "" {
+		return nil, apperrors.ErrBadRequest
+	}
+	if m.conversationMgr == nil {
+		return nil, apperrors.ErrGetSessionFailed
+	}
+
+	data, err := m.conversationMgr.GetSnapshot(ctx, request.ID, request.AfterSeq)
+	if err != nil {
+		return nil, err
+	}
+
+	response := &rest.GetConversationSnapshotResponse{Messages: data.Messages}
+	if data.ActiveInvocation != nil {
+		response.ActiveInvocation = &rest.ActiveInvocation{
+			InvokeID:  data.ActiveInvocation.ID,
+			Kind:      data.ActiveInvocation.Kind,
+			Status:    data.ActiveInvocation.Status,
+			LastSeq:   data.ActiveInvocation.LastSeq,
+			StartedAt: data.ActiveInvocation.StartedAt,
+		}
+	}
+
+	return response, nil
+}
+
 func (m *SessionService) SendMessage(ctx context.Context, request *rest.SendMessageRequest) (*rest.SendMessageResponse, error) {
 	if request == nil || request.ID == "" {
 		return nil, apperrors.ErrBadRequest

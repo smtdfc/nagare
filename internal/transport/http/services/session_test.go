@@ -57,7 +57,7 @@ func newTestSessionService(t *testing.T) (*SessionService, *bun.DB) {
 		repositories.NewKVRepository(db),
 		providerMgr,
 	)
-	return NewSessionService(mappers.NewSessionMapper(), manager, conversationMgr, bus, settingMgr, nil, conversation.NewInvocationRegistry()), db
+	return NewSessionService(mappers.NewSessionMapper(), manager, conversationMgr, bus, settingMgr, nil, conversation.NewInvocationRegistry(nil, nil)), db
 }
 
 func TestNewSessionService(t *testing.T) {
@@ -212,7 +212,7 @@ func TestSessionService_CancelInvocation(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	invocation, err := service.invocationRegistry.Start(ctx, "invoke-1", created.Session.ID)
+	invocation, err := service.invocationRegistry.Start(ctx, conversation.InvocationSpec{ID: "invoke-1", SessionID: created.Session.ID})
 	require.NoError(t, err)
 
 	response, err := service.CancelInvocation(ctx, &rest.CancelInvocationRequest{

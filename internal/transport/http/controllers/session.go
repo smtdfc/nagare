@@ -1,6 +1,8 @@
 package controllers
 
 import (
+	"strconv"
+
 	"github.com/gofiber/fiber/v3"
 	"github.com/smtdfc/nagare/core/transport/http/services"
 	"github.com/smtdfc/nagare/core/transport/http/utils"
@@ -78,6 +80,25 @@ func (m *SessionController) Rename(ctx fiber.Ctx) error {
 func (m *SessionController) Delete(ctx fiber.Ctx) error {
 	response, err := m.sessionService.DeleteSession(ctx.Context(), &rest.DeleteSessionRequest{
 		ID: ctx.Params("id"),
+	})
+	if err != nil {
+		return err
+	}
+
+	return utils.ResponseSuccess(ctx, response, fiber.StatusOK)
+}
+
+func (m *SessionController) GetSnapshot(ctx fiber.Ctx) error {
+	var afterSeq *int64
+	if value := ctx.Query("after_seq"); value != "" {
+		if parsed, err := strconv.ParseInt(value, 10, 64); err == nil {
+			afterSeq = &parsed
+		}
+	}
+
+	response, err := m.sessionService.GetSnapshot(ctx.Context(), &rest.GetConversationSnapshotRequest{
+		ID:       ctx.Params("id"),
+		AfterSeq: afterSeq,
 	})
 	if err != nil {
 		return err

@@ -60,7 +60,7 @@ func newTestSessionController(t *testing.T) (*SessionController, *bun.DB) {
 		repositories.NewKVRepository(db),
 		providerMgr,
 	)
-	service := services.NewSessionService(mappers.NewSessionMapper(), manager, conversationMgr, bus, settingMgr, nil, conversation.NewInvocationRegistry())
+	service := services.NewSessionService(mappers.NewSessionMapper(), manager, conversationMgr, bus, settingMgr, nil, conversation.NewInvocationRegistry(nil, nil))
 	return NewSessionController(service), db
 }
 
