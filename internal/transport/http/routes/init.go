@@ -19,6 +19,7 @@ type RouteInitializer struct {
 	mcpController           *controllers.McpController
 	usageController         *controllers.UsageController
 	notificationController  *controllers.NotificationController
+	statusController        *controllers.StatusController
 }
 
 func (r *RouteInitializer) Init(app *fiber.App, authMiddleware *middlewares.AuthMiddleware) {
@@ -75,6 +76,8 @@ func (r *RouteInitializer) Init(app *fiber.App, authMiddleware *middlewares.Auth
 	utils.RegisterRoute(app, rest.MarkNotificationReadMethod, rest.MarkNotificationReadEndpoint, authMiddleware.Handle, r.notificationController.MarkRead)
 	utils.RegisterRoute(app, rest.DeleteNotificationMethod, rest.DeleteNotificationEndpoint, authMiddleware.Handle, r.notificationController.Delete)
 
+	utils.RegisterRoute(app, rest.GetSystemStatusMethod, rest.GetSystemStatusEndpoint, authMiddleware.Handle, r.statusController.Get)
+
 	utils.RegisterRoute(app, rest.VerifyAuthMethod, rest.VerifyAuthEndpoint, r.authController.Verify)
 
 	utils.RegisterRoute(app, rest.ListPluginsMethod, rest.ListPluginsEndpoint, authMiddleware.Handle, r.pluginController.List)
@@ -100,6 +103,7 @@ func NewRouterInitializer(
 	mcpController *controllers.McpController,
 	usageController *controllers.UsageController,
 	notificationController *controllers.NotificationController,
+	statusController *controllers.StatusController,
 ) *RouteInitializer {
 	return &RouteInitializer{
 		modelProviderController: modelProviderController,
@@ -112,5 +116,6 @@ func NewRouterInitializer(
 		mcpController:           mcpController,
 		usageController:         usageController,
 		notificationController:  notificationController,
+		statusController:        statusController,
 	}
 }
