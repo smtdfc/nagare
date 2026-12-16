@@ -1,4 +1,4 @@
-import { ChevronRightIcon } from "lucide-react";
+import { Brain, ChevronRightIcon } from "lucide-react";
 import { useState } from "react";
 import {
   Trace,
@@ -25,10 +25,8 @@ export function ChatReasoningMessage({
   const line = (
     <TraceLine status={running ? "running" : "pending"}>
       <TraceIcon>
-        <ChevronRightIcon
-          className={`size-3.5 text-muted-foreground transition-transform ${
-            isOpen ? "rotate-90" : ""
-          }`}
+        <Brain
+          className={`size-3.5 text-muted-foreground transition-transform`}
         />
       </TraceIcon>
       <TraceTitle className="text-xs text-muted-foreground">

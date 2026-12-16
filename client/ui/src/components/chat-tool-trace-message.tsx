@@ -1,4 +1,11 @@
-import { Wrench } from "lucide-react";
+import {
+  LucideIcon,
+  Terminal,
+  Wrench,
+  Clipboard,
+  DatabaseSearch,
+  FileClock,
+} from "lucide-react";
 import { CodeBlock, CodeBlockContent } from "./ui/code-block";
 import {
   Trace,
@@ -17,6 +24,20 @@ type ChatToolTraceMessageProps = {
   isError?: boolean;
 };
 
+const toolIconMap: Record<string, LucideIcon> = {
+  run_command: Terminal,
+  clipboard_read: Clipboard,
+  clipboard_write: Clipboard,
+  get_memory_context: DatabaseSearch,
+  search_memory: DatabaseSearch,
+  search_session: DatabaseSearch,
+  get_session_summary: FileClock,
+};
+function getToolIcon(name: string) {
+  if (toolIconMap[name]) return toolIconMap[name];
+  return Wrench;
+}
+
 export function ChatToolTraceMessage({
   name,
   result,
@@ -29,6 +50,7 @@ export function ChatToolTraceMessage({
       ? `${name} failed`
       : `Ran ${name}`;
 
+  const ToolIcon = getToolIcon(name);
   return (
     <Trace>
       <TraceCollapsible>
@@ -37,7 +59,7 @@ export function ChatToolTraceMessage({
             status={hasResult ? (isError ? "error" : "pending") : "running"}
           >
             <TraceIcon>
-              <Wrench
+              <ToolIcon
                 className={`size-3.5 ${
                   isError ? "text-destructive" : "text-muted-foreground"
                 }`}

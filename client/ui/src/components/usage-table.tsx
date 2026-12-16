@@ -23,7 +23,7 @@ export function usageRowLabel(row: UsageAggregate) {
   if (row.session_title) {
     return row.session_title;
   }
-  return row.key;
+  return `${row.key}`;
 }
 
 export default function UsageTable({
