@@ -2,16 +2,20 @@ package adapters
 
 import (
 	"context"
+	"encoding/base64"
 	stderrors "errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/openai/openai-go/v3"
 	"github.com/openai/openai-go/v3/option"
 	"github.com/openai/openai-go/v3/packages/param"
 	"github.com/openai/openai-go/v3/responses"
+	"github.com/smtdfc/nagare/core/domains"
 	apperrors "github.com/smtdfc/nagare/core/errors"
+	"github.com/smtdfc/nagare/core/execution"
 	messageutils "github.com/smtdfc/nagare/core/messageutils"
 	"github.com/smtdfc/nagare/core/tool/base"
 	"github.com/smtdfc/nagare/pkgs/helpers"
@@ -19,6 +23,10 @@ import (
 	"github.com/smtdfc/nagare/pkgs/logger"
 	"github.com/smtdfc/nagare/pkgs/message"
 )
+
+var allowResourceKinds = []string{
+	domains.ResourceKindImage,
+}
 
 type OpenAIAdapter struct {
 	logger *logger.Logger
@@ -56,15 +64,26 @@ func inputTextItem(role, text string) responses.ResponseInputItemUnionParam {
 	}
 }
 
-func (o *OpenAIAdapter) toProviderMessage(msg message.Message) responses.ResponseInputItemUnionParam {
+type resourceResolverContext interface {
+	GetResourceResolver() execution.ResourceResolver
+}
+
+func dataURL(mimeType string, data []byte) string {
+	if mimeType == "" {
+		mimeType = "application/octet-stream"
+	}
+	return "data:" + mimeType + ";base64," + base64.StdEncoding.EncodeToString(data)
+}
+
+func (o *OpenAIAdapter) toProviderMessage(ctx context.Context, msg message.Message) (responses.ResponseInputItemUnionParam, error) {
 	switch t := msg.(type) {
 	case *message.TextMessage:
 		switch t.Role {
 		case message.User:
-			return inputTextItem("user", t.Content)
+			return inputTextItem("user", t.Content), nil
 
 		case message.System:
-			return inputTextItem("system", t.Content)
+			return inputTextItem("system", t.Content), nil
 		case message.Agent:
 			return responses.ResponseInputItemUnionParam{
 				OfOutputMessage: &responses.ResponseOutputMessageParam{
@@ -76,11 +95,57 @@ func (o *OpenAIAdapter) toProviderMessage(msg message.Message) responses.Respons
 						},
 					},
 				},
-			}
+			}, nil
 		}
 
+	case *message.FileMessage:
+		content := make(responses.ResponseInputMessageContentListParam, 0, len(t.Attachments)+1)
+		if strings.TrimSpace(t.Content) != "" {
+			content = append(content, responses.ResponseInputContentUnionParam{
+				OfInputText: &responses.ResponseInputTextParam{Text: t.Content},
+			})
+		}
+		for _, attachment := range t.Attachments {
+			if attachment.Kind != "" && attachment.Kind != domains.ResourceKindImage {
+				continue
+			}
+			resolver, ok := ctx.(resourceResolverContext)
+			if !ok || resolver.GetResourceResolver() == nil {
+				return responses.ResponseInputItemUnionParam{}, fmt.Errorf("resource manager unavailable for attachment %s", attachment.ResourceID)
+			}
+			entity, data, err := resolver.GetResourceResolver().ReadImage(ctx, attachment.ResourceID)
+			if err != nil {
+				return responses.ResponseInputItemUnionParam{}, err
+			}
+
+			if !slices.Contains(allowResourceKinds, entity.Kind) {
+				return responses.ResponseInputItemUnionParam{}, fmt.Errorf("resource kind not supported by adapter. Attachment ID: %s", attachment.ResourceID)
+			}
+
+			mimeType := entity.MimeType
+			if mimeType == "" {
+				mimeType = attachment.MimeType
+			}
+			content = append(content, responses.ResponseInputContentUnionParam{
+				OfInputImage: &responses.ResponseInputImageParam{
+					ImageURL: param.NewOpt(dataURL(mimeType, data)),
+					Detail:   responses.ResponseInputImageDetailAuto,
+				},
+			})
+		}
+		if len(content) == 0 {
+			return responses.ResponseInputItemUnionParam{}, nil
+		}
+		return responses.ResponseInputItemUnionParam{
+			OfInputMessage: &responses.ResponseInputItemMessageParam{
+				Type:    "message",
+				Role:    string(t.Role),
+				Content: content,
+			},
+		}, nil
+
 	case *message.CronJobTriggerMessage:
-		return inputTextItem("user", t.Prompt)
+		return inputTextItem("user", t.Prompt), nil
 
 	case *message.ToolCallMessage:
 		return responses.ResponseInputItemUnionParam{
@@ -89,7 +154,7 @@ func (o *OpenAIAdapter) toProviderMessage(msg message.Message) responses.Respons
 				Name:      t.Name,
 				Arguments: t.RawArguments,
 			},
-		}
+		}, nil
 
 	case *message.ToolCallResultMessage:
 		return responses.ResponseInputItemUnionParam{
@@ -100,10 +165,10 @@ func (o *OpenAIAdapter) toProviderMessage(msg message.Message) responses.Respons
 				CallID: param.NewOpt(t.CallID),
 				Name:   param.NewOpt(t.Name),
 			},
-		}
+		}, nil
 	}
 
-	return responses.ResponseInputItemUnionParam{}
+	return responses.ResponseInputItemUnionParam{}, nil
 }
 
 func isEmptyInputItem(item responses.ResponseInputItemUnionParam) bool {
@@ -231,7 +296,10 @@ func (o *OpenAIAdapter) Invoke(ctx context.Context, inputs []message.Message, co
 			continue
 		}
 
-		t := o.toProviderMessage(msg)
+		t, err := o.toProviderMessage(ctx, msg)
+		if err != nil {
+			return nil, err
+		}
 		if isEmptyInputItem(t) {
 			continue
 		}

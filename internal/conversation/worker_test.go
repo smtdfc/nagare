@@ -22,6 +22,7 @@ import (
 	"github.com/smtdfc/nagare/core/modelprovider"
 	"github.com/smtdfc/nagare/core/notification"
 	"github.com/smtdfc/nagare/core/queues"
+	"github.com/smtdfc/nagare/core/resource"
 	"github.com/smtdfc/nagare/core/tool"
 	"github.com/smtdfc/nagare/pkgs/logger"
 	"github.com/smtdfc/nagare/pkgs/message"
@@ -68,7 +69,7 @@ func newTestWorker(t *testing.T, providerURL string, poolSize int) (*Worker, *ev
 	t.Cleanup(pluginQueue.Close)
 	pool := agent.NewAgentPool(&configuration.Configuration{AgentPoolSize: poolSize}, log)
 	registry := NewInvocationRegistry(repositories.NewInvocationRepository(db), log)
-	worker := NewWorker(log, bus, registry, pool, providerMgr, sessionMgr, conversationMgr, chunkQueue, pluginQueue, tool.NewToolManager(), nil, nil, nil, repositories.NewTokenUsageRepository(db), memory.NewManager(repositories.NewMessageRepository(db), sessionRepo), notification.NewManager(repositories.NewNotificationRepository(db), log))
+	worker := NewWorker(log, bus, registry, pool, providerMgr, sessionMgr, conversationMgr, chunkQueue, pluginQueue, tool.NewToolManager(), nil, nil, nil, repositories.NewTokenUsageRepository(db), memory.NewManager(repositories.NewMessageRepository(db), sessionRepo), notification.NewManager(repositories.NewNotificationRepository(db), log), resource.NewManager(repositories.NewResourceRepository(db), &filesystem.DataPaths{ResourcesDir: filepath.Join(t.TempDir(), "resources")}, log))
 	return worker, bus, sessionMgr, registry, pool, provider, db
 }
 

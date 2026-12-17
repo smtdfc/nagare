@@ -1,15 +1,25 @@
 package adapters
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/smtdfc/nagare/core/datastore/database"
+	"github.com/smtdfc/nagare/core/datastore/database/repositories"
+	"github.com/smtdfc/nagare/core/datastore/filesystem"
+	"github.com/smtdfc/nagare/core/resource"
+	"image"
+	"image/png"
 	"net/http"
 	"net/http/httptest"
+	"path/filepath"
 	"testing"
 
 	"github.com/openai/openai-go/v3/responses"
+	"github.com/smtdfc/nagare/core/domains"
 	apperrors "github.com/smtdfc/nagare/core/errors"
+	"github.com/smtdfc/nagare/core/execution"
 	messageutils "github.com/smtdfc/nagare/core/messageutils"
 	"github.com/smtdfc/nagare/core/tool/base"
 	"github.com/smtdfc/nagare/pkgs/logger"
@@ -45,7 +55,8 @@ func TestOpenAIAdapter_toProviderMessage(t *testing.T) {
 	adp := NewOpenAIAdapter("", "", logger.NewLogger())
 
 	t.Run("user text becomes input message", func(t *testing.T) {
-		out := adp.toProviderMessage(message.NewTextMessage("Hello", message.User))
+		out, err := adp.toProviderMessage(context.Background(), message.NewTextMessage("Hello", message.User))
+		require.NoError(t, err)
 		require.NotNil(t, out.OfInputMessage)
 		assert.Equal(t, "user", out.OfInputMessage.Role)
 		require.Len(t, out.OfInputMessage.Content, 1)
@@ -53,20 +64,23 @@ func TestOpenAIAdapter_toProviderMessage(t *testing.T) {
 	})
 
 	t.Run("system text becomes input message", func(t *testing.T) {
-		out := adp.toProviderMessage(message.NewTextMessage("Rules", message.System))
+		out, err := adp.toProviderMessage(context.Background(), message.NewTextMessage("Rules", message.System))
+		require.NoError(t, err)
 		require.NotNil(t, out.OfInputMessage)
 		assert.Equal(t, "system", out.OfInputMessage.Role)
 	})
 
 	t.Run("agent text becomes output message", func(t *testing.T) {
-		out := adp.toProviderMessage(message.NewTextMessage("Answer", message.Agent))
+		out, err := adp.toProviderMessage(context.Background(), message.NewTextMessage("Answer", message.Agent))
+		require.NoError(t, err)
 		require.NotNil(t, out.OfOutputMessage)
 		require.Len(t, out.OfOutputMessage.Content, 1)
 		assert.Equal(t, "Answer", out.OfOutputMessage.Content[0].OfOutputText.Text)
 	})
 
 	t.Run("tool call becomes function call", func(t *testing.T) {
-		out := adp.toProviderMessage(message.NewToolCallMessage("call-1", "lookup", `{"q":"x"}`))
+		out, err := adp.toProviderMessage(context.Background(), message.NewToolCallMessage("call-1", "lookup", `{"q":"x"}`))
+		require.NoError(t, err)
 		require.NotNil(t, out.OfFunctionCall)
 		assert.Equal(t, "call-1", out.OfFunctionCall.CallID)
 		assert.Equal(t, "lookup", out.OfFunctionCall.Name)
@@ -74,7 +88,8 @@ func TestOpenAIAdapter_toProviderMessage(t *testing.T) {
 	})
 
 	t.Run("cronjob trigger becomes user input message", func(t *testing.T) {
-		out := adp.toProviderMessage(message.NewCronJobTriggerMessage("run the report"))
+		out, err := adp.toProviderMessage(context.Background(), message.NewCronJobTriggerMessage("run the report"))
+		require.NoError(t, err)
 		require.NotNil(t, out.OfInputMessage)
 		assert.Equal(t, "user", out.OfInputMessage.Role)
 		require.Len(t, out.OfInputMessage.Content, 1)
@@ -89,12 +104,14 @@ func TestOpenAIAdapter_toProviderMessage(t *testing.T) {
 	})
 
 	t.Run("unsupported message becomes empty item", func(t *testing.T) {
-		out := adp.toProviderMessage(message.NewAgentStartedMessage())
+		out, err := adp.toProviderMessage(context.Background(), message.NewAgentStartedMessage())
+		require.NoError(t, err)
 		assert.Equal(t, responses.ResponseInputItemUnionParam{}, out)
 	})
 
 	t.Run("tool result becomes function call output", func(t *testing.T) {
-		out := adp.toProviderMessage(message.NewToolCallResultMessage("call-1", "lookup", `{"answer":"42"}`, false))
+		out, err := adp.toProviderMessage(context.Background(), message.NewToolCallResultMessage("call-1", "lookup", `{"answer":"42"}`, false))
+		require.NoError(t, err)
 		require.NotNil(t, out.OfFunctionCallOutput, "tool call result must map to a function_call_output item")
 		assert.Equal(t, "call-1", out.OfFunctionCallOutput.CallID.Value)
 		assert.Equal(t, `{"answer":"42"}`, out.OfFunctionCallOutput.Output.OfString.Value)
@@ -446,4 +463,80 @@ func newSSEServer(t *testing.T, status int, events []string) *httptest.Server {
 	t.Cleanup(server.Close)
 
 	return server
+}
+
+type fakeImageResolver struct {
+	data []byte
+}
+
+func (f fakeImageResolver) ReadImage(_ context.Context, _ string) (*domains.Resource, []byte, error) {
+	return &domains.Resource{ID: "res-1", Kind: domains.ResourceKindImage, MimeType: "image/png"}, f.data, nil
+}
+
+type fakeResourceContext struct {
+	context.Context
+	resolver *fakeImageResolver
+}
+
+func (c fakeResourceContext) GetResourceResolver() execution.ResourceResolver {
+	if c.resolver == nil {
+		return nil
+	}
+	return *c.resolver
+}
+
+func TestOpenAIAdapter_FileMessageImage(t *testing.T) {
+	adp := NewOpenAIAdapter("", "", logger.NewLogger())
+	ctx := fakeResourceContext{
+		Context:  context.Background(),
+		resolver: &fakeImageResolver{data: []byte{0x89, 0x50, 0x4e, 0x47}},
+	}
+
+	msg := message.NewFileMessage("look at this", message.User, []message.FileAttachment{
+		{ResourceID: "res-1", Kind: domains.ResourceKindImage, MimeType: "image/png"},
+	})
+	out, err := adp.toProviderMessage(ctx, msg)
+	require.NoError(t, err)
+	require.NotNil(t, out.OfInputMessage)
+	require.Len(t, out.OfInputMessage.Content, 2)
+	assert.Equal(t, "look at this", out.OfInputMessage.Content[0].OfInputText.Text)
+	require.NotNil(t, out.OfInputMessage.Content[1].OfInputImage)
+	assert.Contains(t, out.OfInputMessage.Content[1].OfInputImage.ImageURL.Value, "data:image/png;base64,")
+}
+
+func TestOpenAIAdapter_FileMessageImageViaExecutionContext(t *testing.T) {
+	dir := t.TempDir()
+	db, err := database.InitDatabase(&filesystem.DataPaths{
+		MainDatabaseFile: filepath.Join(dir, "main.db"),
+		ResourcesDir:     filepath.Join(dir, "resources"),
+	})
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = db.Close() })
+
+	log := logger.NewLogger()
+	mgr := resource.NewManager(
+		repositories.NewResourceRepository(db),
+		&filesystem.DataPaths{ResourcesDir: filepath.Join(dir, "resources")},
+		log,
+	)
+
+	img := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	var buf bytes.Buffer
+	require.NoError(t, png.Encode(&buf, img))
+
+	entity, err := mgr.SaveUpload(context.Background(), &buf, "shot.png")
+	require.NoError(t, err)
+
+	adp := NewOpenAIAdapter("", "", log)
+	ctx := execution.NewContext(context.Background()).WithResourceManager(mgr)
+
+	msg := message.NewFileMessage("look", message.User, []message.FileAttachment{
+		{ResourceID: entity.ID, Kind: domains.ResourceKindImage, MimeType: entity.MimeType},
+	})
+	out, err := adp.toProviderMessage(ctx, msg)
+	require.NoError(t, err)
+	require.NotNil(t, out.OfInputMessage)
+	require.Len(t, out.OfInputMessage.Content, 2)
+	require.NotNil(t, out.OfInputMessage.Content[1].OfInputImage)
+	assert.Contains(t, out.OfInputMessage.Content[1].OfInputImage.ImageURL.Value, "data:image/png;base64,")
 }

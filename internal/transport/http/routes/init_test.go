@@ -56,13 +56,13 @@ func TestNewRouterInitializer_RegistersModelProviderRoute(t *testing.T) {
 	t.Cleanup(bus.Close)
 	kvRepo := repositories.NewKVRepository(db)
 	settingMgr := settings.NewSettingManager(logger.NewLogger(), kvRepo, manager)
-	sessionService := services.NewSessionService(mappers.NewSessionMapper(), sessionMgr, conversationMgr, bus, settingMgr, nil, conversation.NewInvocationRegistry(nil, nil))
+	sessionService := services.NewSessionService(mappers.NewSessionMapper(), sessionMgr, conversationMgr, bus, settingMgr, nil, nil, conversation.NewInvocationRegistry(nil, nil))
 	sessionController := controllers.NewSessionController(sessionService)
 	settingService := services.NewSettingService(mappers.NewSettingMapper(), settingMgr)
 	settingController := controllers.NewSettingController(settingService)
 	app := fiber.New()
 
-	initializer := NewRouterInitializer(controller, sessionController, settingController, controllers.NewAuthController(nil), controllers.NewPluginController(nil, logger.NewLogger()), controllers.NewCronJobController(nil), nil, nil, nil, nil, nil)
+	initializer := NewRouterInitializer(controller, sessionController, settingController, controllers.NewAuthController(nil), controllers.NewPluginController(nil, logger.NewLogger()), controllers.NewCronJobController(nil), nil, nil, nil, nil, nil, nil)
 	require.NotNil(t, initializer)
 	initializer.Init(app, nil)
 

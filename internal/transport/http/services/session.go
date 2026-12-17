@@ -6,9 +6,11 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/smtdfc/nagare/core/conversation"
+	"github.com/smtdfc/nagare/core/domains"
 	apperrors "github.com/smtdfc/nagare/core/errors"
 	"github.com/smtdfc/nagare/core/eventbus"
 	"github.com/smtdfc/nagare/core/hil"
+	"github.com/smtdfc/nagare/core/resource"
 	"github.com/smtdfc/nagare/core/settings"
 	"github.com/smtdfc/nagare/core/transport/http/mappers"
 	"github.com/smtdfc/nagare/pkgs/dtos/rest"
@@ -22,6 +24,7 @@ type SessionService struct {
 	eventBus           *eventbus.EventBus
 	settingMgr         *settings.SettingManager
 	hilMgr             *hil.Manager
+	resourceMgr        *resource.Manager
 	invocationRegistry *conversation.InvocationRegistry
 }
 
@@ -183,18 +186,40 @@ func (m *SessionService) SendMessage(ctx context.Context, request *rest.SendMess
 		return nil, err
 	}
 
+	attachments := make([]message.FileAttachment, 0, len(request.Message.ResourceIDs))
+	for _, resourceID := range request.Message.ResourceIDs {
+		if m.resourceMgr == nil {
+			return nil, apperrors.ErrBadRequest
+		}
+		entity, err := m.resourceMgr.Get(ctx, resourceID)
+		if err != nil {
+			return nil, err
+		}
+		if entity.Kind != domains.ResourceKindImage {
+			return nil, apperrors.ErrResourceUnsupportedType
+		}
+		attachments = append(attachments, message.FileAttachment{
+			ResourceID: entity.ID,
+			Name:       entity.OriginalName,
+			MimeType:   entity.MimeType,
+			Kind:       entity.Kind,
+		})
+	}
+
+	var outgoing message.Message
+	if len(attachments) > 0 {
+		outgoing = message.NewFileMessage(request.Message.Text, message.User, attachments)
+	} else {
+		outgoing = message.NewTextMessage(request.Message.Text, message.User)
+	}
+
 	invokeID := uuid.NewString()
 	payload := eventbus.Payload{
 		Data: eventbus.SendConversationMessage{
 			InvokeID:  invokeID,
 			SessionID: data.ID,
 			Role:      eventbus.ConversationRoleUser,
-			Message: []message.Message{
-				message.NewTextMessage(
-					request.Message.Text,
-					message.User,
-				),
-			},
+			Message:   []message.Message{outgoing},
 		},
 	}
 
@@ -296,6 +321,7 @@ func NewSessionService(
 	eventBus *eventbus.EventBus,
 	settingMgr *settings.SettingManager,
 	hilMgr *hil.Manager,
+	resourceMgr *resource.Manager,
 	invocationRegistry *conversation.InvocationRegistry,
 ) *SessionService {
 	return &SessionService{
@@ -305,6 +331,7 @@ func NewSessionService(
 		eventBus:           eventBus,
 		settingMgr:         settingMgr,
 		hilMgr:             hilMgr,
+		resourceMgr:        resourceMgr,
 		invocationRegistry: invocationRegistry,
 	}
 }

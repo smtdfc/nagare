@@ -66,6 +66,7 @@ func newTestRouteInitializer() *routes.RouteInitializer {
 		nil,
 		nil,
 		nil,
+		nil,
 	)
 }
 

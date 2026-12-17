@@ -52,7 +52,8 @@ const (
 )
 
 type InputMessage struct {
-	Text string `json:"text"`
+	Text        string   `json:"text"`
+	ResourceIDs []string `json:"resource_ids,omitempty"`
 }
 
 type SendMessageRequest struct {

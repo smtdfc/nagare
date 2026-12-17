@@ -4,11 +4,17 @@ import (
 	"context"
 
 	"github.com/smtdfc/nagare/core/cronjob"
+	"github.com/smtdfc/nagare/core/domains"
 	"github.com/smtdfc/nagare/core/hil"
 	"github.com/smtdfc/nagare/core/memory"
+	"github.com/smtdfc/nagare/core/resource"
 	"github.com/smtdfc/nagare/core/tool"
 	"github.com/smtdfc/nagare/core/tool/builtins"
 )
+
+type ResourceResolver interface {
+	ReadImage(ctx context.Context, id string) (*domains.Resource, []byte, error)
+}
 
 type Context struct {
 	context.Context
@@ -17,6 +23,7 @@ type Context struct {
 	CronJobMgr      *cronjob.Manager
 	CronJobNotifier *cronjob.Notifier
 	MemoryMgr       *memory.Manager
+	ResourceMgr     *resource.Manager
 	sessionID       string
 	invokeID        string
 }
@@ -28,6 +35,19 @@ func (c *Context) WithMemoryManager(mgr *memory.Manager) *Context {
 
 func (c *Context) GetMemoryMgr() *memory.Manager {
 	return c.MemoryMgr
+}
+
+func (c *Context) WithResourceManager(mgr *resource.Manager) *Context {
+	c.ResourceMgr = mgr
+	return c
+}
+
+func (c *Context) GetResourceMgr() *resource.Manager {
+	return c.ResourceMgr
+}
+
+func (c *Context) GetResourceResolver() ResourceResolver {
+	return c.ResourceMgr
 }
 
 func (c *Context) WithCronJobNotifier(notifier *cronjob.Notifier) *Context {
