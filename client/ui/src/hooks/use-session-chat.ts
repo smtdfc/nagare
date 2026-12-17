@@ -116,16 +116,17 @@ export function useSessionChat(sessionID: string) {
   }, [messages, target, targetText, revealed]);
 
   const send = useCallback(
-    async (text: string) => {
+    async (text: string, resourceIds: string[] = []) => {
       const store = useChatStore.getState();
       const current = store.sessions[sessionID];
       if (current?.isSending || current?.isStreaming) return;
-      if (text.trim().length === 0) return;
+      if (text.trim().length === 0 && resourceIds.length === 0) return;
 
       store.setSending(sessionID, true);
       try {
         const response = await SessionService.sendMessage(sessionID, {
           text: text.trim(),
+          resource_ids: resourceIds.length > 0 ? resourceIds : undefined,
         });
         store.beginInvoke(sessionID, response.invoke_id);
       } catch (error) {

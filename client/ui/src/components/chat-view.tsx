@@ -1,8 +1,9 @@
 import { memo } from "react";
 import { Loader2Icon } from "lucide-react";
-import { isTextMessage, isUserTextMessage } from "@/lib/conversation";
+import { isFileMessage, isTextMessage, isUserFileMessage, isUserTextMessage } from "@/lib/conversation";
 import { ConversationMessage } from "@/types/conversation-message";
 import { ChatAgentMessage } from "./chat-agent-message";
+import { ChatUserFileMessage } from "./chat-user-file-message";
 import { ChatUserTextMessage } from "./chat-user-text-message";
 import { Message, MessageContent } from "./ui/message";
 import {
@@ -30,6 +31,8 @@ function awaitingModelOutput(messages: ConversationMessage[]): boolean {
       return true;
     case "text":
       return isUserTextMessage(last);
+    case "File":
+      return isUserFileMessage(last);
     default:
       return false;
   }
@@ -63,6 +66,12 @@ export const ChatView = memo(function ChatView({
           {messages.map((message, index) => {
             if (message.type === "ToolPromote") {
               return null;
+            }
+
+            if (isFileMessage(message) && isUserFileMessage(message)) {
+              return (
+                <ChatUserFileMessage key={message.id} message={message} />
+              );
             }
 
             if (isTextMessage(message) && isUserTextMessage(message)) {

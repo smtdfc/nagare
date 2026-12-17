@@ -4,14 +4,14 @@ export interface AgentStartedMessage {
   id: string;
   invoke_id: string;
   created_at: string;
-  "type": "AgentStarted";
+  type: "AgentStarted";
 }
 
 export interface AgentEndedMessage {
   id: string;
   invoke_id: string;
   created_at: string;
-  "type": "AgentEnded";
+  type: "AgentEnded";
   is_success: boolean;
   error: string;
   execute_time: number;
@@ -21,7 +21,7 @@ export interface AgentInvocationErrorMessage {
   id: string;
   invoke_id: string;
   created_at: string;
-  "type": "AgentInvocationError";
+  type: "AgentInvocationError";
   error: string;
 }
 
@@ -29,7 +29,7 @@ export interface CronJobTriggerMessage {
   id: string;
   invoke_id: string;
   created_at: string;
-  "type": "CronJobTrigger";
+  type: "CronJobTrigger";
   prompt: string;
 }
 
@@ -37,17 +37,34 @@ export interface CronJobCreatedMessage {
   id: string;
   invoke_id: string;
   created_at: string;
-  "type": "CronJobCreated";
+  type: "CronJobCreated";
   name: string;
   cron_expr: string;
   next_run_time: string | null;
+}
+
+export interface FileAttachment {
+  resource_id: string;
+  name?: string;
+  mime_type?: string;
+  kind?: string;
+}
+
+export interface FileMessage {
+  id: string;
+  invoke_id: string;
+  created_at: string;
+  type: "File";
+  content: string;
+  role: Role;
+  attachments?: FileAttachment[];
 }
 
 export interface HumanApprovalRequestMessage {
   id: string;
   invoke_id: string;
   created_at: string;
-  "type": "HumanApprovalRequest";
+  type: "HumanApprovalRequest";
   request_id: string;
   prompt: string;
 }
@@ -55,13 +72,27 @@ export interface HumanApprovalRequestMessage {
 /**
  * Message type values must stay const so the generated TypeScript union includes them.
  */
-export type MessageType = "AgentStarted" | "AgentEnded" | "AgentInvocationError" | "CronJobTrigger" | "CronJobCreated" | "HumanApprovalRequest" | "Reasoning" | "ResponseFailed" | "text" | "ToolCall" | "ToolCallResult" | "ToolPromote" | "TokenUsage";
+export type MessageType =
+  | "AgentStarted"
+  | "AgentEnded"
+  | "AgentInvocationError"
+  | "CronJobTrigger"
+  | "CronJobCreated"
+  | "File"
+  | "HumanApprovalRequest"
+  | "Reasoning"
+  | "ResponseFailed"
+  | "text"
+  | "ToolCall"
+  | "ToolCallResult"
+  | "ToolPromote"
+  | "TokenUsage";
 
 export interface ReasoningMessage {
   id: string;
   invoke_id: string;
   created_at: string;
-  "type": "Reasoning";
+  type: "Reasoning";
   content: string;
 }
 
@@ -69,7 +100,7 @@ export interface ResponseFailedMessage {
   id: string;
   invoke_id: string;
   created_at: string;
-  "type": "ResponseFailed";
+  type: "ResponseFailed";
   error: string;
 }
 /**
@@ -84,7 +115,7 @@ export interface TextMessage {
   id: string;
   invoke_id: string;
   created_at: string;
-  "type": "text";
+  type: "text";
   content: string;
   role: Role;
 }
@@ -93,7 +124,7 @@ export interface ToolCallMessage {
   id: string;
   invoke_id: string;
   created_at: string;
-  "type": "ToolCall";
+  type: "ToolCall";
   call_id: string;
   name: string;
   raw_arguments: string;
@@ -103,7 +134,7 @@ export interface ToolCallResultMessage {
   id: string;
   invoke_id: string;
   created_at: string;
-  "type": "ToolCallResult";
+  type: "ToolCallResult";
   call_id: string;
   name: string;
   result: string;
@@ -114,7 +145,7 @@ export interface ToolPromoteMessage {
   id: string;
   invoke_id: string;
   created_at: string;
-  "type": "ToolPromote";
+  type: "ToolPromote";
   tools: string[];
 }
 export const TokenUsageStatusCompleted = "completed" as const;
@@ -136,7 +167,7 @@ export interface TokenUsageMessage {
   id: string;
   invoke_id: string;
   created_at: string;
-  "type": "TokenUsage";
+  type: "TokenUsage";
   session_id: string;
   usage: TokenUsageData;
 }

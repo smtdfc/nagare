@@ -136,7 +136,7 @@ function RouteComponent() {
         if (data.modelData) {
           await applyModel(data.modelData);
         }
-        await chat.send(data.text);
+        await chat.send(data.text, data.resourceIds);
       } catch (error) {
         toast.add({
           type: "error",
@@ -191,7 +191,7 @@ function RouteComponent() {
       try {
         await chat.ready;
         await applyModel(pendingMessage.modelData);
-        await chat.send(pendingMessage.text);
+        await chat.send(pendingMessage.text, pendingMessage.resourceIds);
         queryClient.removeQueries({ queryKey: ["conversation", id] });
       } catch (error) {
         flushed.current = false;

@@ -3,6 +3,7 @@ import type {
   AgentInvocationErrorMessage,
   AgentStartedMessage,
   CronJobCreatedMessage,
+  FileMessage,
   HumanApprovalRequestMessage,
   ReasoningMessage,
   ResponseFailedMessage,
@@ -23,4 +24,5 @@ export type ConversationMessage =
   | AgentInvocationErrorMessage
   | ResponseFailedMessage
   | HumanApprovalRequestMessage
-  | CronJobCreatedMessage;
+  | CronJobCreatedMessage
+  | FileMessage;
