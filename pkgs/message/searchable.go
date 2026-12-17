@@ -9,9 +9,6 @@ import (
 	"golang.org/x/text/unicode/norm"
 )
 
-// FoldSearchText strips diacritics so accented and unaccented queries match
-// the same index entries. SQLite's unicode61 remove_diacritics does not
-// cover Vietnamese stacked tone marks, so folding happens here instead.
 func FoldSearchText(s string) string {
 	transformer := transform.Chain(
 		norm.NFD,
@@ -28,12 +25,11 @@ func FoldSearchText(s string) string {
 	return folded
 }
 
-// SearchableText returns the plain text indexed for full-text recall.
-// Only messages carrying conversation content are searchable; reasoning,
-// promotion and notice messages are excluded.
 func SearchableText(msg Message) (string, bool) {
 	switch t := msg.(type) {
 	case *TextMessage:
+		return t.Content, t.Content != ""
+	case *FileMessage:
 		return t.Content, t.Content != ""
 	case *ToolCallMessage:
 		return t.Name + " " + t.RawArguments, true

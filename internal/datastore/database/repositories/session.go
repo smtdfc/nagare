@@ -175,15 +175,14 @@ func (m *SessionRepository) GetRecentMessages(ctx context.Context, sessionID str
 		return nil, nil
 	}
 
-	// Only model-input types belong in the invoke window; reasoning and
-	// notice messages are UI-only and would crowd out real conversation.
 	var recent []*models.Message
 	err := m.db.NewSelect().
 		Model(&recent).
 		Where("session = ?", sessionID).
 		Where("archived_at IS NULL").
-		Where("type IN (?, ?, ?, ?)",
+		Where("type IN (?, ?, ?, ?, ?)",
 			string(message.Text),
+			string(message.File),
 			string(message.ToolCall),
 			string(message.ToolCallResult),
 			string(message.CronJobTrigger)).
@@ -208,10 +207,6 @@ func (m *SessionRepository) GetRecentMessages(ctx context.Context, sessionID str
 	return DecodeMessages(mergeMessageRows(recent, promoted))
 }
 
-// GetChatSnapshot returns the recent live window plus the session's active
-// invocation. With afterSeq set it returns only the messages of the latest
-// invocation newer than that sequence, so a reconnecting client can fill
-// the gap from the database instead of trusting socket delivery.
 func (m *SessionRepository) GetChatSnapshot(ctx context.Context, sessionID string, afterSeq *int64) ([]message.Message, *domains.Invocation, error) {
 	active, activeErr := m.activeInvocation(ctx, sessionID)
 	if activeErr != nil && !errors.Is(activeErr, ErrNotFound) {
@@ -312,8 +307,6 @@ func (m *SessionRepository) latestInvocation(ctx context.Context, sessionID stri
 	return mapInvocationToDomain(&model), nil
 }
 
-// mergeMessageRows unions the recent window with promoted tool messages, which
-// must survive the window or the session loses tools discovered earlier.
 func mergeMessageRows(groups ...[]*models.Message) []*models.Message {
 	total := 0
 	for _, group := range groups {

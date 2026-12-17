@@ -42,6 +42,8 @@ func decodeMessage(model *models.Message) (message.Message, error) {
 	switch message.MessageType(model.Type) {
 	case message.Text:
 		msg = &message.TextMessage{}
+	case message.File:
+		msg = &message.FileMessage{}
 	case message.AgentStarted:
 		msg = &message.AgentStartedMessage{}
 	case message.AgentEnded:

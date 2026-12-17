@@ -105,6 +105,7 @@ func RunMigration(db *bun.DB) error {
 		(*models.TokenUsage)(nil),
 		(*models.Notification)(nil),
 		(*models.Invocation)(nil),
+		(*models.Resource)(nil),
 	}
 
 	for _, model := range models {

@@ -25,9 +25,11 @@ func (d *DataDirInitializer) Init() error {
 
 	paths.DatabasesDir = filepath.Join(paths.DataDir, "databases")
 	paths.MainDatabaseFile = filepath.Join(paths.DatabasesDir, "main.db")
+	paths.ResourcesDir = filepath.Join(paths.DataDir, "resources")
 	dirs := []string{
 		paths.DataDir,
 		paths.DatabasesDir,
+		paths.ResourcesDir,
 	}
 
 	for _, dir := range dirs {

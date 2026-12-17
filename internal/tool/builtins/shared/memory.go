@@ -41,6 +41,8 @@ func MemoryMessageContent(msg message.Message) string {
 	switch t := msg.(type) {
 	case *message.TextMessage:
 		return TruncateMemoryContent(t.Content)
+	case *message.FileMessage:
+		return TruncateMemoryContent(t.Content)
 	case *message.ToolCallMessage:
 		return TruncateMemoryContent(t.Name + " " + t.RawArguments)
 	case *message.ToolCallResultMessage:
@@ -52,8 +54,11 @@ func MemoryMessageContent(msg message.Message) string {
 }
 
 func MemoryMessageRole(msg message.Message) string {
-	if text, ok := msg.(*message.TextMessage); ok {
-		return string(text.Role)
+	switch v := msg.(type) {
+	case *message.TextMessage:
+		return string(v.Role)
+	case *message.FileMessage:
+		return string(v.Role)
 	}
 	return ""
 }

@@ -33,9 +33,6 @@ func clampMemoryLimit(limit int) int {
 	return limit
 }
 
-// escapeMemoryQuery turns free-form user input into a safe FTS5 expression:
-// every whitespace-separated word becomes a quoted phrase and the phrases
-// are AND-ed together.
 func escapeMemoryQuery(query string) string {
 	terms := make([]string, 0)
 	for _, term := range strings.Fields(query) {
@@ -181,6 +178,7 @@ func roleOfMessage(messageType, content string) string {
 
 var memoryContextTypes = []string{
 	string(message.Text),
+	string(message.File),
 	string(message.ToolCall),
 	string(message.ToolCallResult),
 	string(message.CronJobTrigger),

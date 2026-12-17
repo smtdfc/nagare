@@ -4,6 +4,7 @@ type DataPaths struct {
 	DataDir          string
 	DatabasesDir     string
 	MainDatabaseFile string
+	ResourcesDir     string
 }
 
 // @Injectable
