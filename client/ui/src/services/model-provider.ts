@@ -33,6 +33,7 @@ export class ModelProviderService {
     baseUrl: string;
     apiKey: string;
     compatible: ModelProviderCompatible;
+    models?: string[];
   }) {
     const resp = await post<
       { model_provider: ModelProviderCreate },
@@ -43,6 +44,7 @@ export class ModelProviderService {
         base_url: request.baseUrl,
         api_key: request.apiKey,
         compatible: request.compatible,
+        models: request.models,
       } satisfies ModelProviderCreate,
     });
 
@@ -56,6 +58,7 @@ export class ModelProviderService {
       baseUrl: string;
       apiKey: string;
       compatible: ModelProviderCompatible;
+      models?: string[];
     },
   ) {
     const resp = await put<
@@ -67,6 +70,7 @@ export class ModelProviderService {
         base_url: request.baseUrl,
         api_key: request.apiKey,
         compatible: request.compatible,
+        models: request.models,
       } satisfies ModelProviderUpdate,
     });
 

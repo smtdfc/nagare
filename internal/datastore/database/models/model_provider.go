@@ -20,6 +20,8 @@ type ModelProvider struct {
 	BaseURL    string                  `bun:",notnull"`
 	ApiKey     string                  `bun:",default:''"`
 	Compatible ModelProviderCompatible `bun:",default:1"`
+	// ManualModels holds model IDs added by hand, as a JSON array.
+	ManualModels string `bun:"manual_models,default:'[]'"`
 
 	CreatedAt time.Time `bun:",nullzero,notnull,default:current_timestamp"`
 	UpdatedAt time.Time `bun:",nullzero,notnull,default:current_timestamp"`

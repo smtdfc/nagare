@@ -11,6 +11,7 @@ type ModelProvider struct {
 	Name       string                  `json:"name"`
 	BaseURL    string                  `json:"base_url"`
 	Compatible ModelProviderCompatible `json:"compatible"`
+	Models     []string                `json:"models,omitempty"`
 }
 
 type ModelProviderCreate struct {
@@ -18,6 +19,7 @@ type ModelProviderCreate struct {
 	BaseURL    string                  `json:"base_url"`
 	Compatible ModelProviderCompatible `json:"compatible"`
 	APIKey     string                  `json:"api_key"`
+	Models     []string                `json:"models,omitempty"`
 }
 
 // Add model provider
@@ -39,6 +41,9 @@ type ModelProviderUpdate struct {
 	BaseURL    string                  `json:"base_url"`
 	Compatible ModelProviderCompatible `json:"compatible"`
 	APIKey     string                  `json:"api_key"`
+	// Models is optional on update: omit it to keep the manually added
+	// models, send a list (possibly empty) to replace them.
+	Models []string `json:"models,omitempty"`
 }
 
 // Get model provider

@@ -146,6 +146,12 @@ func RunMigration(db *bun.DB) error {
 		}
 	}
 
+	if err := ensureColumns(ctx, db, "model_providers", map[string]string{
+		"manual_models": "TEXT",
+	}); err != nil {
+		return err
+	}
+
 	if err := ensureColumns(ctx, db, "sessions", map[string]string{
 		"current_model":    "VARCHAR",
 		"current_provider": "uuid",

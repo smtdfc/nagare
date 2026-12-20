@@ -12,11 +12,16 @@ func (m *ModelProviderMapper) ToDto(entity *domains.ModelProvider) *rest.ModelPr
 		return nil
 	}
 
+	models := entity.Models
+	if models == nil {
+		models = []string{}
+	}
 	return &rest.ModelProvider{
 		ID:         entity.ID,
 		Name:       entity.Name,
 		BaseURL:    entity.BaseURL,
 		Compatible: rest.ModelProviderCompatible(entity.Compatible),
+		Models:     models,
 	}
 }
 
@@ -42,6 +47,7 @@ func (m *ModelProviderMapper) ToDomainFromCreateDto(dto *rest.ModelProviderCreat
 		BaseURL:    dto.BaseURL,
 		Compatible: domains.ModelProviderCompatible(dto.Compatible),
 		APIKey:     dto.APIKey,
+		Models:     dto.Models,
 	}
 }
 
@@ -55,6 +61,7 @@ func (m *ModelProviderMapper) ToDomainFromUpdateDto(dto *rest.ModelProviderUpdat
 		BaseURL:    dto.BaseURL,
 		Compatible: domains.ModelProviderCompatible(dto.Compatible),
 		APIKey:     dto.APIKey,
+		Models:     dto.Models,
 	}
 }
 

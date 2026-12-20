@@ -3,6 +3,7 @@ package repositories
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"time"
 
@@ -22,12 +23,19 @@ func (m *ModelProviderRepository) mapToModel(entity *domains.ModelProvider) *mod
 		comp = models.OpenAI
 	}
 
+	manualModels := entity.Models
+	if manualModels == nil {
+		manualModels = []string{}
+	}
+	encoded, _ := json.Marshal(manualModels)
+
 	return &models.ModelProvider{
-		ID:         entity.ID,
-		Name:       entity.Name,
-		BaseURL:    entity.BaseURL,
-		ApiKey:     entity.APIKey,
-		Compatible: comp,
+		ID:           entity.ID,
+		Name:         entity.Name,
+		BaseURL:      entity.BaseURL,
+		ApiKey:       entity.APIKey,
+		Compatible:   comp,
+		ManualModels: string(encoded),
 	}
 }
 
@@ -40,12 +48,18 @@ func (m *ModelProviderRepository) mapToDomain(model *models.ModelProvider) *doma
 		compatible = domains.OpenAI
 	}
 
+	var manualModels []string
+	if model.ManualModels != "" {
+		_ = json.Unmarshal([]byte(model.ManualModels), &manualModels)
+	}
+
 	return &domains.ModelProvider{
 		ID:         model.ID,
 		Name:       model.Name,
 		BaseURL:    model.BaseURL,
 		APIKey:     model.ApiKey,
 		Compatible: compatible,
+		Models:     manualModels,
 	}
 }
 
@@ -93,7 +107,7 @@ func (m *ModelProviderRepository) List(ctx context.Context) ([]*domains.ModelPro
 func (m *ModelProviderRepository) Update(ctx context.Context, entity *domains.ModelProvider) error {
 	model := m.mapToModel(entity)
 	result, err := m.db.NewUpdate().Model(model).
-		Column("name", "base_url", "api_key", "compatible").
+		Column("name", "base_url", "api_key", "compatible", "manual_models").
 		Set("updated_at = ?", time.Now()).
 		WherePK().
 		Exec(ctx)

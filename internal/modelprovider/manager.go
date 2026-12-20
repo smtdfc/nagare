@@ -3,6 +3,7 @@ package modelprovider
 import (
 	"context"
 	"errors"
+	"strings"
 
 	"github.com/smtdfc/nagare/core/datastore/database/repositories"
 	"github.com/smtdfc/nagare/core/domains"
@@ -23,7 +24,27 @@ func (m *Manager) logError(message string, args ...any) {
 	m.logger.Error(message, args...)
 }
 
+// normalizeModels trims, drops empties and de-duplicates model IDs,
+// preserving first-seen order.
+func normalizeModels(models []string) []string {
+	normalized := make([]string, 0, len(models))
+	seen := make(map[string]struct{}, len(models))
+	for _, model := range models {
+		model = strings.TrimSpace(model)
+		if model == "" {
+			continue
+		}
+		if _, dup := seen[model]; dup {
+			continue
+		}
+		seen[model] = struct{}{}
+		normalized = append(normalized, model)
+	}
+	return normalized
+}
+
 func (m *Manager) AddProvider(ctx context.Context, entity *domains.ModelProvider) (*domains.ModelProvider, error) {
+	entity.Models = normalizeModels(entity.Models)
 	err := m.modelProviderRepo.Create(ctx, entity)
 	if err != nil {
 		m.logError("add model provider failed", "err", err)
@@ -57,15 +78,21 @@ func (m *Manager) ListProviders(ctx context.Context) ([]*domains.ModelProvider, 
 }
 
 func (m *Manager) UpdateProvider(ctx context.Context, entity *domains.ModelProvider) (*domains.ModelProvider, error) {
+	existing, err := m.GetProvider(ctx, entity.ID)
+	if err != nil {
+		return nil, err
+	}
 	if entity.APIKey == "" {
-		existing, err := m.GetProvider(ctx, entity.ID)
-		if err != nil {
-			return nil, err
-		}
 		entity.APIKey = existing.APIKey
 	}
+	// A nil Models list means "not sent": keep the manually added models
+	// so plain provider edits do not wipe them.
+	if entity.Models == nil {
+		entity.Models = existing.Models
+	}
+	entity.Models = normalizeModels(entity.Models)
 
-	err := m.modelProviderRepo.Update(ctx, entity)
+	err = m.modelProviderRepo.Update(ctx, entity)
 	if errors.Is(err, repositories.ErrNotFound) {
 		return nil, apperrors.ErrModelProviderNotFound
 	}
@@ -112,12 +139,43 @@ func (m *Manager) GetAdapter(ctx context.Context, id string) (adapters.Adapter, 
 }
 
 func (m *Manager) GetModels(ctx context.Context, id string) ([]string, error) {
+	entity, err := m.GetProvider(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	manual := normalizeModels(entity.Models)
+
 	adapter, err := m.GetAdapter(ctx, id)
 	if err != nil {
 		return nil, err
 	}
+	if adapter == nil {
+		return manual, nil
+	}
 
-	return adapter.GetModels(ctx)
+	fetched, err := adapter.GetModels(ctx)
+	if err != nil {
+		if len(manual) > 0 {
+			m.logError("fetch models failed, serving manually added models", "err", err, "id", id)
+			return manual, nil
+		}
+		return nil, err
+	}
+
+	merged := make([]string, 0, len(fetched)+len(manual))
+	seen := make(map[string]struct{}, len(fetched)+len(manual))
+	for _, model := range append(fetched, manual...) {
+		model = strings.TrimSpace(model)
+		if model == "" {
+			continue
+		}
+		if _, dup := seen[model]; dup {
+			continue
+		}
+		seen[model] = struct{}{}
+		merged = append(merged, model)
+	}
+	return merged, nil
 }
 
 // @Injectable
