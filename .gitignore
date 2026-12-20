@@ -33,3 +33,4 @@ dist-ssr
 
 *.nagare_plugin
 pkg
+build

@@ -56,7 +56,7 @@ async fn main() -> Result<(), PluginError> {
     let greet = define_tool(
         "greet_tool",
         "Create a greeting for a person.",
-        |args: GreetArgs| -> Result<GreetResult, PluginError> {
+        |args: GreetArgs| -> Result<GreetResult, String> {
             Ok(GreetResult {
                 message: format!("Hello, {}!", args.name),
             })
