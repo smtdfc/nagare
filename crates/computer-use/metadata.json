@@ -1,0 +1,8 @@
+{
+  "package_name": "nagare.plugin.builtins.computer-use",
+  "name": "Nagare Computer use plugin",
+  "author": "smtdfc",
+  "version": "1.0.0",
+  "api_version": "1",
+  "features": ["plugin_tool"]
+}
