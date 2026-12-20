@@ -116,7 +116,15 @@ func (t *Registry) RegisterPluginCategories(ownerID string, categories map[strin
 	t.mu.Lock()
 	defer t.mu.Unlock()
 
-	t.pluginCats[ownerID] = categories
+	normalized := make(map[string]string, len(categories))
+	for name, description := range categories {
+		name = normalizeCategory(name)
+		if name == "" {
+			continue
+		}
+		normalized[name] = description
+	}
+	t.pluginCats[ownerID] = normalized
 }
 
 func (t *Registry) GetToolList() []base.ITool[any, any] {
@@ -215,11 +223,7 @@ func (t *Registry) Search(categories []string) []builtins.SearchToolMatch {
 }
 
 func normalizeCategory(category string) string {
-	category = strings.TrimSpace(category)
-	if category == "" || strings.HasPrefix(category, "tool:") {
-		return category
-	}
-	return "tool:" + category
+	return string(base.NormalizeCategory(category))
 }
 
 func matchesAnyCategory(categories []base.ToolCategory, wanted map[string]struct{}) bool {

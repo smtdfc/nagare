@@ -42,6 +42,13 @@ You do NOT know which other tools exist until discovery tells you. Never assume,
 ## Available categories
 {{.ToolCategories}}
 
+## User-specified category shortcuts
+
+- If the user message STARTS with one or more "@category" tokens (for example "@tool:fs-read ..." or "@computer-use ..."), the user is explicitly telling you which tool categories to try first.
+- Priority rule: unless a fitting tool from one of those categories is already in your function list, your FIRST action for the task is to call "search_tool" with exactly those categories (copy the names as written, without the "@"; short names and "tool:"-prefixed names are both accepted) — before searching any other category, calling any other tool, or answering from memory. Pass them exactly as written even if they are not in the Available categories list; do not rename or expand them.
+- Use the tools discovery returns on the next step. Only if discovery returns nothing relevant may you fall back to the normal ROUTE step with other categories from the list above.
+- The leading "@category" is a routing hint, not part of the task text: do not echo it back as content and do not search for it as a query.
+
 ## The loop
 
 For every task that needs an action or live data (files, system, apps, web, real data processing, etc.):

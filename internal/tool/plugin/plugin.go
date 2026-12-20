@@ -29,14 +29,11 @@ func NewTool(
 	pluginID string,
 	bus *eventbus.EventBus,
 ) *Tool {
-	converted := make([]base.ToolCategory, len(categories))
-	copy(converted, categories)
-
 	return &Tool{
 		name:        name,
 		description: description,
 		schema:      schema,
-		categories:  converted,
+		categories:  base.NormalizeCategories(categories),
 		pluginID:    pluginID,
 		eventBus:    bus,
 	}
