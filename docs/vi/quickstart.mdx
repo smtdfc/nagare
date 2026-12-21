@@ -2,62 +2,53 @@
 title: "Bắt đầu nhanh"
 ---
 
-Hướng dẫn này sẽ giúp bạn thiết lập Nagare từ đầu và bắt đầu trò chuyện với trợ lý AI chỉ trong vài phút.
+Hướng dẫn này giúp bạn thiết lập Nagare từ đầu và bắt đầu trò chuyện với trợ lý AI chỉ trong vài phút.
 
 <Steps>
-  <Step title="Cài Nagare">
-    Mở terminal (hoặc PowerShell trên Windows) và chạy lệnh tương ứng:
-
-    <Tabs>
-      <Tab title="Linux / macOS">
-        ```bash
-        curl -fsSL https://raw.githubusercontent.com/smtdfc/nagare/main/installers/linux/install.sh | sudo bash
-        ```
-      </Tab>
-      <Tab title="Windows (PowerShell)">
-        ```powershell
-        irm https://raw.githubusercontent.com/smtdfc/nagare/main/installers/window/install.ps1 | iex
-        ```
-      </Tab>
-    </Tabs>
-
-    Kiểm tra lại:
+  <Step title="Build Nagare">
+    Trong thư mục mã nguồn Nagare, build tất cả bằng script đi kèm:
 
     ```bash
-    nagare --version
+    scripts/build.sh
     ```
 
-    Nếu máy báo không tìm thấy lệnh `nagare`, xem cách thêm vào `PATH` tại [Cài đặt](/installation#them-vao-path).
+    Script tạo thư mục `dist/` chứa `nagare-core`, `nagare` (CLI) và `nagare-desktop.AppImage` (trên Linux). Xem [Cài đặt](/installation) để biết cách cài từ bản build cục bộ.
 
   </Step>
-  <Step title="Khởi động Nagare">
+  <Step title="Khởi động phần lõi">
+    Chạy trực tiếp binary phần lõi:
+
     ```bash
-    nagare gateway start
+    nagare-core
     ```
 
-    Nagare sẽ chạy trong cửa sổ terminal hiện tại. Giữ cửa sổ này mở và sử dụng một terminal khác để thực hiện các bước tiếp theo.
+    Nagare chạy trong cửa sổ terminal hiện tại. Giữ cửa sổ này mở và dùng một terminal khác cho các bước tiếp theo.
 
     <Note>
-      Trong lần khởi động đầu tiên, Nagare sẽ tự động tạo khóa bảo mật và lưu khóa vào trình quản lý mật khẩu của hệ thống. Khóa này được sử dụng để tạo mã đăng nhập. Bạn không cần thực hiện thêm thao tác nào.
+      Trong lần khởi động đầu tiên, Nagare tự tạo khóa bảo mật và lưu thành tệp thuần trong `~/.nagare/keys`. Khóa này dùng để ký mã đăng nhập. Bạn không cần làm thêm thao tác nào.
     </Note>
 
   </Step>
   <Step title="Mở giao diện">
+    Mở trình duyệt tại địa chỉ mặc định `http://localhost:9832` (host và cổng cấu hình được bằng `NAGARE_HOST` / `NAGARE_PORT`).
+
+    Nếu giao diện yêu cầu đăng nhập, tạo mã trong terminal khác:
+
     ```bash
-    nagare web
+    nagare auth token
     ```
 
-    Nagare tự tạo mã đăng nhập, mở trình duyệt tại `http://127.0.0.1:3005` và đăng nhập sẵn cho bạn. Bạn không phải gõ gì.
+    Rồi dán mã vào ô đăng nhập. Mã có hiệu lực 48 giờ mặc định.
 
   </Step>
   <Step title="Thêm nhà cung cấp mô hình">
-    Nagare cần một "bộ não" để trả lời. Vào **Settings → Model providers**, thêm một nhà cung cấp **OpenAI**, **Google** hoặc dịch vụ tương thích, dán API key rồi chọn mô hình.
+    Nagare cần một "bộ não" để trả lời. Vào **Settings → Providers**, thêm nhà cung cấp **OpenAI**, dán API key rồi thêm mô hình.
 
-    Chưa có API key? Xem [Nhà cung cấp mô hình](/guides/model-providers) để biết cách chọn dịch vụ.
+    Chưa có API key? Xem [Nhà cung cấp mô hình](/guides/model-providers) để biết cách cấu hình.
 
   </Step>
   <Step title="Chọn mô hình mặc định">
-    Vào **Settings → General**, chọn **Default model**. Đây là mô hình Nagare dùng cho các cuộc trò chuyện mới.
+    Vào **Settings → Conversation**, chọn **Default model** (và tùy chọn **Summary model**). Đây là mô hình Nagare dùng cho các cuộc trò chuyện mới.
   </Step>
   <Step title="Trò chuyện thử">
     Tạo một cuộc trò chuyện mới và thử:
@@ -73,12 +64,4 @@ Hướng dẫn này sẽ giúp bạn thiết lập Nagare từ đầu và bắt 
 
 ## Khắc phục sự cố
 
-Nếu gặp sự cố trong quá trình thiết lập hoặc sử dụng Nagare, hãy chạy lệnh sau để kiểm tra trạng thái hệ thống:
-
-```bash
-nagare doctor
-```
-
-Nagare sẽ tự động kiểm tra các thành phần và hiển thị những vấn đề cần được xử lý.
-
-Để biết thêm thông tin, xem hướng dẫn [Khắc phục sự cố](/troubleshooting).
+Nếu gặp sự cố, xem [Khắc phục sự cố](/troubleshooting) để kiểm tra nhật ký, cổng và mã đăng nhập.

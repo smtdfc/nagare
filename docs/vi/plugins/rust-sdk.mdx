@@ -1,13 +1,13 @@
 ---
 title: "SDK Rust"
-description: "Hướng dẫn phát triển plugin Nagare bằng Rust với crate nagare_plugin."
+description: "Hướng dẫn phát triển plugin Nagare bằng Rust với crate plugin-sdk."
 ---
 
 Trang này hướng dẫn bạn xây dựng một plugin Rust đơn giản, bổ sung công cụ tạo lời chào cho Nagare. Bạn chỉ cần có kiến thức cơ bản về Rust.
 
 ## Chuẩn bị
 
-Crate `nagare_plugin` được cung cấp trong kho mã nguồn Nagare. Thêm các dependency sau vào `Cargo.toml`:
+Crate `plugin-sdk` nằm trong workspace của kho mã nguồn Nagare tại `crates/plugin-sdk`. Thêm nó vào `Cargo.toml` của plugin cùng các dependency thường dùng:
 
 ```toml Cargo.toml
 [package]
@@ -16,8 +16,9 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-nagare_plugin = { git = "https://github.com/smtdfc/nagare" }
+plugin-sdk = { path = "../crates/plugin-sdk" }
 tokio = { version = "1", features = ["full"] }
+tokio-util = "0.7"
 serde = { version = "1", features = ["derive"] }
 schemars = "0.8"
 ```
@@ -30,10 +31,12 @@ Ví dụ sau định nghĩa công cụ `greet_tool`. Công cụ nhận tên mộ
 
 ```rust src/main.rs
 use std::collections::HashMap;
+use std::sync::Arc;
 
-use nagare_plugin::{PluginClient, PluginError, define_tool};
+use plugin_sdk::{PluginClient, PluginError, define_tool};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
+use tokio_util::sync::CancellationToken;
 
 const METADATA: &str = include_str!("../metadata.json");
 
@@ -64,23 +67,22 @@ async fn main() -> Result<(), PluginError> {
         vec!["greeting".to_string()],
     );
 
-    let c = client.clone();
-    client
-        .start(|| async move {
-            if c.handshake().await.is_err() {
-                return;
-            }
+    let client = client.with_on_start(|c: Arc<PluginClient>| async move {
+        if c.handshake().await.is_err() {
+            return;
+        }
 
-            let mut categories = HashMap::new();
-            categories.insert(
-                "greeting".to_string(),
-                "Công cụ tạo lời chào".to_string(),
-            );
-            let _ = c.register_tool_categories(categories).await;
+        let mut categories = HashMap::new();
+        categories.insert(
+            "greeting".to_string(),
+            "Công cụ tạo lời chào".to_string(),
+        );
+        let _ = c.register_tool_categories(categories).await;
 
-            let _ = c.register_plugin_tool(greet).await;
-        })
-        .await
+        let _ = c.register_plugin_tool(greet).await;
+    });
+
+    client.start(CancellationToken::new()).await
 }
 ```
 
@@ -90,23 +92,20 @@ async fn main() -> Result<(), PluginError> {
 nagare plugin build
 ```
 
-Lệnh này thực thi `cargo build --release --target-dir build`, sau đó đóng gói tệp thực thi thành gói plugin `.nagare_plugin`.
+Lệnh này thực thi `cargo build --release`, sau đó đóng gói tệp thực thi thành gói plugin `.nagare_plugin`.
 
 ## Tham chiếu API
 
-| Hàm                                                    | Công dụng                                                                                                                                                                 |
-| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PluginClient::new()`                                  | Tạo client kết nối tới Nagare và trả về `Arc<PluginClient>`. Khi chạy plugin, Nagare cung cấp các biến môi trường `NAGARE_PLUGIN_LOG_FILE` và `NAGARE_PLUGIN_CONFIG_DIR`. |
-| `load_metadata(raw)`                                   | Nạp và kiểm tra nội dung `metadata.json`.                                                                                                                                 |
-| `start(on_start)`                                      | Kết nối tới Nagare, thực thi callback `on_start`, sau đó chờ cho đến khi kết nối đóng.                                                                                    |
-| `handshake()`                                          | Thực hiện bắt tay với Nagare. Phải gọi hàm này trước các lệnh giao tiếp khác trong `on_start`.                                                                            |
-| `define_tool(name, description, callback, categories)` | Định nghĩa công cụ. Kiểu dữ liệu đầu vào phải triển khai `Deserialize` và `JsonSchema`; kiểu dữ liệu kết quả phải triển khai `Serialize`.                                 |
-| `register_plugin_tool(tool)`                           | Đăng ký công cụ với Nagare. Yêu cầu quyền `plugin_tool`.                                                                                                                  |
-| `register_tool_categories(map)`                        | Đăng ký các nhóm công cụ theo ánh xạ tên → mô tả.                                                                                                                         |
-| `prepare_chat_channel(channel_id)`                     | Tạo hoặc mở lại kênh trò chuyện. Yêu cầu quyền `chat`.                                                                                                                    |
-| `send_chat_message(channel_id, text)`                  | Gửi tin nhắn tới Nagare.                                                                                                                                                  |
-| `reset_chat_channel(channel_id)`                       | Đặt lại kênh trò chuyện để bắt đầu phiên mới.                                                                                                                             |
-| `set_on_received_chat_message(cb)`                     | Đăng ký callback `Fn(channel_id: String, chunk: String)` để nhận các phần tin nhắn ở định dạng JSON.                                                                      |
-| `config_dir()`                                         | Trả về đường dẫn thư mục cấu hình riêng của plugin.                                                                                                                       |
+| Hàm | Công dụng |
+| --- | --- |
+| `PluginClient::new()` | Tạo client và trả về `Arc<PluginClient>`. Đọc các biến môi trường `NAGARE_PLUGIN_LOG_FILE`, `NAGARE_PLUGIN_CONFIG_DIR`, `NAGARE_PLUGIN_DATA_DIR` do Nagare cấp. |
+| `load_metadata(raw)` | Nạp và kiểm tra nội dung `metadata.json`. |
+| `with_on_start(on_start)` | Đăng ký callback chạy khi kết nối thiết lập xong; trả về chính client để nối chuỗi. |
+| `start(self:&Arc<Self>, cancel)` | Kết nối tới Nagare, thực thi callback đã đăng ký qua `with_on_start`, rồi chờ cho đến khi kết nối đóng hoặc token `cancel` bị hủy. |
+| `handshake()` | Bắt tay với Nagare. Gọi trước các lệnh giao tiếp khác trong `on_start`. |
+| `define_tool(name, description, callback, categories)` | Định nghĩa công cụ. Đầu vào triển khai `Deserialize` + `JsonSchema`; đầu ra triển khai `Serialize`. |
+| `register_plugin_tool(tool)` | Đăng ký công cụ. Yêu cầu quyền `plugin_tool`. |
+| `register_tool_categories(map)` | Đăng ký nhóm công cụ theo ánh xạ tên → mô tả. |
+| `config_dir()` / `data_dir()` / `log_file()` | Đường dẫn thư mục cấu hình, thư mục dữ liệu và tệp nhật ký riêng của plugin. |
 
-Mỗi lần gọi công cụ có thời gian chờ tối đa 60 giây.
+Lưu ý: `plugin-sdk` hiện chỉ hỗ trợ đăng ký công cụ và nhóm công cụ; SDK không cung cấp API kênh trò chuyện (chat). Muốn tích hợp kênh trò chuyện như Telegram, hãy dùng [SDK Go](/plugins/go-sdk).

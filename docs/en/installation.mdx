@@ -4,124 +4,59 @@ title: "Installation"
 
 ## Prerequisites
 
-Before installing Nagare, make sure your system meets these requirements:
+- **Operating system:** Linux is the only platform with an install script. Builds for other platforms come from building the desktop app yourself (see below).
+- **API key:** An OpenAI API key (or a key for an OpenAI-compatible endpoint using the Responses API). See [Model providers](/en/guides/model-providers).
+- **Build tools (only if building from source):** Go, Rust, Node/pnpm. See `scripts/build.sh`.
 
-- **Operating system:** 64-bit Linux, macOS, or Windows on x86-64 (Intel/AMD) or ARM64.
-- **API key:** An API key from a supported AI model provider, such as OpenAI, Google, or a compatible service.
-- **Keychain:** Your operating system's keychain must be installed and working. Nagare uses it to store the security key. On Linux, common keychains include GNOME Keyring and KWallet.
+## Build from source
 
-## Install with one command
+Nagare is built with `scripts/build.sh`, run from the repository root:
 
-Nagare provides an automatic install script for Linux, macOS, and Windows. Choose the command for your operating system.
+1. Copies `resources/*` into `./dist/resources`.
+2. Generates TypeScript code (`scripts/gen-ts.sh`).
+3. Runs `dix wire` in `internal/`, then `go build` to produce `./dist/nagare-core`.
+4. Builds the CLI to `./dist/nagare`.
+5. Runs `pnpm tauri build` in `client/desktop` and copies the AppImage to `./dist/nagare-desktop.AppImage`.
 
-<Tabs>
-  <Tab title="Linux / macOS">
-
-    ```bash
-    curl -fsSL https://raw.githubusercontent.com/smtdfc/nagare/main/installers/linux/install.sh | sudo bash
-    ```
-
-  </Tab>
-  <Tab title="Windows (PowerShell)">
-
-    ```powershell
-    irm https://raw.githubusercontent.com/smtdfc/nagare/main/installers/window/install.ps1 | iex
-    ```
-
-  </Tab>
-</Tabs>
-
-The install script performs the following steps:
-
-1. **Download Nagare:** Downloads the latest version from [GitHub Releases](https://github.com/smtdfc/nagare/releases).
-2. **Install the programs:** Installs three executables into `$HOME/.local/bin`:
-   - `nagare`: The command-line interface (CLI).
-   - `nagare-gateway`: The background process that handles requests.
-   - `nagare-desktop`: The desktop app.
-3. **Install assets:** Copies bundled assets into `~/.nagare/assets/`, including built-in plugins, core plugins, and the web UI.
-4. **Install the module:** Installs the `nagare_vector` memory module into `~/.nagare/modules`.
+```bash
+./scripts/build.sh
+```
 
 <Note>
-  If your current working directory contains `./dist/nagare`, the installer uses
-  the local build instead of downloading a release from GitHub. This is useful
-  when you build Nagare from source.
+  Known limitations in the current tree: the Cargo workspace references a `crates/computer-use` crate that is not present, and the release workflow references a `scripts/prepare.sh` that is not present. Rust/release builds may fail until those are restored.
 </Note>
 
-## Add Nagare to PATH {#add-to-path}
+## Install (local, Linux)
 
-If your terminal doesn't recognize the `nagare` command, add the install directory to your `PATH` environment variable.
+`scripts/install/linux.sh` installs from a local `./dist` directory in the current working directory — it does not download anything. Run it from the repository root after building:
 
-**Bash:**
+```bash
+./scripts/install/linux.sh
+```
+
+It installs `nagare-core` and `nagare` into `~/.local/bin`, the desktop AppImage into `~/.local/share/nagare/` (symlinked as `~/.local/bin/nagare-desktop`), and a `.desktop` entry. If `./dist` is missing, the script exits without installing.
+
+## Add Nagare to PATH
 
 ```bash
 echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc
 source ~/.bashrc
 ```
 
-**Zsh:**
+Use `~/.zshrc` instead if you use zsh.
 
-If you use Zsh, replace `~/.bashrc` with `~/.zshrc` in the commands above.
-
-## Verify the installation
-
-After installation finishes, run these commands to check the version and system health:
+## Run Nagare
 
 ```bash
-nagare --version
-nagare doctor
+nagare-core                       # background core, port 9832 by default
+nagare auth token                 # prints a token valid 48h by default
+nagare-desktop                    # desktop app (same UI), expects core on 9832
 ```
 
-If Nagare hasn't been started yet, `nagare doctor` may report that the Gateway isn't running. This is normal after installation. Start the Gateway with:
-
-```bash
-nagare gateway start
-```
-
-## Use the desktop app {#desktop-app}
-
-To use Nagare in its own application window instead of the browser, launch:
-
-```bash
-nagare-desktop
-```
-
-The desktop app uses the same UI as the web version.
-
-For automatic sign-in, the app supports two environment variables:
-
-| Environment variable | Description                                              |
-| -------------------- | -------------------------------------------------------- |
-| `NAGARE_GATEWAY_URL` | Address of the running Gateway, for example `http://localhost:9832`. |
-| `NAGARE_AUTH_TOKEN`  | An auth token generated with `nagare auth token`.        |
-
-Example:
-
-```bash
-nagare auth token
-# Your token is: <TOKEN>
-
-NAGARE_GATEWAY_URL=http://localhost:9832 \
-NAGARE_AUTH_TOKEN="<TOKEN>" \
-nagare-desktop
-```
-
-If you'd rather not set environment variables, launch the desktop app and paste the auth token on the sign-in screen instead.
-
-## Where data is stored
-
-Nagare stores user data in the `~/.nagare` directory.
-
-See [Configuration](/en/guides/configuration) for the environment variables Nagare reads and how they affect where it listens and connects.
+On first run the core creates `~/.nagare` (keys as plain files under `~/.nagare/keys/`). See [Configuration](/en/guides/configuration) and [Quickstart](/en/quickstart).
 
 ## Uninstall
 
-To remove Nagare completely:
-
-1. Stop the Gateway if it is running.
-2. Delete the installed executables in `$HOME/.local/bin`:
-   - `nagare`
-   - `nagare-gateway`
-   - `nagare-desktop`
-3. Delete the `~/.nagare` data directory.
-
-**Note:** Deleting `~/.nagare` removes all user data, including configuration, databases, plugins, and installed assets.
+1. Stop `nagare-core`.
+2. Remove `~/.local/bin/nagare`, `~/.local/bin/nagare-core`, and `~/.local/bin/nagare-desktop`, plus `~/.local/share/nagare/`.
+3. Delete `~/.nagare` to remove all data (conversations, keys, plugins, logs).

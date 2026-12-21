@@ -15,26 +15,34 @@
         "default": true,
         "groups": [
           {
-            "group": "Bắt đầu",
-            "pages": ["vi/index", "vi/quickstart", "vi/installation"]
+            "group": "B\u1eaft \u0111\u1ea7u",
+            "pages": [
+              "vi/index",
+              "vi/quickstart",
+              "vi/installation",
+              "vi/troubleshooting"
+            ]
           },
           {
-            "group": "Hướng dẫn sử dụng",
+            "group": "H\u01b0\u1edbng d\u1eabn s\u1eed d\u1ee5ng",
             "pages": [
               "vi/guides/model-providers",
               "vi/guides/tools",
               "vi/guides/cronjobs",
               "vi/guides/cli",
               "vi/guides/configuration",
-              "vi/guides/web-ui"
+              "vi/guides/web-ui",
+              "vi/guides/mcp"
             ]
           },
           {
-            "group": "Tích hợp",
-            "pages": ["vi/integrations/telegram"]
+            "group": "T\u00edch h\u1ee3p",
+            "pages": [
+              "vi/integrations/telegram"
+            ]
           },
           {
-            "group": "Phát triển plugin",
+            "group": "Ph\u00e1t tri\u1ec3n plugin",
             "pages": [
               "vi/plugins/overview",
               "vi/plugins/go-sdk",
@@ -49,7 +57,12 @@
         "groups": [
           {
             "group": "Get started",
-            "pages": ["en/index", "en/quickstart", "en/installation"]
+            "pages": [
+              "en/index",
+              "en/quickstart",
+              "en/installation",
+              "en/troubleshooting"
+            ]
           },
           {
             "group": "Guides",
@@ -59,12 +72,15 @@
               "en/guides/cronjobs",
               "en/guides/cli",
               "en/guides/configuration",
-              "en/guides/web-ui"
+              "en/guides/web-ui",
+              "en/guides/mcp"
             ]
           },
           {
             "group": "Integrations",
-            "pages": ["en/integrations/telegram"]
+            "pages": [
+              "en/integrations/telegram"
+            ]
           },
           {
             "group": "Plugin development",

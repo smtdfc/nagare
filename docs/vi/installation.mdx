@@ -4,52 +4,44 @@ title: "Cài đặt"
 
 ## Yêu cầu trước khi cài đặt
 
-Trước khi cài đặt Nagare, hãy đảm bảo hệ thống đáp ứng các yêu cầu sau:
+- **Hệ điều hành:** Linux 64-bit là môi trường cài đặt được hỗ trợ qua script đi kèm; macOS và Windows dùng bản build tương ứng của dự án.
+- **API key:** API key của OpenAI (nhà cung cấp mô hình duy nhất được tích hợp sẵn).
 
-- **Hệ điều hành:** Linux, macOS hoặc Windows phiên bản 64-bit, sử dụng kiến trúc x86-64 (Intel/AMD) hoặc ARM64.
-- **API key:** Một API key từ nhà cung cấp mô hình AI được hỗ trợ, chẳng hạn như OpenAI, Google hoặc một dịch vụ tương thích.
-- **Trình quản lý mật khẩu:** Trình quản lý mật khẩu của hệ điều hành phải được cài đặt và đang hoạt động. Nagare sử dụng thành phần này để lưu trữ khóa xác thực. Trên Linux, các trình quản lý mật khẩu phổ biến bao gồm GNOME Keyring và KWallet.
+## Build từ mã nguồn
 
-## Cài đặt bằng một lệnh
+Trong thư mục mã nguồn Nagare, chạy:
 
-Nagare cung cấp script cài đặt tự động cho Linux, macOS và Windows. Chọn lệnh tương ứng với hệ điều hành của bạn.
+```bash
+scripts/build.sh
+```
 
-<Tabs>
-  <Tab title="Linux / macOS">
+Script thực hiện:
 
-    ```bash
-    curl -fsSL https://raw.githubusercontent.com/smtdfc/nagare/main/installers/linux/install.sh | sudo bash
-    ```
+1. Sinh mã TypeScript (`scripts/gen-ts.sh`).
+2. Biên dịch phần lõi từ `internal/main.go` thành `dist/nagare-core`.
+3. Biên dịch CLI thành `dist/nagare`.
+4. Build ứng dụng desktop bằng Tauri và chép AppImage vào `dist/`.
+5. Chép tài nguyên trong `resources/` vào `dist/resources/`.
 
-  </Tab>
-  <Tab title="Windows (PowerShell)">
+Toàn bộ đầu ra nằm trong thư mục `dist/` cục bộ; không có bước tải bản phát hành từ mạng trong quy trình này.
 
-    ```powershell
-    irm https://raw.githubusercontent.com/smtdfc/nagare/main/installers/window/install.ps1 | iex
-    ```
+## Cài đặt (Linux)
 
-  </Tab>
-</Tabs>
+Sau khi build, chạy script cài đặt từ thư mục gốc của dự án — script đọc bản build cục bộ trong thư mục `dist/`:
 
-Script cài đặt sẽ thực hiện các bước sau:
+```bash
+scripts/install/linux.sh
+```
 
-1. **Tải Nagare:** Tải phiên bản mới nhất từ [GitHub Releases](https://github.com/smtdfc/nagare/releases).
-2. **Cài đặt các chương trình:** Cài đặt ba executable vào `$HOME/.local/bin`:
-   - `nagare`: Giao diện dòng lệnh (CLI).
-   - `nagare-gateway`: Tiến trình nền xử lý các yêu cầu.
-   - `nagare-desktop`: Ứng dụng desktop.
-3. **Cài đặt tài nguyên:** Sao chép các tài nguyên đi kèm vào `~/.nagare/assets/`, bao gồm các plugin tích hợp, plugin lõi và giao diện web.
-4. **Cài đặt module:** Cài đặt module bộ nhớ `nagare_vector` vào `~/.nagare/modules`.
+Script cài:
 
-<Note>
-  Nếu thư mục làm việc hiện tại chứa `./dist/nagare`, trình cài đặt sẽ ưu tiên
-  sử dụng bản build cục bộ thay vì tải phiên bản từ GitHub. Điều này hữu ích khi
-  bạn tự build Nagare từ mã nguồn.
-</Note>
+- `nagare-core` và `nagare` vào `$HOME/.local/bin`.
+- `nagare-desktop` (AppImage) vào `$HOME/.local/bin`, kèm shortcut desktop và icon nếu có.
+- Tài nguyên đi kèm nếu có trong `dist/resources/`.
 
-## Thêm Nagare vào PATH {#them-vao-path}
+## Thêm vào PATH {#them-vao-path}
 
-Nếu terminal không nhận diện được lệnh `nagare`, hãy thêm thư mục cài đặt vào biến môi trường `PATH`.
+Nếu terminal không nhận lệnh `nagare` hay `nagare-core`, thêm `$HOME/.local/bin` vào `PATH`:
 
 **Bash:**
 
@@ -58,70 +50,28 @@ echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc
 source ~/.bashrc
 ```
 
-**Zsh:**
-
-Nếu sử dụng Zsh, thay `~/.bashrc` bằng `~/.zshrc` trong các lệnh trên.
+**Zsh:** thay `~/.bashrc` bằng `~/.zshrc`.
 
 ## Kiểm tra cài đặt
 
-Sau khi hoàn tất cài đặt, chạy các lệnh sau để kiểm tra phiên bản và trạng thái hệ thống:
+Chạy CLI và phần lõi thử rồi mở giao diện tại cổng mặc định:
 
 ```bash
-nagare --version
-nagare doctor
+nagare-core
 ```
 
-Nếu Nagare chưa được khởi động, `nagare doctor` có thể thông báo rằng Gateway chưa hoạt động. Đây là trạng thái bình thường sau khi cài đặt. Khởi động Gateway bằng lệnh:
-
-```bash
-nagare gateway start
-```
-
-## Sử dụng ứng dụng desktop {#ung-dung-desktop}
-
-Nếu muốn sử dụng Nagare trong một cửa sổ ứng dụng riêng thay vì trình duyệt, hãy khởi chạy:
-
-```bash
-nagare-desktop
-```
-
-Ứng dụng desktop sử dụng chung giao diện với phiên bản web.
-
-Để tự động đăng nhập, ứng dụng hỗ trợ hai biến môi trường sau:
-
-| Biến môi trường      | Mô tả                                                     |
-| -------------------- | --------------------------------------------------------- |
-| `NAGARE_GATEWAY_URL` | Địa chỉ Gateway đang chạy, ví dụ `http://localhost:9832`. |
-| `NAGARE_AUTH_TOKEN`  | Mã xác thực được tạo bằng lệnh `nagare auth token`.       |
-
-Ví dụ:
-
-```bash
-nagare auth token
-# Your token is: <TOKEN>
-
-NAGARE_GATEWAY_URL=http://localhost:9832 \
-NAGARE_AUTH_TOKEN="<TOKEN>" \
-nagare-desktop
-```
-
-Nếu không muốn thiết lập các biến môi trường, bạn có thể khởi chạy ứng dụng desktop và nhập mã xác thực trực tiếp tại màn hình đăng nhập.
+Sau đó mở `http://localhost:9832` trên trình duyệt và đăng nhập bằng mã từ `nagare auth token` (xem [Tham chiếu CLI](/reference/cli)).
 
 ## Vị trí lưu trữ dữ liệu
 
-Nagare lưu trữ dữ liệu người dùng trong thư mục `~/.nagare`.
-
-Xem chi tiết cấu trúc thư mục và các vị trí lưu trữ tại [Cấu hình](/reference/configuration#thu-muc-du-lieu).
+Nagare lưu dữ liệu trong `~/.nagare` (đổi bằng `NAGARE_DATA_DIR`). Chi tiết xem [Cấu hình](/reference/configuration#thu-muc-du-lieu).
 
 ## Gỡ cài đặt
 
-Để gỡ bỏ Nagare hoàn toàn:
-
-1. Dừng Gateway nếu đang hoạt động.
-2. Xóa các executable đã cài đặt trong `$HOME/.local/bin`:
-   - `nagare`
-   - `nagare-gateway`
-   - `nagare-desktop`
+1. Dừng tiến trình `nagare-core` đang chạy.
+2. Xóa các executable đã cài trong `$HOME/.local/bin`: `nagare`, `nagare-core`, `nagare-desktop`.
 3. Xóa thư mục dữ liệu `~/.nagare`.
 
-**Lưu ý:** Thao tác xóa `~/.nagare` sẽ xóa toàn bộ dữ liệu người dùng, bao gồm cấu hình, cơ sở dữ liệu, plugin và các tài nguyên đã cài đặt.
+<Warning>
+  Xóa `~/.nagare` sẽ xóa toàn bộ dữ liệu người dùng, bao gồm cấu hình, cơ sở dữ liệu, plugin và khóa bảo mật.
+</Warning>

@@ -1,25 +1,60 @@
 ---
 title: "Configuration"
-description: "The environment variables Nagare uses and what each directory in ~/.nagare is for."
+description: "Environment variables Nagare reads and what each directory in ~/.nagare is for."
 ---
 
-Nagare uses environment variables to determine listen addresses, connection ports, and credentials. Most values are already set for you. Change them only when you want to customize the port, run the UI on another machine, or integrate Nagare into automation.
+Nagare is configured with environment variables, read by `internal/configuration/env.go` when the core (`nagare-core`) starts. Set them before launching the core. The CLI, desktop app, and plugins read their own variables as noted below.
 
-## Environment variables
+## Core (`nagare-core`)
 
-### Nagare Gateway
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `NAGARE_DATA_DIR` | `~/.nagare` | Root directory for all Nagare data (see layout below). |
+| `NAGARE_PORT` | `9832` | Port the core HTTP API listens on. The desktop app reads this too. |
+| `NAGARE_HOST` | (see code default) | Address the core listens on. |
+| `NAGARE_ALLOW_ORIGINS` | `*` | Comma-separated CORS origins allowed to call the API. |
+| `NAGARE_AGENT_POOL_SIZE` | `20` | Maximum number of concurrent agent invocations. |
+| `NAGARE_IPC_SOCKET` | `~/.nagare/nagare.sock` | IPC socket for the core on Linux/macOS (a named pipe on Windows). |
 
-| Variable                    | Default     | Meaning                                                                                                                                                                                                                |
-| --------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `NAGARE_GATEWAY_HOST`       | `localhost` | The address the Gateway listens on. `nagare gateway start --host` sets this variable for you.                                                                                                                          |
-| `NAGARE_GATEWAY_PORT`       | `9832`      | The port the UI and API use to connect to the Gateway.                                                                                                                                                                 |
-| `NAGARE_GATEWAY_PUBLIC_KEY` | —           | The public key used to verify sign-in codes. Nagare sets this variable for you.                                                                                                                                        |
-| `NAGARE_GATEWAY_MODE`       | —           | The Gateway run mode. `nagare gateway start` defaults to `prod`. `debug` also enables the `/metrics` and `/debug/pprof` endpoints for monitoring and performance analysis during development.                             |
+## Plugin processes
 
-### Web UI and desktop app
+Nagare sets these for each plugin process it launches:
 
-| Variable             | Used by                        | Default | Meaning                                                      |
-| -------------------- | ------------------------------ | ------- | ------------------------------------------------------------ |
-| `NAGARE_WEB_UI_PORT` | `nagare web`                   | `3005`  | The port the web UI uses.                                    |
-| `NAGARE_GATEWAY_URL` | `nagare web`, `nagare-desktop` | —       | The URL of the Gateway the UI connects to.                   |
-| `NAGARE_AUTH_TOKEN`  | `nagare-desktop`               | —       | An auth token provided up front when the desktop app starts. |
+| Variable | Meaning |
+| --- | --- |
+| `NAGARE_PLUGIN_SOCKET_PATH` | Path of the plugin IPC socket (`~/.nagare/nagare-plugin.sock` by default). |
+| `NAGARE_PLUGIN_CONNECT_CODE` | Code the plugin presents when connecting. |
+| `NAGARE_PLUGIN_CONFIG_DIR` | The plugin's own configuration directory. |
+| `NAGARE_PLUGIN_DATA_DIR` | The plugin's own data directory. |
+| `NAGARE_PLUGIN_LOG_FILE` | The plugin's log file. |
+
+## Channels
+
+| Variable | Meaning |
+| --- | --- |
+| `NAGARE_TELEGRAM_TOKEN` | Telegram bot token, read by the Telegram plugin at startup. If unset, the plugin falls back to a `token` field in its `config.json`. See [Telegram](/en/integrations/telegram). |
+
+## Data directory layout
+
+Everything lives under `NAGARE_DATA_DIR` (default `~/.nagare`), created by `pkgs/paths/paths.go` at startup:
+
+| Path | Contents |
+| --- | --- |
+| `config.json` | Core configuration file. |
+| `keys/` | Signing/token keys as plain files (mode `0600`). |
+| `configs/` | Configuration subdirectories (`configs/plugins/`, `configs/modules/`). |
+| `databases/main.db` | SQLite database (under `databases/`). |
+| `uploads/` | Uploaded files. |
+| `logs/` | Core logs; `logs/plugins/` and `logs/modules/` hold plugin/module logs. |
+| `temp/` | Temporary files. |
+| `credentials/` | Credential storage directory. |
+| `trusted/` | Trusted Ed25519 public keys for verifying signed plugins. See [Plugin signing](/en/plugins/signing). |
+| `plugins/` (plus `configs/plugins/`, `data/plugins/`) | Installed plugin packages, per-plugin config, and data. |
+| `modules/` (plus `configs/modules/`, `data/modules/`) | External modules, their config, logs, and data. |
+| `artifacts/` | Files produced by tools, e.g. screenshots. |
+| `resources/` | Bundled static resources. |
+| `nagare-plugin.sock` | Plugin IPC socket (Linux/macOS). |
+
+<Warning>
+  Keys in `keys/` are plain files. Protect `~/.nagare` with normal filesystem permissions; there is no OS credential-store integration.
+</Warning>

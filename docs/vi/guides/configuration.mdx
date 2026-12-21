@@ -1,25 +1,45 @@
 ---
 title: "Cấu hình"
-description: "Danh sách biến môi trường Nagare sử dụng và ý nghĩa của từng thư mục trong ~/.nagare."
+description: "Danh sách biến môi trường Nagare sử dụng và ý nghĩa của từng thư mục trong thư mục dữ liệu."
 ---
 
-Nagare sử dụng các biến môi trường để xác định địa chỉ lắng nghe, cổng kết nối và thông tin xác thực. Hầu hết các giá trị đã được thiết lập sẵn. Bạn chỉ cần thay đổi chúng khi muốn tùy chỉnh cổng, chạy giao diện trên một máy khác hoặc tích hợp Nagare vào quy trình tự động hóa.
+Nagare dùng biến môi trường để xác định thư mục dữ liệu, địa chỉ lắng nghe và cổng kết nối. Hầu hết giá trị đã có mặc định phù hợp; bạn chỉ cần đổi khi muốn tùy chỉnh cổng, thư mục dữ liệu hoặc giới hạn tài nguyên.
 
 ## Biến môi trường
 
-### Nagare Gateway
+### Phần lõi
 
-| Biến                        | Mặc định    | Ý nghĩa                                                                                                                                                                                                                  |
-| --------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `NAGARE_GATEWAY_HOST`       | `localhost` | Địa chỉ mà Gateway lắng nghe. Lệnh `nagare gateway start --host` tự thiết lập biến này.                                                                                                                                  |
-| `NAGARE_GATEWAY_PORT`       | `9832`      | Cổng mà giao diện và API sử dụng để kết nối tới Gateway.                                                                                                                                                                 |
-| `NAGARE_GATEWAY_PUBLIC_KEY` | —           | Khóa công khai dùng để xác minh mã đăng nhập. Nagare tự thiết lập biến này.                                                                                                                                              |
-| `NAGARE_GATEWAY_MODE`       | —           | Chế độ chạy của Gateway. Lệnh `nagare gateway start` mặc định đặt giá trị `prod`. Giá trị `debug` bật thêm các endpoint `/metrics` và `/debug/pprof` phục vụ giám sát và phân tích hiệu năng trong quá trình phát triển. |
+| Biến | Mặc định | Ý nghĩa |
+| --- | --- | --- |
+| `NAGARE_DATA_DIR` | `~/.nagare` | Thư mục dữ liệu: cấu hình, cơ sở dữ liệu, khóa, nhật ký và plugin. |
+| `NAGARE_HOST` | — | Địa chỉ phần lõi lắng nghe. |
+| `NAGARE_PORT` | `9832` | Cổng giao diện và API kết nối tới. |
+| `NAGARE_ALLOW_ORIGINS` | — | Danh sách origin được phép kết nối tới API. |
+| `NAGARE_AGENT_POOL_SIZE` | `20` | Kích thước pool agent xử lý yêu cầu đồng thời. |
+| `NAGARE_IPC_SOCKET` | — | Đường dẫn socket IPC nội bộ. |
 
-### Giao diện web và ứng dụng desktop
+### Plugin {#bien-moi-truong-plugin}
 
-| Biến                 | Được sử dụng bởi               | Mặc định | Ý nghĩa                                                          |
-| -------------------- | ------------------------------ | -------- | ---------------------------------------------------------------- |
-| `NAGARE_WEB_UI_PORT` | `nagare web`                   | `3005`   | Cổng mà giao diện web sử dụng.                                   |
-| `NAGARE_GATEWAY_URL` | `nagare web`, `nagare-desktop` | —        | URL của Gateway mà giao diện kết nối tới.                        |
-| `NAGARE_AUTH_TOKEN`  | `nagare-desktop`               | —        | Token xác thực được cung cấp sẵn khi khởi chạy ứng dụng desktop. |
+Nagare cấp cho mỗi plugin các biến sau:
+
+| Biến | Ý nghĩa |
+| --- | --- |
+| `NAGARE_PLUGIN_SOCKET_PATH` | Đường dẫn socket để plugin kết nối tới phần lõi. |
+| `NAGARE_PLUGIN_CONNECT_CODE` | Mã kết nối một lần dùng khi plugin bắt tay. |
+| `NAGARE_PLUGIN_CONFIG_DIR` | Thư mục cấu hình riêng của plugin. |
+| `NAGARE_PLUGIN_DATA_DIR` | Thư mục dữ liệu riêng của plugin. |
+| `NAGARE_PLUGIN_LOG_FILE` | Tệp nhật ký của plugin. |
+
+### Tích hợp
+
+| Biến | Ý nghĩa |
+| --- | --- |
+| `NAGARE_TELEGRAM_TOKEN` | Bot token cho plugin Telegram (có thể thay bằng trường `token` trong `config.json` của plugin). |
+
+## Thư mục dữ liệu {#thu-muc-du-lieu-mat}
+
+Thư mục dữ liệu mặc định là `~/.nagare`, gồm các thư mục con như `keys` (khóa bảo mật dạng tệp thuần), `logs`, thư mục plugin và nơi chứa cơ sở dữ liệu. Đổi vị trí bằng `NAGARE_DATA_DIR`.
+
+## Khóa bảo mật
+
+Khóa ký mã đăng nhập được Nagare lưu thành tệp thuần trong thư mục `keys` thuộc thư mục dữ liệu (mặc định `~/.nagare/keys`), không dùng trình quản lý mật khẩu của hệ điều hành.

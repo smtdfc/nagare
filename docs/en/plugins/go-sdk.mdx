@@ -117,7 +117,6 @@ Plugin startup uses the APIs in this order:
 | `RegisterPluginTool(ctx, tool)`                                 | Registers the tool with Nagare. Requires the `plugin_tool` permission.                                                                         |
 | `RegisterToolCategories(ctx, map[string]string)`                | Registers new tool groups as `name → description`. Nagare uses this information to categorize and find tools.                                  |
 
-Each tool call has a timeout of **60 seconds**.
 
 ### Chat channel integration (the `chat` permission)
 
@@ -134,6 +133,7 @@ Each tool call has a timeout of **60 seconds**.
 
 | API / Field                        | Function                                                                                                                                                                     |
 | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Notify(ctx, NotificationRequest{Title, Body, Level, Type})` | Sends a notification to the user. |
 | `GetListModelProvider(ctx)`        | Returns the configured model providers as `map[id]name`. Requires the `model_provider` permission.                                                                           |
 | `InjectSystemPrompt(ctx, content)` | Injects the plugin's own instructions into the system prompt. Content is capped at 64 KiB and replaces previously injected instructions. Requires the `system_prompt` permission. Inject again after the connection is re-established. |
 | `ClearSystemPrompt(ctx)`           | Removes the instructions injected by the plugin.                                                                                                                             |

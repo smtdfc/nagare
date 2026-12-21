@@ -3,85 +3,46 @@ title: "Web UI"
 description: "Open the UI, sign in, and manage your conversations with Nagare."
 ---
 
-The web UI is where you chat and adjust settings. The desktop app uses the same UI, so everything you know from the web works there too.
-
-## Open the UI
-
-Start Nagare first:
+The web UI is packaged as the `nagare-desktop` Tauri desktop app (`client/desktop`, UI in `client/ui`). There is no separate web-server command: start `nagare-core` (default port `9832`, `NAGARE_PORT`), launch `nagare-desktop`, and sign in with a token.
 
 ```bash
-nagare gateway start
+nagare-core
+nagare auth token   # paste this on the sign-in screen; valid 48h by default
+nagare-desktop
 ```
 
-Then open the UI:
+The desktop app expects the core at `http://localhost:9832` (it reads `NAGARE_PORT`).
 
-```bash
-nagare web
-```
+## Sessions
 
-By default, this command:
-
-- Opens the UI at `http://127.0.0.1:3005`.
-- Creates a sign-in code for you.
-- Opens your browser and signs you in. Nagare then removes the code from the address bar so others can't see it.
-
-A few common options:
-
-```bash
-# Change the UI port
-nagare web --addr 127.0.0.1:8080
-
-# Only print the sign-in URL, don't open the browser
-nagare web --no-open
-
-# Connect to Nagare running on another machine
-nagare web --gateway http://192.168.1.10:9832
-```
-
-See the full list in the [CLI reference](/en/guides/cli#nagare-web).
-
-## Sign in manually
-
-If the UI asks you to sign in:
-
-1. Generate a code:
-   ```bash
-   nagare auth token
-   ```
-2. Open `http://127.0.0.1:3005` and paste the code into the sign-in field.
-3. If Nagare runs at a different address, click **Advanced** and enter that address.
-
-<Info>
-  Sign-in codes are valid for **60 hours**. When one expires, generate a new one with `nagare auth token`.
-</Info>
-
-## Chat
-
-Each conversation is its own **session**, with its own title, model, and history. In the UI you can:
+Each conversation is a **session**. Available actions:
 
 | Action | What it does |
 | --- | --- |
-| New session | Start a new conversation with the default model. |
-| Change model | Use a different model for this conversation only. |
-| Cancel | Stop the answer that is being written. |
-| Compact | Summarize a long conversation so Nagare doesn't get overloaded. |
-| Duplicate | Make a copy of the conversation. |
-| Archive | Move it out of the main list without deleting it. |
+| Create | Start a new conversation with the default model. |
+| List / Get | Browse sessions and load one. |
+| Update / Rename | Change session settings or title. |
 | Delete | Delete the conversation and its history. |
-
-Nagare answers as it writes, so you don't have to wait for the whole response before seeing the content.
-
-## Approve actions
-
-When Nagare wants to do something risky — delete a file, shut down the machine, end a process — the UI shows a box where you can approve or reject it. See [Tools](/en/guides/tools#tool-approval).
+| History / Snapshot | Load message history or a conversation snapshot. |
+| Send | Send a message and stream the reply. |
+| Cancel | Stop the in-flight invocation. |
+| Switch model | Change the model for this conversation only. |
+| Compact | Summarize a long conversation to fit context. |
+| Approve | Approve/reject a pending tool-approval request. |
 
 ## Settings pages
 
 | Page | Contents |
 | --- | --- |
-| **General** | Default model and summary model. |
-| **Model providers** | Add, view, and delete model providers. |
-| **Credentials** | Store API keys to reuse across providers. |
-| **Plugins** | Install, update, enable/disable, and remove plugins, and view their status. |
+| **Conversation** | Default model and summary model. |
+| **Providers** | Add/edit/delete model providers (API key lives on the provider). |
+| **Channels** | Connected chat channels (e.g. Telegram). See [MCP & more](/en/guides/mcp) for an overview. |
+| **Plugins** | Install, update, enable/disable, remove plugins, view status. |
+| **MCP** | Manage MCP servers and their tools. See [MCP](/en/guides/mcp). |
+| **Usage** | Token/usage summaries, overall and per session. |
+| **Status** | System status. |
+| **Logs** | Application logs. |
 
-See [Model providers](/en/guides/model-providers) and [Plugin overview](/en/plugins/overview).
+Top-level pages outside Settings: **Notifications** (list, unread count, mark read, delete) and **Cron jobs** (list, enable/disable, delete).
+
+See [Model providers](/en/guides/model-providers), [Tools](/en/guides/tools), and [Approval](/en/guides/tools#tool-approval).

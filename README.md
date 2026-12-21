@@ -32,64 +32,31 @@ It runs quietly in the background on your computer (Linux, macOS, Windows), help
 
 ## Quick Start
 
-### 1. Install Nagare
+### 1. Build and install Nagare
 
-#### Linux & macOS
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/smtdfc/nagare/main/installers/linux/install.sh | sudo bash
-```
-
-#### Windows (PowerShell)
-
-```powershell
-irm https://raw.githubusercontent.com/smtdfc/nagare/main/installers/window/install.ps1 | iex
-```
-
----
-
-### 2. Start the Gateway Service
-
-Start the Nagare Gateway:
+Nagare is built from source with `scripts/build.sh` (wire -> `dist/nagare-core`, CLI -> `dist/nagare`, `pnpm tauri build` -> AppImage). The only install script, `scripts/install/linux.sh`, installs from that local `./dist`:
 
 ```bash
-nagare gateway start
+./scripts/build.sh
+./scripts/install/linux.sh   # installs nagare-core + nagare to ~/.local/bin, AppImage symlinked as nagare-desktop
 ```
 
-To stop it at any time:
+### 2. Start the core
+
+The background core is a separate binary, run directly:
 
 ```bash
-nagare gateway stop
+nagare-core   # listens on port 9832 by default (NAGARE_PORT)
 ```
 
----
-
-### 3. Open the Web Dashboard
-
-Launch the web UI:
+### 3. Open the desktop app and sign in
 
 ```bash
-nagare web
+nagare-desktop
+nagare auth token   # paste on the sign-in screen; valid 48h by default (--ttl to change)
 ```
 
-The dashboard opens in your browser already signed in: the CLI generates a token
-and hands the gateway URL to the UI. Use `--no-open` to print the sign-in URL
-instead, or `--gateway http://host:9832` when the gateway runs on another
-machine.
-
-To open the dashboard manually, visit [http://localhost:3005](http://localhost:3005)
-and paste a token. The gateway defaults to `http://localhost:9832`; use the
-**Advanced** link on the sign-in page to point somewhere else.
-
----
-
-### 4. Create an Auth Token
-
-Generate a token for local API or script access:
-
-```bash
-nagare auth token
-```
+The desktop app (Tauri-packaged web UI) expects the core at `http://localhost:9832`. To use the API directly, pass the token as a Bearer token.
 
 ---
 
@@ -151,9 +118,9 @@ nagare plugin build --sign plugin-signing-key.pem
 
 The signature is written next to the archive as `<package>.nagare_plugin.sig`. Keep both files together when installing from a local path.
 
-When installing from the web UI or updating an existing plugin, the `.sig` upload field is optional: choose the signature file alongside the package and both are verified together. Without it, the gateway falls back to the `.sig` file next to the package, if any.
+When installing from the web UI or updating an existing plugin, the `.sig` upload field is optional: choose the signature file alongside the package and both are verified together. Without it, Nagare falls back to the `.sig` file next to the package, if any.
 
-The gateway trusts any Ed25519 public key placed in the trusted plugin key folder:
+Nagare trusts any Ed25519 public key placed in the trusted plugin key folder:
 
 ```bash
 mkdir -p ~/.nagare/trusted

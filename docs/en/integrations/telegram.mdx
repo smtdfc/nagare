@@ -15,7 +15,7 @@ The Telegram plugin lets you chat with Nagare over Telegram, receive results fro
 
   </Step>
   <Step title="Configure the bot token">
-    Nagare reads the bot token from the `NAGARE_TELEGRAM_TOKEN` environment variable.
+    Nagare reads the bot token from the `NAGARE_TELEGRAM_TOKEN` environment variable. If that is unset, the plugin falls back to a `token` field in the `config.json` in the plugin config dir (`~/.nagare/configs/plugins/<package>/config.json`).
 
     The plugin only reads environment variables at startup, so set the token **before starting the Gateway**.
 
@@ -23,31 +23,27 @@ The Telegram plugin lets you chat with Nagare over Telegram, receive results fro
       <Tab title="Linux / macOS">
         ```bash
         export NAGARE_TELEGRAM_TOKEN="123456:ABC-your-bot-token"
-        nagare gateway start
+        nagare-core
         ```
       </Tab>
       <Tab title="Windows (PowerShell)">
         ```powershell
         $env:NAGARE_TELEGRAM_TOKEN = "123456:ABC-your-bot-token"
-        nagare gateway start
+        nagare-core
         ```
       </Tab>
     </Tabs>
 
   </Step>
-  <Step title="Install the Telegram plugin">
-    The plugin is bundled with Nagare at:
+  <Step title="Build and install the Telegram plugin">
+    The Telegram plugin lives in the `plugins/telegram` directory of the Nagare source tree. Build it with the CLI:
 
-    ```text
-    ~/.nagare/assets/plugins/builtins/nagare.plugin.builtins.telegram.nagare_plugin
+    ```bash
+    cd plugins/telegram
+    nagare plugin build
     ```
 
-    Open **Settings → Plugins → Install Plugin** and install the plugin:
-
-    - **Web UI**: Upload the `.nagare_plugin` file at the path above.
-    - **Desktop app**: Enter the full path to the plugin file.
-
-    After installing, enable the plugin to activate it. See [Plugin overview](/en/plugins/overview#manage-plugins).
+    This produces a `.nagare_plugin` package. Install it via **Settings → Plugins → Install Plugin** (upload the file in the UI, or enter its full path in the desktop app), then enable it. See [Plugin overview](/en/plugins/overview#manage-plugins).
 
   </Step>
   <Step title="Start chatting">

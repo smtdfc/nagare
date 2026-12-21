@@ -1,0 +1,19 @@
+---
+title: "MCP"
+description: "Sử dụng máy chủ MCP trong Nagare qua trang cài đặt MCP."
+---
+
+Nagare hỗ trợ kết nối các máy chủ MCP (Model Context Protocol) để bổ sung công cụ và ngữ cảnh từ dịch vụ bên ngoài. Bạn quản lý các máy chủ này trong giao diện, tại **Settings → MCP**.
+
+## Thêm máy chủ MCP
+
+1. Mở giao diện web tại `http://localhost:9832` và đăng nhập.
+2. Vào **Settings → MCP**.
+3. Thêm máy chủ MCP mới và cấu hình thông tin kết nối mà máy chủ yêu cầu.
+4. Lưu cấu hình; Nagare sẽ kết nối và sử dụng máy chủ đó trong các phiên trò chuyện.
+
+## Sử dụng
+
+Sau khi máy chủ MCP được bật, các công cụ mà máy chủ cung cấp xuất hiện trong tập công cụ của Nagare và có thể được chọn tự động khi bạn mô tả yêu cầu bằng ngôn ngữ tự nhiên — giống cách Nagare dùng [công cụ tích hợp](/guides/tools).
+
+Các thao tác rủi ro do công cụ MCP thực hiện vẫn tuân theo [cơ chế phê duyệt](/guides/tools#phe-duyet-cong-cu): Nagare dừng lại hỏi bạn trước khi thực thi.

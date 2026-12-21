@@ -1,81 +1,84 @@
 ---
 title: "Built-in tools"
-description: "Learn what Nagare can do on your computer and how approval works before risky actions run."
+description: "The built-in tool catalog and how approval works before risky actions run."
 ---
 
-Tools let Nagare interact with your system and perform actions on your computer, such as viewing processes, reading and editing files, adjusting the volume, or taking screenshots.
-
-You don't need to memorize tool names or syntax. Just describe what you want in natural language and Nagare picks the right tool.
-
-## How Nagare picks tools {#tool-selection}
-
-Tools are organized into groups by function, such as process management, file operations, or system control.
-
-When a request comes in, Nagare identifies the relevant tool group, then finds and calls the tool it needs within that group. This organization makes tool selection more efficient and lets plugins extend the system by adding new tool groups.
-
-Plugins can also register their own tools. See [Plugin overview](/en/plugins/overview) to learn more.
-
-## Tool list
+Tools let Nagare act on your computer. You describe what you want in natural language; Nagare picks the tool. Tool names below are the real registered names (`internal/tool/builtins/`).
 
 <Note>
-  Tools marked ✅ in the **Approval** column require your confirmation before they
-  run.
+  Approval is per-action inside a tool, not per-tool: e.g. terminating a process in `process_manage`, any `run_command`, and non-GET `http_request` ask first. Approval requests expire after **5 minutes**; if no approval channel is available, the action is refused.
 </Note>
 
-### Process management
+## Process and system
 
-| Tool                  | Function                                                                                                                                  | Approval |
-| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| `list_process_tool`   | List running processes. Filter by RAM or CPU usage or by process name, sort results, and limit how many are returned.                     |          |
-| `create_process_tool` | Launch a program independently of the current terminal session.                                                                            | ✅       |
-| `kill_process_tool`   | Terminate a process by PID.                                                                                                               | ✅       |
+| Tool | Function |
+| --- | --- |
+| `process_manage` | List processes; terminate requires approval. |
+| `run_command` | Run a shell command. Always requires approval. |
+| `get_system_stats` | CPU/memory/disk statistics. |
+| `get_os_info` | Operating system information. |
+| `get_env` | Read an environment variable. |
+| `power_control` | Shut down, restart, sleep, hibernate, sign out. |
+| `volume_control` | Get/set/mute volume. |
+| `brightness_control` | Get/set display brightness. |
+| `get_current_time` | Current date and time. |
+| `get_weather` | Current weather for a city. |
+| `notify` | Show a notification. |
 
-### Files
+## Files
 
-| Tool                        | Function                                                                                                          | Approval |
-| --------------------------- | ----------------------------------------------------------------------------------------------------------------- | -------- |
-| `get_user_directories_tool` | Get paths to common directories such as Home, Downloads, Desktop, Documents, temp, config, and cache.              |          |
-| `list_directory_tool`       | List the contents of a directory.                                                                                 |          |
-| `read_file_tool`            | Read the contents of a text file.                                                                                 |          |
-| `write_file_tool`           | Create or edit a text file.                                                                                       | ✅       |
-| `delete_file_tool`          | Delete a file. This tool doesn't support deleting directories.                                                    | ✅       |
+| Tool | Function |
+| --- | --- |
+| `get_directories` | Paths to common user directories (home, desktop, documents, ...). |
+| `list_directory` | List a directory's contents. |
+| `read_file` | Read a text file. |
+| `write_file` | Create or overwrite a file. |
+| `append_file` | Append to a file. |
+| `edit_file` | Edit part of a file. |
+| `delete_file` | Delete a file. |
+| `copy_file` | Copy a file. |
+| `move_file` | Move/rename a file. |
+| `create_directory` | Create a directory. |
+| `stat_file` | File metadata. |
+| `hash_file` | File checksum. |
+| `archive` | Create or extract archives. |
+| `trash` | Move files to trash. |
 
-### System
+## Search and lookup
 
-| Tool                      | Function                                                                        | Approval |
-| ------------------------- | ------------------------------------------------------------------------------- | -------- |
-| `power_control_tool`      | Shut down, restart, sleep, hibernate, and sign out.                             | ✅       |
-| `volume_control_tool`     | Check, set, mute, or unmute the volume; raise or lower the volume level.         |          |
-| `get_active_display_tool` | Check how many displays are in use.                                             |          |
-| `screenshot_tool`         | Take a screenshot and save the image to `~/.nagare/artifacts`.                  |          |
-| `open_browser_tool`       | Open one or more websites in the default browser.                               | ✅       |
-| `time_tool`               | Query the current date and time, optionally for a given time zone.               |          |
+| Tool | Function |
+| --- | --- |
+| `search_content` | Search text content across files. |
+| `search_files` | Find files by name/pattern. |
+| `search_tool` | Discover tool categories available to the agent (internal tool discovery — not web search). |
+| `http_request` | Make an HTTP request. Non-GET requests require approval. |
+| `download_file` | Download a file to disk. |
 
-### Lookups and research
+## Display, clipboard, apps
 
-| Tool                 | Function                                                          |
-| -------------------- | ------------------------------------------------------------------ |
-| `weather_tool`       | Look up current weather for a location.                            |
-| `search_tool`        | Search for information. Nagare currently uses Wikipedia as the source. |
-| `fetch_content_tool` | Retrieve the full content of a search result.                      |
+| Tool | Function |
+| --- | --- |
+| `clipboard_read` | Read the clipboard. |
+| `clipboard_write` | Write the clipboard. |
+| `get_active_display` | Information about the active display. |
+| `screenshot` | Take a screenshot (saved under `~/.nagare/artifacts`). |
+| `open_browser` | Open URL(s) in the default browser. |
+| `open_path` | Open a file or path with the default application. |
+| `launch_app` | Launch an application. |
 
-### Scheduled jobs
+## Cron jobs, memory, sessions
 
-| Tool                  | Function                                                                                          |
-| --------------------- | -------------------------------------------------------------------------------------------------- |
-| `create_cronjob_tool` | Create a schedule for Nagare to run a task automatically. See [Cron jobs](/en/guides/cronjobs) to learn more. |
+| Tool | Function |
+| --- | --- |
+| `create_cronjob` | Create a scheduled job in the current conversation. See [Cron jobs](/en/guides/cronjobs). |
+| `list_cronjobs` | List cron jobs. |
+| `delete_cronjob` | Delete a cron job. |
+| `set_active_cronjob` | Enable/disable a cron job. |
+| `search_memory` | Search stored memory. |
+| `get_memory_context` | Get memory context relevant to the conversation. |
+| `search_sessions` | Search past sessions. |
+| `get_session_summary` | Summarize a session. |
 
 ## Approval {#tool-approval}
 
-Some actions can significantly affect your system, such as deleting files, ending processes, or shutting down. For these actions, Nagare asks for your approval before running them.
-
-Approval requests are sent through the same chat channel you're using:
-
-- **Web / desktop UI**: An approval dialog appears directly in the conversation.
-- **Telegram**: Nagare sends a message with **Approve** and **Reject** buttons. You can also reply with `/approve <request-id>` or `/reject <request-id>`.
-
-### Things to keep in mind
-
-- **Approval timeout**: A request expires after **5 minutes** if you don't respond. Nagare then skips the action.
-- **No approval channel**: If no channel is available to ask you for confirmation, Nagare refuses to run the action.
-- **Writing and deleting files**: Nagare always asks for extra confirmation before these actions.
+Approval is requested for specific actions inside a tool — for example terminating a process (`process_manage`), every `run_command`, and non-GET `http_request` calls. Requests go through the channel you are chatting on (UI dialog, or Telegram buttons / `/approve` / `/reject`) and expire after **5 minutes** if unanswered.

@@ -117,7 +117,6 @@ Quá trình khởi chạy plugin sử dụng các API theo thứ tự sau:
 | `RegisterPluginTool(ctx, tool)`                                 | Đăng ký công cụ với Nagare. Yêu cầu quyền `plugin_tool`.                                                                                       |
 | `RegisterToolCategories(ctx, map[string]string)`                | Đăng ký các nhóm công cụ mới theo cấu trúc `tên → mô tả`. Nagare sử dụng thông tin này để phân loại và tìm kiếm công cụ.                       |
 
-Mỗi lần gọi công cụ có thời gian chờ tối đa **60 giây**.
 
 ### Tích hợp kênh trò chuyện (quyền `chat`)
 
@@ -137,5 +136,6 @@ Mỗi lần gọi công cụ có thời gian chờ tối đa **60 giây**.
 | `GetListModelProvider(ctx)`        | Trả về danh sách nhà cung cấp mô hình theo cấu trúc `map[id]name`. Yêu cầu quyền `model_provider`.                                                                                             |
 | `InjectSystemPrompt(ctx, content)` | Chèn chỉ dẫn riêng của plugin vào system prompt. Nội dung tối đa 64 KiB và thay thế chỉ dẫn đã chèn trước đó. Yêu cầu quyền `system_prompt`. Phải chèn lại sau khi kết nối được thiết lập lại. |
 | `ClearSystemPrompt(ctx)`           | Gỡ bỏ chỉ dẫn riêng đã chèn bởi plugin.                                                                                                                                                        |
+| `Notify(ctx, NotificationRequest{Title, Body, Level, Type})` | Gửi thông báo tới người dùng Nagare; Yêu cầu quyền `notification` trong `metadata.json`. |
 | `Logger`                           | Ghi nhật ký ra terminal và tệp log của plugin.                                                                                                                                                 |
 | `ConfigDir`, `DataDir`             | Cung cấp đường dẫn đến thư mục cấu hình và dữ liệu riêng của plugin.                                                                                                                           |

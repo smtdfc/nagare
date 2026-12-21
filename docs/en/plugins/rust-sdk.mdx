@@ -1,13 +1,13 @@
 ---
 title: "Rust SDK"
-description: "Build Nagare plugins in Rust with the nagare_plugin crate."
+description: "Build Nagare plugins in Rust with the plugin-sdk crate."
 ---
 
 This page walks you through building a simple Rust plugin that adds a greeting tool to Nagare. You only need basic Rust knowledge to follow along.
 
 ## Prerequisites
 
-The `nagare_plugin` crate is provided in the Nagare source repository. Add these dependencies to `Cargo.toml`:
+The `plugin-sdk` crate lives in the Nagare source repository at `crates/plugin-sdk`. Depend on it by path:
 
 ```toml Cargo.toml
 [package]
@@ -16,7 +16,7 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-nagare_plugin = { git = "https://github.com/smtdfc/nagare" }
+plugin-sdk = { path = "../../crates/plugin-sdk" }  # adjust to your checkout
 tokio = { version = "1", features = ["full"] }
 serde = { version = "1", features = ["derive"] }
 schemars = "0.8"
@@ -31,7 +31,8 @@ This example defines a `greet_tool` tool. The tool takes a person's name and ret
 ```rust src/main.rs
 use std::collections::HashMap;
 
-use nagare_plugin::{PluginClient, PluginError, define_tool};
+use plugin_sdk::{PluginClient, PluginError, define_tool};
+use tokio_util::sync::CancellationToken;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
@@ -66,7 +67,7 @@ async fn main() -> Result<(), PluginError> {
 
     let c = client.clone();
     client
-        .start(|| async move {
+        .with_on_start(|| async move {
             if c.handshake().await.is_err() {
                 return;
             }
@@ -80,6 +81,7 @@ async fn main() -> Result<(), PluginError> {
 
             let _ = c.register_plugin_tool(greet).await;
         })
+        .start(CancellationToken::new())
         .await
 }
 ```
@@ -94,19 +96,18 @@ This command runs `cargo build --release --target-dir build`, then packs the exe
 
 ## API reference
 
-| Function                                               | Purpose                                                                                                                                                                      |
-| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PluginClient::new()`                                  | Creates a client that connects to Nagare and returns an `Arc<PluginClient>`. When the plugin runs, Nagare provides the `NAGARE_PLUGIN_LOG_FILE` and `NAGARE_PLUGIN_CONFIG_DIR` environment variables. |
-| `load_metadata(raw)`                                   | Loads and validates the contents of `metadata.json`.                                                                                                                          |
-| `start(on_start)`                                      | Connects to Nagare, runs the `on_start` callback, then waits until the connection closes.                                                                                     |
-| `handshake()`                                          | Performs the handshake with Nagare. Call it before any other communication in `on_start`.                                                                                      |
-| `define_tool(name, description, callback, categories)` | Defines a tool. The input type must implement `Deserialize` and `JsonSchema`; the result type must implement `Serialize`.                                                      |
-| `register_plugin_tool(tool)`                           | Registers the tool with Nagare. Requires the `plugin_tool` permission.                                                                                                        |
-| `register_tool_categories(map)`                        | Registers tool groups as a name → description map.                                                                                                                            |
-| `prepare_chat_channel(channel_id)`                     | Creates or reopens a chat channel. Requires the `chat` permission.                                                                                                            |
-| `send_chat_message(channel_id, text)`                  | Sends a message to Nagare.                                                                                                                                                    |
-| `reset_chat_channel(channel_id)`                       | Resets the chat channel to start a new conversation.                                                                                                                          |
-| `set_on_received_chat_message(cb)`                     | Registers an `Fn(channel_id: String, chunk: String)` callback to receive message chunks as JSON.                                                                              |
-| `config_dir()`                                         | Returns the path to the plugin's own config directory.                                                                                                                        |
+`PluginClient::new()` returns an `Arc<PluginClient>`. Register your startup hook with `with_on_start(...)` (the callback receives the client), then call `start(self: &Arc<Self>, cancel: CancellationToken)` — it connects, runs the `on_start` hook, and waits until the connection closes or the token is cancelled.
 
-Each tool call has a timeout of 60 seconds.
+| Function | Purpose |
+| --- | --- |
+| `PluginClient::new()` | Creates a client (an `Arc<PluginClient>`). Nagare provides `NAGARE_PLUGIN_SOCKET_PATH`/`CONNECT_CODE`/`CONFIG_DIR`/`DATA_DIR`/`LOG_FILE` at runtime. |
+| `load_metadata(raw)` | Loads and validates `metadata.json` contents. |
+| `with_on_start(cb)` | Registers the async startup callback (usually: `handshake()`, then register tools). |
+| `start(cancel: CancellationToken)` | Connects to Nagare, runs `on_start`, waits for cancellation/close. |
+| `handshake()` | Performs the handshake; call it first inside `on_start`. |
+| `define_tool(name, description, callback, categories)` | Defines a tool. Input: `Deserialize + JsonSchema`; result: `Serialize`. |
+| `register_plugin_tool(tool)` | Registers the tool with Nagare. |
+| `register_tool_categories(map)` | Registers tool groups as a name -> description map. |
+| `config_dir()` / `data_dir()` / `log_file()` | The plugin's own config/data/log paths. |
+
+Note: the Rust SDK has no chat-channel APIs; chat-channel integration is currently a Go SDK feature. See [Go SDK](/en/plugins/go-sdk).
