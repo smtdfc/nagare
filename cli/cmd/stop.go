@@ -1,0 +1,19 @@
+package cmd
+
+import (
+	"github.com/smtdfc/nagare/cli/service"
+	"github.com/spf13/cobra"
+)
+
+var stopCmd = &cobra.Command{
+	Use:   "stop",
+	Short: "Stop the Nagare core started by `nagare start`",
+	Long:  "Stop the nagare-core",
+	RunE: func(_ *cobra.Command, _ []string) error {
+		return service.StopCore()
+	},
+}
+
+func init() {
+	rootCmd.AddCommand(stopCmd)
+}

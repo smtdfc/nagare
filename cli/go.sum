@@ -10,7 +10,6 @@ github.com/google/uuid v1.6.0/go.mod h1:TIyPZe4MgqvfeYDBFedMoGGpEw/LqOeaOT+nhxU+
 github.com/inconshreveable/mousetrap v1.1.0 h1:wN+x4NVGpMsO7ErUn/mUI3vEoE6Jt13X2s0bqwp9tc8=
 github.com/inconshreveable/mousetrap v1.1.0/go.mod h1:vpF70FUmC8bwa3OWnCshd2FqLfsEA9PFc4w1p2J65bw=
 github.com/russross/blackfriday/v2 v2.1.0/go.mod h1:+Rmxgy9KzJVeS9/2gXHxylqXiyQDYRxCVz55jmeOWTM=
-github.com/smtdfc/nagare v1.14.0/go.mod h1:y80uyj7n5TH8Tay/Dah69LevkLVosYrzWr9hRLyLFbo=
 github.com/smtdfc/nagare/pkgs/helpers v0.0.0-20261115224324-89c7489f2a4b h1:3njzG+wSs/6bPUPrrw/ORdnKpEg4ulz/fl4w6P4P8rQ=
 github.com/smtdfc/nagare/pkgs/helpers v0.0.0-20261115224324-89c7489f2a4b/go.mod h1:mSPLUxfOq7lTmlW04bocVvNrsxvvmBwgM1HV1wk9VWs=
 github.com/smtdfc/nagare/pkgs/paths v0.0.0-20261115224324-89c7489f2a4b h1:lohQB7grUDd9tpTcl2ltCpMxRmlcurLJOvOnuUUA5JE=
