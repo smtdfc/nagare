@@ -26,6 +26,7 @@ type PluginClient struct {
 	pendingRequests       map[string]chan *contracts.Payload[any]
 	tools                 []PluginTool
 	OnReceivedChatMessage func(channelID string, chunk string)
+	OnConfigUpdated       func(contracts.ConfigUpdatedEventPayload)
 }
 
 func (p *PluginClient) Start(ctx context.Context, onStart func()) error {
@@ -103,6 +104,16 @@ func (p *PluginClient) handleEvent(payload *contracts.Payload[any]) {
 	case contracts.PluginToolCallEvent:
 		go p.handlePluginToolCall(payload)
 		return
+	case contracts.ConfigUpdatedEvent:
+		data, err := GetData[contracts.ConfigUpdatedEventPayload](payload)
+		if err != nil || data == nil {
+			p.Logger.Warn("failed to parse ConfigUpdatedEvent", "error", err)
+			return
+		}
+		if p.OnConfigUpdated != nil {
+			p.OnConfigUpdated(*data)
+		}
+		return
 	case contracts.ReceivedChatMessageEvent:
 		d, err := GetData[contracts.ReceivedChatMessageEventPayload](payload)
 		if err != nil || d == nil {
@@ -179,6 +190,7 @@ func NewPlugin() *PluginClient {
 		ConnectConfig:         &ConnectConfig{},
 		pendingRequests:       make(map[string]chan *contracts.Payload[any]),
 		OnReceivedChatMessage: func(_ string, _ string) {},
+		OnConfigUpdated:       func(_ contracts.ConfigUpdatedEventPayload) {},
 		Logger:                slog.New(handler),
 		tools:                 make([]PluginTool, 0),
 	}

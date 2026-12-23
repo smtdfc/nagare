@@ -4,7 +4,8 @@
   "author": "smtdfc",
   "version": "1.0.1",
   "api_version": "1",
-  "features": ["chat", "model_provider"],
+  "features": ["chat", "model_provider", "settings"],
+  "config_schema": "config.schema.json",
   "bin": {
     "linux": "bin/nagare-telegram",
     "darwin": "bin/nagare-telegram",

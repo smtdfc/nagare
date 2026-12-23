@@ -20,6 +20,7 @@ func (m *ChannelMapper) ToDto(entity *domains.Channel) *rest.Channel {
 		ExternalID:    entity.ExternalID,
 		IsActive:      entity.IsActive,
 		AllowMessages: entity.AllowMessages,
+		PluginName:    entity.PluginName,
 	}
 }
 

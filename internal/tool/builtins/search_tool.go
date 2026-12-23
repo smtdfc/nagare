@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strings"
 
 	"github.com/smtdfc/nagare/core/tool/base"
 )
@@ -36,7 +37,19 @@ var SearchTool = DefineTool(
 		if !ok {
 			return SearchToolOutput{}, fmt.Errorf("tool registry unavailable")
 		}
-		return SearchToolOutput{Tools: scoped.SearchTools(input.Categories)}, nil
+		categories := make([]string, 0, len(input.Categories))
+		for _, category := range input.Categories {
+			if strings.TrimSpace(category) != "" {
+				categories = append(categories, category)
+			}
+		}
+		// An empty search must promote nothing; the registry treats an
+		// empty category list as "all routed tools", which would flood
+		// the model's context in a single turn.
+		if len(categories) == 0 {
+			return SearchToolOutput{Tools: []SearchToolMatch{}}, nil
+		}
+		return SearchToolOutput{Tools: scoped.SearchTools(categories)}, nil
 	},
 	[]base.ToolCategory{base.System},
 )

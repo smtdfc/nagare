@@ -2,6 +2,7 @@ use std::{
     collections::HashMap,
     env,
     future::Future,
+    path::Path,
     sync::{Arc, Mutex},
 };
 
@@ -14,8 +15,8 @@ use crate::{
     connector::Connector,
     contracts::{
         HandshakeFailedPayload, HandshakePayload, HandshakeSuccessPayload, Payload,
-        PluginToolCallPayload, PluginToolCallResultPayload, PluginToolPayload,
-        RegisterPluginToolFailedPayload, RegisterPluginToolPayload,
+        PluginConfigUpdatedPayload, PluginToolCallPayload, PluginToolCallResultPayload,
+        PluginToolPayload, RegisterPluginToolFailedPayload, RegisterPluginToolPayload,
         RegisterPluginToolSuccessPayload, RegisterToolCategoriesFailedPayload,
         RegisterToolCategoriesPayload, RegisterToolCategoriesSuccessPayload, events,
     },
@@ -57,6 +58,8 @@ pub enum ActionResult<S, F> {
 
 type OnStartHandler = dyn Fn(Arc<PluginClient>) -> PinBoxFuture + Send + Sync;
 
+type OnConfigUpdatedHandler = dyn Fn(PluginConfigUpdatedPayload) + Send + Sync;
+
 pub struct PluginClient {
     connector: Connector,
     config: Mutex<PluginConfig>,
@@ -64,6 +67,7 @@ pub struct PluginClient {
     pending_requests: Arc<Mutex<HashMap<String, mpsc::UnboundedSender<Payload>>>>,
     tools: Arc<Mutex<Vec<SharedTool>>>,
     on_start: Arc<Mutex<Option<Box<OnStartHandler>>>>,
+    on_config_updated: Arc<Mutex<Option<Arc<OnConfigUpdatedHandler>>>>,
 
     log_file: String,
     config_dir: String,
@@ -82,6 +86,7 @@ impl PluginClient {
             pending_requests: Arc::new(Mutex::new(HashMap::new())),
             tools: Arc::new(Mutex::new(Vec::new())),
             on_start: Arc::new(Mutex::new(None)),
+            on_config_updated: Arc::new(Mutex::new(None)),
             log_file: env::var("NAGARE_PLUGIN_LOG_FILE").unwrap_or_default(),
             config_dir: env::var("NAGARE_PLUGIN_CONFIG_DIR").unwrap_or_default(),
             data_dir: env::var("NAGARE_PLUGIN_DATA_DIR").unwrap_or_default(),
@@ -103,6 +108,26 @@ impl PluginClient {
         zelf
     }
 
+    pub fn with_on_config_updated<F>(self: &Arc<Self>, handler: F) -> Arc<Self>
+    where
+        F: Fn(PluginConfigUpdatedPayload) + Send + Sync + 'static,
+    {
+        *self.on_config_updated.lock().unwrap() = Some(Arc::new(handler));
+        self.clone()
+    }
+
+    async fn handle_config_updated(self: &Arc<Self>, payload: Payload) {
+        let update: PluginConfigUpdatedPayload = match get_data(&payload) {
+            Ok(update) => update,
+            Err(_) => return,
+        };
+        let handler = self.on_config_updated.lock().unwrap().clone();
+        let Some(handler) = handler else {
+            return;
+        };
+        let _ = tokio::task::spawn_blocking(move || handler(update)).await;
+    }
+
     pub fn config_dir(&self) -> &str {
         &self.config_dir
     }
@@ -113,6 +138,41 @@ impl PluginClient {
 
     pub fn log_file(&self) -> &str {
         &self.log_file
+    }
+
+    pub fn load_config(&self) -> Result<HashMap<String, serde_json::Value>, PluginError> {
+        let mut config = self.read_config_map("config.json")?;
+        let secrets = self.read_config_map("secrets.json")?;
+        config.extend(secrets);
+        Ok(config)
+    }
+
+    pub fn get_secret(&self, key: &str) -> Result<Option<String>, PluginError> {
+        let secrets = self.read_config_map("secrets.json")?;
+        Ok(secrets
+            .get(key)
+            .and_then(|value| value.as_str().map(str::to_owned)))
+    }
+
+    fn read_config_map(
+        &self,
+        name: &str,
+    ) -> Result<HashMap<String, serde_json::Value>, PluginError> {
+        if self.config_dir.is_empty() {
+            return Ok(HashMap::new());
+        }
+        let path = Path::new(&self.config_dir).join(name);
+        let data = match std::fs::read(&path) {
+            Ok(data) => data,
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
+                return Ok(HashMap::new());
+            }
+            Err(err) => return Err(PluginError::Io(err)),
+        };
+        if data.is_empty() {
+            return Ok(HashMap::new());
+        }
+        serde_json::from_slice(&data).map_err(PluginError::JsonPayload)
     }
 
     pub fn load_metadata(&self, raw: &str) -> Result<(), PluginError> {
@@ -347,6 +407,11 @@ impl PluginClient {
                     let handler_client = client.clone();
                     tokio::spawn(
                         async move { handler_client.handle_plugin_tool_call(payload).await },
+                    );
+                } else if payload.event == events::CONFIG_UPDATED {
+                    let handler_client = client.clone();
+                    tokio::spawn(
+                        async move { handler_client.handle_config_updated(payload).await },
                     );
                 } else {
                     dispatch_to_pending(&pending, payload);

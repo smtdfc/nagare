@@ -33,6 +33,15 @@ func Build(privateKeyPath string) {
 	}
 	printSuccess()
 
+	if pluginMetadata.ConfigSchema != "" {
+		printStep("Validating config schema")
+		if _, err := loadConfigSchema(cwd, pluginMetadata.ConfigSchema); err != nil {
+			printError("%v", err)
+			return
+		}
+		printSuccess()
+	}
+
 	printStep("Generating package structure")
 	pkgDir, binFile, sigFile, err := prepareDirectories(cwd, pluginMetadata.PackageName)
 	if err != nil {
@@ -69,6 +78,15 @@ func Build(privateKeyPath string) {
 		return
 	}
 	printSuccess()
+
+	if pluginMetadata.ConfigSchema != "" {
+		printStep("Copying config schema")
+		if err := copyConfigSchema(cwd, pkgDir, pluginMetadata.ConfigSchema); err != nil {
+			printError("%v", err)
+			return
+		}
+		printSuccess()
+	}
 
 	outputPackage := pluginMetadata.PackageName + ".nagare_plugin"
 	signaturePath := outputPackage + ".sig"

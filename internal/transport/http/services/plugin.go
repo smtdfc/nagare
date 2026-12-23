@@ -5,6 +5,7 @@ import (
 
 	"github.com/smtdfc/nagare/core/domains"
 	pluginManager "github.com/smtdfc/nagare/core/plugin/manager"
+	pluginsettings "github.com/smtdfc/nagare/core/plugin/settings"
 	"github.com/smtdfc/nagare/core/transport/http/mappers"
 	"github.com/smtdfc/nagare/pkgs/dtos/rest"
 )
@@ -21,8 +22,9 @@ func signatureWarning(status string) string {
 }
 
 type PluginService struct {
-	pluginMgr *pluginManager.PluginManager
-	mapper    *mappers.PluginMapper
+	pluginMgr   *pluginManager.PluginManager
+	settingsMgr *pluginsettings.Manager
+	mapper      *mappers.PluginMapper
 }
 
 func (s *PluginService) List(ctx context.Context) (*rest.ListPluginsResponse, error) {
@@ -112,7 +114,34 @@ func (s *PluginService) Status(ctx context.Context, id string) (*rest.GetPluginS
 	}, nil
 }
 
+func (s *PluginService) GetSettings(ctx context.Context, id string) (*rest.GetPluginSettingsResponse, error) {
+	settings, err := s.settingsMgr.GetSettings(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	return s.mapper.ToSettingsDto(settings), nil
+}
+
+func (s *PluginService) UpdateSettings(
+	ctx context.Context,
+	id string,
+	req *rest.UpdatePluginSettingsRequest,
+) (*rest.UpdatePluginSettingsResponse, error) {
+	result, err := s.settingsMgr.UpdateSettings(ctx, id, s.mapper.ToSettingsUpdate(req))
+	if err != nil {
+		return nil, err
+	}
+	return &rest.UpdatePluginSettingsResponse{
+		Settings:        s.mapper.ToSettingsDto(result.Settings),
+		RestartRequired: result.RestartRequired,
+	}, nil
+}
+
 // @Injectable
-func NewPluginService(pluginMgr *pluginManager.PluginManager, mapper *mappers.PluginMapper) *PluginService {
-	return &PluginService{pluginMgr: pluginMgr, mapper: mapper}
+func NewPluginService(
+	pluginMgr *pluginManager.PluginManager,
+	settingsMgr *pluginsettings.Manager,
+	mapper *mappers.PluginMapper,
+) *PluginService {
+	return &PluginService{pluginMgr: pluginMgr, settingsMgr: settingsMgr, mapper: mapper}
 }

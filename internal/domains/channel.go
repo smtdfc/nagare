@@ -11,4 +11,6 @@ type Channel struct {
 	ExternalID    string
 	IsActive      bool
 	AllowMessages bool
+
+	PluginName string
 }

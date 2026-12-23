@@ -33,6 +33,22 @@ func validateMetadata(pluginMetadata *metadata.PluginMetadata) error {
 	return pluginMetadata.Validate()
 }
 
+func loadConfigSchema(cwd, relPath string) (*metadata.ConfigSchema, error) {
+	return metadata.LoadConfigSchema(filepath.Join(cwd, filepath.FromSlash(relPath)))
+}
+
+func copyConfigSchema(cwd, pkgDir, relPath string) error {
+	content, err := os.ReadFile(filepath.Join(cwd, filepath.FromSlash(relPath)))
+	if err != nil {
+		return err
+	}
+	dest := filepath.Join(pkgDir, filepath.FromSlash(relPath))
+	if err := os.MkdirAll(filepath.Dir(dest), 0755); err != nil {
+		return err
+	}
+	return os.WriteFile(dest, content, 0644)
+}
+
 func savePackageMetadata(pkgDir, binFile string, pluginMetadata metadata.PluginMetadata) error {
 	relPath, err := filepath.Rel(pkgDir, binFile)
 	if err != nil {

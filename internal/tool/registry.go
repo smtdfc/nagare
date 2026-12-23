@@ -171,12 +171,16 @@ func (t *Registry) AvailableCategories() []string {
 			continue
 		}
 		for _, category := range metadata.tool.GetCategories() {
-			set[category] = struct{}{}
+			if normalized := normalizeCategory(string(category)); normalized != "" {
+				set[normalized] = struct{}{}
+			}
 		}
 	}
 	for _, categories := range t.pluginCats {
 		for name := range categories {
-			set[name] = struct{}{}
+			if normalized := normalizeCategory(name); normalized != "" {
+				set[normalized] = struct{}{}
+			}
 		}
 	}
 
@@ -228,7 +232,7 @@ func normalizeCategory(category string) string {
 
 func matchesAnyCategory(categories []base.ToolCategory, wanted map[string]struct{}) bool {
 	for _, category := range categories {
-		if _, ok := wanted[category]; ok {
+		if _, ok := wanted[normalizeCategory(string(category))]; ok {
 			return true
 		}
 	}

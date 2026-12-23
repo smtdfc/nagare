@@ -1,11 +1,14 @@
 import {
   post,
+  put,
   del,
   get,
 } from "@/lib/axios";
 import {
   ActivatePluginEndpoint,
   DeactivatePluginEndpoint,
+  GetPluginSettingsEndpoint,
+  GetPluginSettingsResponse,
   InstallLocalPluginEndpoint,
   InstallLocalPluginRequest,
   InstallLocalPluginResponse,
@@ -20,6 +23,9 @@ import {
   UpdateLocalPluginEndpoint,
   UpdateLocalPluginRequest,
   UpdateLocalPluginResponse,
+  UpdatePluginSettingsEndpoint,
+  UpdatePluginSettingsRequest,
+  UpdatePluginSettingsResponse,
   UninstallPluginEndpoint,
   UpdatePluginEndpoint,
   UpdatePluginResponse,
@@ -76,6 +82,23 @@ export class PluginService {
 
   static async uninstall(id: string) {
     await del(UninstallPluginEndpoint.replace(":id", id));
+  }
+
+  static async getSettings(id: string) {
+    const resp = await get<GetPluginSettingsResponse>(
+      GetPluginSettingsEndpoint.replace(":id", id),
+    );
+
+    return resp.data;
+  }
+
+  static async updateSettings(id: string, payload: UpdatePluginSettingsRequest) {
+    const resp = await put<
+      UpdatePluginSettingsRequest,
+      UpdatePluginSettingsResponse
+    >(UpdatePluginSettingsEndpoint.replace(":id", id), payload);
+
+    return resp.data;
   }
 
   static async status(id: string): Promise<PluginStatus | null> {

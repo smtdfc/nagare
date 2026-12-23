@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/smtdfc/nagare/core/conversation"
+	"github.com/smtdfc/nagare/core/domains"
 	"github.com/smtdfc/nagare/core/eventbus"
 	"github.com/smtdfc/nagare/core/hil"
 	"github.com/smtdfc/nagare/core/modelprovider"
@@ -40,6 +41,7 @@ type PluginHost struct {
 
 func (h *PluginHost) Start() {
 	h.subscribeToolCalls()
+	h.subscribeConfigUpdates()
 
 	ctx, cancel := context.WithCancel(context.Background())
 	h.chunkCancel = cancel
@@ -157,6 +159,36 @@ func (h *PluginHost) subscribeToolCalls() {
 	})
 	if err != nil {
 		h.logger.Error("subscribe plugin tool calls failed", "err", err)
+		return
+	}
+
+	h.subscriptions = append(h.subscriptions, subscription)
+}
+
+func (h *PluginHost) subscribeConfigUpdates() {
+	subscription, err := h.eventBus.Subscribe(eventbus.PluginConfigUpdatedEvent, func(payload any) {
+		update, ok := payload.(eventbus.PluginConfigUpdatedEventPayload)
+		if !ok {
+			return
+		}
+
+		connection := h.pluginConnection(update.PluginID)
+		if connection == nil || !connection.hasScope(domains.SettingsFeature.ToString()) {
+			return
+		}
+
+		err := send(connection.connection, contracts.ConfigUpdatedEvent, contracts.ConfigUpdatedEventPayload{
+			Version:           update.Version,
+			ChangedKeys:       update.ChangedKeys,
+			DeletedSecretKeys: update.DeletedSecretKeys,
+			RestartRequired:   update.RestartRequired,
+		}, uuid.NewString())
+		if err != nil {
+			h.logger.Warn("send plugin config updated failed", "plugin_id", update.PluginID, "err", err)
+		}
+	})
+	if err != nil {
+		h.logger.Error("subscribe plugin config updates failed", "err", err)
 		return
 	}
 

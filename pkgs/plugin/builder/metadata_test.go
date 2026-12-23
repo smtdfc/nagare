@@ -63,3 +63,38 @@ func TestBuilderMetadataLoading(t *testing.T) {
 		t.Fatalf("expected binary metadata to be populated")
 	}
 }
+
+func TestCopyConfigSchema(t *testing.T) {
+	tempDir := t.TempDir()
+	schemaContent := `{"version":1,"sections":[{"title":"T","fields":[{"key":"a","type":"string","label":"A"}]}]}`
+	if err := os.WriteFile(filepath.Join(tempDir, "config.schema.json"), []byte(schemaContent), 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	schema, err := loadConfigSchema(tempDir, "config.schema.json")
+	if err != nil {
+		t.Fatalf("expected valid schema to load: %v", err)
+	}
+	if schema.FieldByKey("a") == nil {
+		t.Fatalf("expected field a in loaded schema")
+	}
+
+	pkgDir := filepath.Join(tempDir, "pkg")
+	if err := os.MkdirAll(pkgDir, 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := copyConfigSchema(tempDir, pkgDir, "config.schema.json"); err != nil {
+		t.Fatalf("copy config schema: %v", err)
+	}
+	copied, err := os.ReadFile(filepath.Join(pkgDir, "config.schema.json"))
+	if err != nil {
+		t.Fatalf("expected copied schema in package: %v", err)
+	}
+	if string(copied) != schemaContent {
+		t.Fatalf("copied schema mismatch: %q", copied)
+	}
+
+	if _, err := loadConfigSchema(tempDir, "missing.schema.json"); err == nil {
+		t.Fatalf("expected error for missing schema file")
+	}
+}

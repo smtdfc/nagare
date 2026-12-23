@@ -5,6 +5,7 @@ type Channel struct {
 	SessionID     string `json:"session_id"`
 	SessionTitle  string `json:"session_title,omitempty"`
 	PluginID      string `json:"plugin_id,omitempty"`
+	PluginName    string `json:"plugin_name"`
 	ExternalID    string `json:"external_id"`
 	IsActive      bool   `json:"is_active"`
 	AllowMessages bool   `json:"allow_messages"`

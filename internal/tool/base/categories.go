@@ -24,7 +24,7 @@ const (
 )
 
 func NormalizeCategory(category string) ToolCategory {
-	category = strings.TrimSpace(category)
+	category = strings.ToLower(strings.TrimSpace(category))
 	if category == "" || strings.HasPrefix(category, "tool:") {
 		return ToolCategory(category)
 	}

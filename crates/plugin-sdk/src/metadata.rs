@@ -20,6 +20,8 @@ pub struct PluginMetadata {
     pub bin: BTreeMap<String, String>,
     #[serde(default)]
     pub features: Vec<String>,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub config_schema: String,
 }
 
 impl PluginMetadata {

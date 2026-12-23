@@ -121,6 +121,29 @@ func (c *PluginController) Status(ctx fiber.Ctx) error {
 	return utils.ResponseSuccess(ctx, data, fiber.StatusOK)
 }
 
+func (c *PluginController) Settings(ctx fiber.Ctx) error {
+	data, err := c.pluginService.GetSettings(ctx, ctx.Params("id"))
+	if err != nil {
+		return err
+	}
+
+	return utils.ResponseSuccess(ctx, data, fiber.StatusOK)
+}
+
+func (c *PluginController) UpdateSettings(ctx fiber.Ctx) error {
+	request, err := utils.ParseBody[rest.UpdatePluginSettingsRequest](ctx)
+	if err != nil {
+		return err
+	}
+
+	data, err := c.pluginService.UpdateSettings(ctx, ctx.Params("id"), request)
+	if err != nil {
+		return err
+	}
+
+	return utils.ResponseSuccess(ctx, data, fiber.StatusOK)
+}
+
 func (c *PluginController) saveUploads(ctx fiber.Ctx) (string, string, func(), error) {
 	cleanup := func() {}
 

@@ -2,6 +2,7 @@ package metadata
 
 import (
 	"errors"
+	"path"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -20,6 +21,8 @@ type PluginMetadata struct {
 	Author      string               `json:"author"`
 	Bin         PluginBinaryMetadata `json:"bin"`
 	Features    PluginFeatures       `json:"features"`
+
+	ConfigSchema string `json:"config_schema,omitempty"`
 }
 
 func (m *PluginMetadata) Validate() error {
@@ -59,6 +62,29 @@ func (m *PluginMetadata) Validate() error {
 		}
 	}
 
+	if err := validatePackageRelativePath("config_schema", m.ConfigSchema); err != nil {
+		return err
+	}
+
+	return nil
+}
+
+// validatePackageRelativePath checks an optional package-relative path:
+// empty is allowed, otherwise it must stay inside the package directory
+// (no absolute paths, no leading slash, no ".." segments, no backslashes).
+func validatePackageRelativePath(fieldName, value string) error {
+	trimmed := strings.TrimSpace(value)
+	if trimmed == "" {
+		return nil
+	}
+	if strings.Contains(trimmed, "\\") {
+		return errors.New("plugin metadata '" + fieldName + "' must use forward slashes")
+	}
+	clean := path.Clean(trimmed)
+	if path.IsAbs(clean) || strings.HasPrefix(clean, "/") || clean == ".." ||
+		strings.HasPrefix(clean, "../") || strings.Contains(clean, "/../") {
+		return errors.New("plugin metadata '" + fieldName + "' is invalid or attempts path traversal")
+	}
 	return nil
 }
 

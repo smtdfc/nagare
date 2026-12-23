@@ -21,13 +21,8 @@ export default function ChannelCard({
     <div className="rounded-xl border bg-card p-4 shadow-sm">
       <div className="flex flex-wrap items-center gap-2">
         <h5 className="truncate text-sm font-medium text-card-foreground">
-          {title}
+          Channel {title}
         </h5>
-        {channel.external_id ? (
-          <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] text-foreground">
-            {channel.external_id}
-          </code>
-        ) : null}
       </div>
       <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
         <span>
@@ -36,13 +31,8 @@ export default function ChannelCard({
             {shortId(channel.session_id)}
           </code>
         </span>
-        {channel.plugin_id ? (
-          <span>
-            Plugin{" "}
-            <code className="font-mono" title={channel.plugin_id}>
-              {shortId(channel.plugin_id)}
-            </code>
-          </span>
+        {channel.plugin_name ? (
+          <span>Plugin: {channel.plugin_name}</span>
         ) : null}
       </div>
 

@@ -1,5 +1,7 @@
 package rest
 
+import "encoding/json"
+
 type Plugin struct {
 	ID              string   `json:"id"`
 	PackageName     string   `json:"packageName"`
@@ -10,6 +12,7 @@ type Plugin struct {
 	SignatureStatus string   `json:"signatureStatus"`
 	LastStatus      string   `json:"lastStatus"`
 	IsActive        bool     `json:"isActive"`
+	HasConfigSchema bool     `json:"has_config_schema"`
 }
 
 type PluginStatus struct {
@@ -109,4 +112,76 @@ const (
 
 type GetPluginStatusResponse struct {
 	Status *PluginStatus `json:"status"`
+}
+
+// Plugin settings
+const (
+	GetPluginSettingsMethod    = GET
+	GetPluginSettingsEndpoint  = "/api/v1/plugins/:id/settings"
+	UpdatePluginSettingsMethod = PUT
+	UpdatePluginSettingsEndpoint = "/api/v1/plugins/:id/settings"
+)
+
+type PluginConfigSchema struct {
+	Version  int                   `json:"version"`
+	Sections []PluginConfigSection `json:"sections"`
+}
+
+type PluginConfigSection struct {
+	ID          string              `json:"id,omitempty"`
+	Title       string              `json:"title"`
+	Description string              `json:"description,omitempty"`
+	Fields      []PluginConfigField `json:"fields"`
+}
+
+type PluginConfigField struct {
+	Key         string               `json:"key"`
+	Type        string               `json:"type"`
+	Label       string               `json:"label"`
+	Description string               `json:"description,omitempty"`
+	Placeholder string               `json:"placeholder,omitempty"`
+	Secret      bool                 `json:"secret,omitempty"`
+	Required    bool                 `json:"required,omitempty"`
+	Default     json.RawMessage      `json:"default,omitempty"`
+	Options     []PluginConfigOption `json:"options,omitempty"`
+	Min         *float64             `json:"min,omitempty"`
+	Max         *float64             `json:"max,omitempty"`
+	MinLength   *int                 `json:"min_length,omitempty"`
+	MaxLength   *int                 `json:"max_length,omitempty"`
+	Pattern     string               `json:"pattern,omitempty"`
+}
+
+type PluginConfigOption struct {
+	Value string `json:"value"`
+	Label string `json:"label"`
+}
+
+type PluginSecretStatus struct {
+	IsSet bool `json:"is_set"`
+}
+
+type GetPluginSettingsRequest struct {
+	ID string `json:"-"`
+}
+
+type GetPluginSettingsResponse struct {
+	PluginID     string                       `json:"plugin_id"`
+	Schema       *PluginConfigSchema          `json:"schema"`
+	Values       map[string]json.RawMessage   `json:"values"`
+	SecretStatus map[string]PluginSecretStatus `json:"secrets"`
+}
+
+type PluginSecretUpdate struct {
+	Action string `json:"action"`
+	Value  string `json:"value,omitempty"`
+}
+
+type UpdatePluginSettingsRequest struct {
+	Values  map[string]json.RawMessage    `json:"values"`
+	Secrets map[string]PluginSecretUpdate `json:"secrets,omitempty"`
+}
+
+type UpdatePluginSettingsResponse struct {
+	Settings        *GetPluginSettingsResponse `json:"settings"`
+	RestartRequired bool                       `json:"restart_required"`
 }

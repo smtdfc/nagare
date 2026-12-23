@@ -91,7 +91,7 @@ func NormalizeCategories(categories []string, serverName string) []string {
 	out := make([]string, 0, len(categories))
 	seen := make(map[string]struct{}, len(categories))
 	for _, category := range categories {
-		category = strings.TrimSpace(category)
+		category = strings.ToLower(strings.TrimSpace(category))
 		if category == "" {
 			continue
 		}

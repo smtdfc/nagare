@@ -48,6 +48,27 @@ func (tp *TelegramPlugin) handleSingleMessage(ctx context.Context, update *teleg
 	chatIntID := update.Message.Chat.ID
 	channelID := strconv.FormatInt(chatIntID, 10)
 
+	if isChatIDCommand(update.Message.Text) {
+		_ = tp.sendTextMessage(ctx, chatIntID, "Your channel ID is: "+channelID)
+		tp.finishProcessing(channelID)
+		return
+	}
+	if !tp.isEnabled() {
+		tp.logger().Info("message ignored: polling disabled", "channelID", channelID)
+		tp.finishProcessing(channelID)
+		return
+	}
+	var senderID int64
+	hasSender := update.Message.From != nil
+	if hasSender {
+		senderID = update.Message.From.ID
+	}
+	if !tp.isAllowedUser(senderID, hasSender) {
+		tp.logger().Info("message ignored: sender not in allowed_user_ids", "channelID", channelID)
+		tp.finishProcessing(channelID)
+		return
+	}
+
 	if !tp.hasChannel(channelID) {
 		if err := tp.pluginClient.PrepareChatChannel(ctx, channelID); err != nil {
 			_ = tp.sendTextMessage(ctx, chatIntID, "Oops! Error while preparing chat channel")
@@ -117,6 +138,18 @@ func (tp *TelegramPlugin) handleSingleMessage(ctx context.Context, update *teleg
 		tp.finishProcessing(channelID)
 		return
 	}
+}
+
+// isChatIDCommand reports whether the message is the /chat_id command
+// (allowing a "@botname" suffix), which is answered even for senders
+// outside the allowlist so users can bootstrap their own ID.
+func isChatIDCommand(text string) bool {
+	fields := strings.Fields(text)
+	if len(fields) == 0 {
+		return false
+	}
+	command := strings.ToLower(strings.Split(fields[0], "@")[0])
+	return command == "/chat_id"
 }
 
 func (tp *TelegramPlugin) handleApprovalCommand(ctx context.Context, channelID string, chatIntID int64, text string) bool {

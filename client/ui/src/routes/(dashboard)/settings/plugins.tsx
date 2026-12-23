@@ -38,6 +38,7 @@ import { pluginsQuery, usePlugins } from "@/queries/plugin";
 import { PluginService } from "@/services/plugin";
 import PluginCard from "@/components/plugin-card";
 import InstallPluginDialog from "@/components/install-plugin-dialog";
+import PluginSettingsDialog from "@/components/plugin-settings-dialog";
 
 export const Route = createFileRoute("/(dashboard)/settings/plugins")({
   component: RouteComponent,
@@ -57,6 +58,7 @@ function RouteComponent() {
   } = usePlugins();
   const [installOpen, setInstallOpen] = useState(false);
   const [updateTarget, setUpdateTarget] = useState<Plugin | null>(null);
+  const [settingsTarget, setSettingsTarget] = useState<Plugin | null>(null);
   const [uninstallTarget, setUninstallTarget] = useState<Plugin | null>(null);
 
   const invalidatePlugins = () =>
@@ -194,6 +196,7 @@ function RouteComponent() {
                 onToggle={() => toggleMutation.mutate(plugin)}
                 onUpdate={() => openUpdate(plugin)}
                 onUninstall={() => setUninstallTarget(plugin)}
+                onOpenSettings={() => setSettingsTarget(plugin)}
               />
             ))}
           </div>
@@ -204,6 +207,14 @@ function RouteComponent() {
         open={installOpen}
         target={updateTarget}
         onOpenChange={setInstallOpen}
+      />
+
+      <PluginSettingsDialog
+        plugin={settingsTarget}
+        open={settingsTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setSettingsTarget(null);
+        }}
       />
 
       <AlertDialog

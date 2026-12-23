@@ -95,6 +95,8 @@ func (r *RouteInitializer) Init(app *fiber.App, authMiddleware *middlewares.Auth
 	utils.RegisterRoute(app, rest.ActivatePluginMethod, rest.ActivatePluginEndpoint, authMiddleware.Handle, r.pluginController.Activate)
 	utils.RegisterRoute(app, rest.DeactivatePluginMethod, rest.DeactivatePluginEndpoint, authMiddleware.Handle, r.pluginController.Deactivate)
 	utils.RegisterRoute(app, rest.GetPluginStatusMethod, rest.GetPluginStatusEndpoint, authMiddleware.Handle, r.pluginController.Status)
+	utils.RegisterRoute(app, rest.GetPluginSettingsMethod, rest.GetPluginSettingsEndpoint, authMiddleware.Handle, r.pluginController.Settings)
+	utils.RegisterRoute(app, rest.UpdatePluginSettingsMethod, rest.UpdatePluginSettingsEndpoint, authMiddleware.Handle, r.pluginController.UpdateSettings)
 }
 
 // @Injectable

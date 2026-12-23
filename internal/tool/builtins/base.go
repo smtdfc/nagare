@@ -3,6 +3,7 @@ package builtins
 import (
 	"context"
 	"encoding/json"
+	"sync"
 
 	"github.com/invopop/jsonschema"
 	apperrors "github.com/smtdfc/nagare/core/errors"
@@ -17,6 +18,9 @@ type BaseBuiltInTool[I, O any] struct {
 	description string
 	callback    ToolCallback[I, O]
 	categories  []base.ToolCategory
+
+	schemaOnce sync.Once
+	argSchema  string
 }
 
 func (t *BaseBuiltInTool[I, O]) GetName() string {
@@ -28,18 +32,21 @@ func (t *BaseBuiltInTool[I, O]) GetDescription() string {
 }
 
 func (t *BaseBuiltInTool[I, O]) GetArgSchema() string {
-	var r I
-	reflector := &jsonschema.Reflector{
-		DoNotReference: true,
-	}
-	schema := reflector.Reflect(&r)
+	t.schemaOnce.Do(func() {
+		var r I
+		reflector := &jsonschema.Reflector{
+			DoNotReference: true,
+		}
+		schema := reflector.Reflect(&r)
 
-	data, err := json.Marshal(schema)
-	if err != nil {
-		return "{}"
-	}
-
-	return string(data)
+		data, err := json.Marshal(schema)
+		if err != nil {
+			t.argSchema = "{}"
+			return
+		}
+		t.argSchema = string(data)
+	})
+	return t.argSchema
 }
 
 func (t *BaseBuiltInTool[I, O]) Execute(ctx context.Context, argRaw string) (string, error) {

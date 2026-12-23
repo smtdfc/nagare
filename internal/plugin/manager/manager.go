@@ -22,6 +22,7 @@ import (
 	apperrors "github.com/smtdfc/nagare/core/errors"
 
 	"github.com/smtdfc/nagare/core/plugin/resource"
+	"github.com/smtdfc/nagare/core/plugin/settings"
 	"github.com/smtdfc/nagare/pkgs/helpers"
 	"github.com/smtdfc/nagare/pkgs/logger"
 	"github.com/smtdfc/nagare/pkgs/paths"
@@ -33,6 +34,7 @@ type PluginManager struct {
 	mu           sync.RWMutex
 	pluginRepo   *repositories.PluginRepository
 	resourceMgr  *resource.Manager
+	settingsMgr  *settings.Manager
 	connectCodes map[string]string
 	socketPath   string
 	logger       *slog.Logger
@@ -83,6 +85,17 @@ func (p *PluginManager) setLastStatus(ctx context.Context, plg *domains.Plugin, 
 	}
 }
 
+func (p *PluginManager) enrichConfigSchema(plg *domains.Plugin) {
+	if plg == nil {
+		return
+	}
+	meta, err := loadMetadata(filepath.Join(paths.PluginDir, plg.PackageName, "metadata.json"))
+	if err != nil {
+		return
+	}
+	plg.ConfigSchema = meta.ConfigSchema
+}
+
 func (p *PluginManager) Get(ctx context.Context, id string) (*domains.Plugin, error) {
 	plg, err := p.pluginRepo.GetByID(ctx, id)
 	if errors.Is(err, repositories.ErrNotFound) {
@@ -92,11 +105,19 @@ func (p *PluginManager) Get(ctx context.Context, id string) (*domains.Plugin, er
 		return nil, err
 	}
 
+	p.enrichConfigSchema(plg)
 	return plg, nil
 }
 
 func (p *PluginManager) List(ctx context.Context) ([]*domains.Plugin, error) {
-	return p.pluginRepo.List(ctx)
+	entities, err := p.pluginRepo.List(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for _, entity := range entities {
+		p.enrichConfigSchema(entity)
+	}
+	return entities, nil
 }
 
 func (p *PluginManager) StartPlugin(ctx context.Context, plg *domains.Plugin) error {
@@ -377,6 +398,14 @@ func (p *PluginManager) stageArchive(pluginPath, signaturePath string) (*stagedA
 		return nil, cleanup, apperrors.ErrPluginMetadataInvalid
 	}
 
+	if pluginMetadata.ConfigSchema != "" {
+		schemaPath := filepath.Join(tempDir, filepath.FromSlash(pluginMetadata.ConfigSchema))
+		if _, err := metadata.LoadConfigSchema(schemaPath); err != nil {
+			p.logger.Error("plugin config schema invalid", "err", err, "archive", pluginPath)
+			return nil, cleanup, apperrors.ErrPluginSettingsInvalid
+		}
+	}
+
 	binaryRelPath, ok := pluginMetadata.Bin[runtime.GOOS]
 	if !ok {
 		return nil, cleanup, apperrors.ErrPluginBinaryMissing
@@ -488,6 +517,12 @@ func (p *PluginManager) install(ctx context.Context, pluginPath, signaturePath s
 	if err != nil {
 		return nil, apperrors.ErrInstallPluginFailed
 	}
+	p.enrichConfigSchema(stored)
+	if p.settingsMgr != nil {
+		if err := p.settingsMgr.EnsureDefaults(ctx, stored); err != nil {
+			p.logger.Warn("ensure plugin config defaults failed", "err", err, "package_name", stored.PackageName)
+		}
+	}
 
 	if err := p.StartPlugin(ctx, stored); err != nil {
 		return nil, apperrors.ErrStartPluginFailed
@@ -558,6 +593,12 @@ func (p *PluginManager) update(ctx context.Context, pluginPath, signaturePath st
 	if err := p.pluginRepo.Update(ctx, existing); err != nil {
 		return nil, apperrors.ErrUpdatePluginFailed
 	}
+	p.enrichConfigSchema(existing)
+	if p.settingsMgr != nil {
+		if err := p.settingsMgr.EnsureDefaults(ctx, existing); err != nil {
+			p.logger.Warn("ensure plugin config defaults failed", "err", err, "package_name", existing.PackageName)
+		}
+	}
 
 	if err := p.StartPlugin(ctx, existing); err != nil {
 		return nil, apperrors.ErrStartPluginFailed
@@ -600,6 +641,12 @@ func (p *PluginManager) Uninstall(ctx context.Context, id string) error {
 
 	if err := os.RemoveAll(filepath.Join(paths.PluginDir, plg.PackageName)); err != nil {
 		p.logger.Warn("remove plugin directory failed", "err", err, "package_name", plg.PackageName)
+	}
+
+	if p.settingsMgr != nil {
+		if err := p.settingsMgr.RemoveConfig(ctx, plg.PackageName); err != nil {
+			p.logger.Warn("remove plugin config directory failed", "err", err, "package_name", plg.PackageName)
+		}
 	}
 
 	return nil
@@ -721,11 +768,13 @@ func (p *PluginManager) releaseResources(plg *domains.Plugin) {
 func NewPluginManager(
 	pluginRepo *repositories.PluginRepository,
 	resourceMgr *resource.Manager,
+	settingsMgr *settings.Manager,
 	logger *logger.Logger,
 ) *PluginManager {
 	return &PluginManager{
 		pluginRepo:   pluginRepo,
 		resourceMgr:  resourceMgr,
+		settingsMgr:  settingsMgr,
 		connectCodes: map[string]string{},
 		socketPath:   paths.PluginSocketPath,
 		logger:       logger.With("module", "plugin-manager"),

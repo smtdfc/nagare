@@ -40,6 +40,10 @@ func (m *ChannelRepository) mapToDomain(model *models.Channel) *domains.Channel 
 		entity.SessionTitle = model.Session.Title
 	}
 
+	if model.Plugin != nil {
+		entity.PluginName = model.Plugin.Name
+	}
+
 	return entity
 }
 
@@ -63,6 +67,7 @@ func (m *ChannelRepository) GetByID(ctx context.Context, id string) (*domains.Ch
 	var model models.Channel
 	err := m.db.NewSelect().Model(&model).
 		Relation("Session").
+		Relation("Plugin").
 		Where("ch.id = ?", id).
 		Scan(ctx)
 	if err != nil {
@@ -79,6 +84,7 @@ func (m *ChannelRepository) GetBySessionID(ctx context.Context, sessionID string
 	var model models.Channel
 	err := m.db.NewSelect().Model(&model).
 		Relation("Session").
+		Relation("Plugin").
 		Where("ch.session_id = ?", sessionID).
 		Scan(ctx)
 	if err != nil {
@@ -112,6 +118,7 @@ func (m *ChannelRepository) List(ctx context.Context) ([]*domains.Channel, error
 	var stored []models.Channel
 	err := m.db.NewSelect().Model(&stored).
 		Relation("Session").
+		Relation("Plugin").
 		OrderExpr("ch.created_at ASC, ch.id ASC").
 		Scan(ctx)
 	if err != nil {

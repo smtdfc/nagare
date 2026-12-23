@@ -25,6 +25,10 @@ pub mod events {
 
     pub const TOOL_CALL: &str = "plugin:tool_call";
     pub const TOOL_CALL_RESULT: &str = "plugin:tool_call_result";
+
+    pub const CONFIG_UPDATED: &str = "plugin:config_updated";
+    pub const CONFIG_UPDATED_SUCCESS: &str = "plugin:config_updated:success";
+    pub const CONFIG_UPDATED_FAILED: &str = "plugin:config_updated:failed";
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -96,4 +100,15 @@ pub struct PluginToolCallResultPayload {
     pub result: String,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub error: String,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, Default)]
+pub struct PluginConfigUpdatedPayload {
+    pub version: i64,
+    #[serde(rename = "changedKeys", default)]
+    pub changed_keys: Vec<String>,
+    #[serde(rename = "deletedSecretKeys", default)]
+    pub deleted_secret_keys: Vec<String>,
+    #[serde(rename = "restartRequired", default)]
+    pub restart_required: bool,
 }

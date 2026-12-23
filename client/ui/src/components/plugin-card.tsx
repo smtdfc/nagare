@@ -14,6 +14,7 @@ import {
   Loader2Icon,
   MoreHorizontalIcon,
   PowerIcon,
+  SettingsIcon,
   Trash2Icon,
   UploadIcon,
 } from "lucide-react";
@@ -39,12 +40,14 @@ export default function PluginCard({
   onToggle,
   onUpdate,
   onUninstall,
+  onOpenSettings,
 }: {
   plugin: Plugin;
   isToggling: boolean;
   onToggle: () => void;
   onUpdate: () => void;
   onUninstall: () => void;
+  onOpenSettings?: () => void;
 }) {
   const { data: runtime } = usePluginStatus(plugin.id, plugin.isActive);
   const status = pluginStatus(plugin);
@@ -105,6 +108,12 @@ export default function PluginCard({
                 <UploadIcon />
                 <span>Update…</span>
               </DropdownMenuItem>
+              {plugin.has_config_schema && onOpenSettings ? (
+                <DropdownMenuItem onClick={onOpenSettings}>
+                  <SettingsIcon />
+                  <span>Settings</span>
+                </DropdownMenuItem>
+              ) : null}
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuItem variant="destructive" onClick={onUninstall}>

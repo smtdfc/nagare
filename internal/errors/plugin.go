@@ -27,4 +27,8 @@ var (
 	ErrDeactivatePluginFailed   = NewError("Cannot deactivate the plugin at this time", 400)
 	ErrPluginAlreadyActive      = NewError("The plugin is already active", 400)
 	ErrPluginNotActive          = NewError("The plugin is not active", 400)
+
+	ErrPluginSettingsNotFound    = NewError("Plugin settings are not available", 404)
+	ErrPluginSettingsInvalid     = NewError("Plugin settings are invalid", 400)
+	ErrPluginSettingsWriteFailed = NewError("Cannot save plugin settings at this time", 400)
 )

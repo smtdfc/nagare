@@ -20,3 +20,16 @@ export function usePluginStatus(id: string, enabled: boolean) {
     enabled,
   });
 }
+
+export const pluginSettingsQuery = (id: string) =>
+  queryOptions({
+    queryKey: ["plugins", id, "settings"],
+    queryFn: () => PluginService.getSettings(id),
+  });
+
+export function usePluginSettings(id: string, enabled: boolean) {
+  return useQuery({
+    ...pluginSettingsQuery(id),
+    enabled,
+  });
+}

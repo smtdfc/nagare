@@ -12,6 +12,7 @@ const (
 	SystemPromptFeature  Feature = "system_prompt"
 	ToolFeature          Feature = "plugin_tool"
 	NotificationFeature  Feature = "notification"
+	SettingsFeature      Feature = "settings"
 )
 
 func (f Feature) ToString() string {
@@ -33,6 +34,8 @@ func ParseFeatures(raw string) []Feature {
 			features = append(features, ToolFeature)
 		case NotificationFeature:
 			features = append(features, NotificationFeature)
+		case SettingsFeature:
+			features = append(features, SettingsFeature)
 		}
 	}
 
@@ -51,6 +54,10 @@ type Plugin struct {
 	SignatureStatus string
 	IsActive        bool
 	LastStatus      string
+	// ConfigSchema is transient: the package-relative config schema path
+	// from the installed metadata.json, enriched by the plugin manager.
+	// It is not stored in the database.
+	ConfigSchema string
 }
 
 const (
