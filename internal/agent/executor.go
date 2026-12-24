@@ -122,8 +122,9 @@ func (e *Executor) startTurn() error {
 	}
 
 	stream, err := e.adapter.Invoke(e.ctx, inputs, &modelprovider.InvokeConfig{
-		Model: e.config.Model,
-		Tools: e.collectTools(),
+		Model:           e.config.Model,
+		Tools:           e.collectTools(),
+		MaxOutputTokens: e.config.MaxOutputTokens,
 	})
 	if err != nil {
 		return err

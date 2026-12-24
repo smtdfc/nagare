@@ -3,6 +3,7 @@ import { Loader2Icon, SaveIcon } from "lucide-react";
 
 import { SettingsHeader } from "@/components/settings-header";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -46,6 +47,7 @@ function RouteComponent() {
     handleConversationModelChange,
     handleSummaryProviderChange,
     handleSummaryModelChange,
+    handleMaxOutputTokenChange,
     handleSave,
   } = useConversationSettings();
 
@@ -147,6 +149,21 @@ function RouteComponent() {
                   </SelectContent>
                 </Select>
               </div>
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="max-output-token">Max output tokens</Label>
+              <Input
+                id="max-output-token"
+                type="number"
+                min={1}
+                value={form.max_output_token ?? ""}
+                placeholder="16384"
+                className="mt-1.5"
+                onChange={(event) =>
+                  handleMaxOutputTokenChange(event.target.value)
+                }
+              />
             </div>
 
             <Separator />

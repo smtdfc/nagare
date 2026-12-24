@@ -307,6 +307,11 @@ func (o *OpenAIAdapter) Invoke(ctx context.Context, inputs []message.Message, co
 		messages = append(messages, t)
 	}
 
+	maxOutputTokens := config.MaxOutputTokens
+	if maxOutputTokens <= 0 {
+		maxOutputTokens = DefaultMaxOutputTokens
+	}
+
 	go (func() {
 		defer close(outputChannel)
 		stream := o.client.Responses.NewStreaming(ctx, responses.ResponseNewParams{
@@ -314,9 +319,10 @@ func (o *OpenAIAdapter) Invoke(ctx context.Context, inputs []message.Message, co
 			Input: responses.ResponseNewParamsInputUnion{
 				OfInputItemList: messages,
 			},
-			Tools:       listTool,
-			Temperature: param.NewOpt(0.1),
-			TopP:        param.NewOpt(0.9),
+			Tools:           listTool,
+			Temperature:     param.NewOpt(0.1),
+			TopP:            param.NewOpt(0.9),
+			MaxOutputTokens: param.NewOpt(int64(maxOutputTokens)),
 		})
 
 		seenReasoning := make(map[int64]bool)

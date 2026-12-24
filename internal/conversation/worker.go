@@ -189,9 +189,17 @@ func (w *Worker) handleSendConversationEvent(ctx context.Context, _ string, data
 		return
 	}
 
+	maxOutputTokens := 0
+	if w.sessionMgr != nil && w.sessionMgr.settingMgr != nil {
+		if convSettings, err := w.sessionMgr.settingMgr.GetConversationSetting(ctx); err == nil && convSettings.MaxOutputToken != nil {
+			maxOutputTokens = *convSettings.MaxOutputToken
+		}
+	}
+
 	output, err := a.Invoke(executeCtx, adapter, data.Message, &agent.InvokeConfig{
-		Model:        conversation.Session.CurrentModel,
-		SystemPrompt: systemPrompt,
+		Model:           conversation.Session.CurrentModel,
+		SystemPrompt:    systemPrompt,
+		MaxOutputTokens: maxOutputTokens,
 	})
 	if err != nil {
 		fail(err)

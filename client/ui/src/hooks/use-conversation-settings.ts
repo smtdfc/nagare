@@ -75,6 +75,14 @@ export function useConversationSettings() {
     setForm((prev) => ({ ...prev, summary_model: model ?? "" }));
   };
 
+  const handleMaxOutputTokenChange = (value: string) => {
+    const parsed = Number.parseInt(value, 10);
+    setForm((prev) => ({
+      ...prev,
+      max_output_token: value.trim() === "" || Number.isNaN(parsed) ? null : parsed,
+    }));
+  };
+
   const handleSave = async () => {
     setIsSaving(true);
     try {
@@ -111,6 +119,7 @@ export function useConversationSettings() {
     handleConversationModelChange,
     handleSummaryProviderChange,
     handleSummaryModelChange,
+    handleMaxOutputTokenChange,
     handleSave,
   };
 }

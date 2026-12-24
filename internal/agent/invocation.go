@@ -11,6 +11,9 @@ import (
 type InvokeConfig struct {
 	Model        string
 	SystemPrompt string
+	// MaxOutputTokens caps the response output. Zero means the
+	// provider adapter default.
+	MaxOutputTokens int
 }
 
 func (a *Agent) Invoke(ctx *execution.Context, adapter adapters.Adapter, inputs []message.Message, config *InvokeConfig) (messageutils.MessageChannel, error) {

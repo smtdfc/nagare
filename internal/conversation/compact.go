@@ -76,6 +76,7 @@ func (w *Worker) handleCompactConversationEvent(ctx context.Context, data *event
 	}
 
 	providerID, model := session.CurrentProviderID, session.CurrentModel
+	maxOutputTokens := 0
 	if w.sessionMgr.settingMgr != nil {
 		convSettings, err := w.sessionMgr.settingMgr.GetConversationSetting(runCtx)
 		if err != nil {
@@ -84,6 +85,9 @@ func (w *Worker) handleCompactConversationEvent(ctx context.Context, data *event
 		}
 		if convSettings.SummaryModelProvider != "" && convSettings.SummaryModel != "" {
 			providerID, model = convSettings.SummaryModelProvider, convSettings.SummaryModel
+		}
+		if convSettings.MaxOutputToken != nil {
+			maxOutputTokens = *convSettings.MaxOutputToken
 		}
 	}
 	if providerID == "" {
@@ -144,7 +148,7 @@ func (w *Worker) handleCompactConversationEvent(ctx context.Context, data *event
 	}()
 	runCtx = invocation.Context
 
-	stream, err := adapter.Invoke(runCtx, inputs, &adapters.InvokeConfig{Model: model})
+	stream, err := adapter.Invoke(runCtx, inputs, &adapters.InvokeConfig{Model: model, MaxOutputTokens: maxOutputTokens})
 	if err != nil {
 		fail(fmt.Errorf("%s: %w", apperrors.ErrCompactConversationFailed.Error(), err))
 		return
