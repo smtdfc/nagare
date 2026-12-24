@@ -314,7 +314,7 @@ func TestExecutor_Start_PromotesSearchedTools(t *testing.T) {
 	toolMgr.GetRegistry().Register(
 		&stubTool{
 			name:          builtins.FindToolsName,
-			executeResult: `{"tools":[{"name":"read_file","description":"","categories":[]}]}`,
+			executeResult: `{"tools":[{"name":"stat_file","description":"","categories":[]}]}`,
 		},
 		false,
 	)
@@ -323,6 +323,59 @@ func TestExecutor_Start_PromotesSearchedTools(t *testing.T) {
 	adapter := &toolRecordingAdapter{
 		turns: [][]message.Message{
 			{message.NewToolCallMessage("call-1", builtins.FindToolsName, `{"categories":["filesystem"]}`)},
+			{message.NewTextMessage("final", message.Agent)},
+		},
+	}
+	outputChan := make(messageutils.MessageChannel)
+	e := NewExecutor(execution.NewContext(context.Background()).WithToolManager(toolMgr), logger.NewLogger()).
+		WithAdapter(adapter).
+		WithState(state).
+		WithConfig(&InvokeConfig{Model: "test-model", EnableToolPromotion: true}).
+		WithChannel(outputChan)
+
+	go e.Start()
+	emitted := make([]message.Message, 0)
+	for msg := range outputChan {
+		emitted = append(emitted, msg)
+	}
+
+	toolNames := func(list []base.ITool[any, any]) []string {
+		names := make([]string, 0, len(list))
+		for _, item := range list {
+			names = append(names, item.GetName())
+		}
+		return names
+	}
+
+	require.Len(t, adapter.seenTools, 2)
+	assert.Contains(t, toolNames(adapter.seenTools[0]), builtins.FindToolsName)
+	assert.NotContains(t, toolNames(adapter.seenTools[0]), "stat_file")
+	assert.Contains(t, toolNames(adapter.seenTools[1]), "stat_file")
+
+	var promoted *message.ToolPromoteMessage
+	for _, msg := range emitted {
+		if promote, ok := msg.(*message.ToolPromoteMessage); ok {
+			promoted = promote
+		}
+	}
+	require.NotNil(t, promoted, "search_tool must emit a promotion message")
+	assert.Equal(t, []string{"stat_file"}, promoted.Tools)
+}
+
+func TestExecutor_Start_DoesNotPromoteWhenDisabled(t *testing.T) {
+	toolMgr := tool.NewToolManager()
+	toolMgr.GetRegistry().Register(
+		&stubTool{
+			name:          builtins.FindToolsName,
+			executeResult: `{"tools":[{"name":"stat_file","description":"","categories":[],"input_schema":{"type":"object"}}]}`,
+		},
+		false,
+	)
+
+	state := NewState()
+	adapter := &toolRecordingAdapter{
+		turns: [][]message.Message{
+			{message.NewToolCallMessage("call-1", builtins.FindToolsName, `{"categories":["tool:fs-read"]}`)},
 			{message.NewTextMessage("final", message.Agent)},
 		},
 	}
@@ -348,18 +401,13 @@ func TestExecutor_Start_PromotesSearchedTools(t *testing.T) {
 	}
 
 	require.Len(t, adapter.seenTools, 2)
-	assert.Contains(t, toolNames(adapter.seenTools[0]), builtins.FindToolsName)
-	assert.NotContains(t, toolNames(adapter.seenTools[0]), "read_file")
-	assert.Contains(t, toolNames(adapter.seenTools[1]), "read_file")
+	assert.NotContains(t, toolNames(adapter.seenTools[0]), "stat_file")
+	assert.NotContains(t, toolNames(adapter.seenTools[1]), "stat_file")
 
-	var promoted *message.ToolPromoteMessage
 	for _, msg := range emitted {
-		if promote, ok := msg.(*message.ToolPromoteMessage); ok {
-			promoted = promote
-		}
+		_, isPromote := msg.(*message.ToolPromoteMessage)
+		assert.False(t, isPromote, "search_tool must not emit ToolPromoteMessage when promotion is disabled")
 	}
-	require.NotNil(t, promoted, "search_tool must emit a promotion message")
-	assert.Equal(t, []string{"read_file"}, promoted.Tools)
 }
 
 func TestExecutor_Start_AdapterError(t *testing.T) {

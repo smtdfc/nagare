@@ -14,6 +14,8 @@ type InvokeConfig struct {
 	// MaxOutputTokens caps the response output. Zero means the
 	// provider adapter default.
 	MaxOutputTokens int
+
+	EnableToolPromotion bool
 }
 
 func (a *Agent) Invoke(ctx *execution.Context, adapter adapters.Adapter, inputs []message.Message, config *InvokeConfig) (messageutils.MessageChannel, error) {

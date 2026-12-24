@@ -28,6 +28,20 @@ func GetIntEnvOrDefault(key string, defaultValue int) int {
 	return v
 }
 
+func GetBoolEnvOrDefault(key string, defaultValue bool) bool {
+	value := strings.TrimSpace(os.Getenv(key))
+	if value == "" {
+		return defaultValue
+	}
+
+	v, err := strconv.ParseBool(value)
+	if err != nil {
+		return defaultValue
+	}
+
+	return v
+}
+
 func GetEnvList(key string, def []string) []string {
 	raw := strings.TrimSpace(os.Getenv(key))
 	if raw == "" {
@@ -52,8 +66,9 @@ func Load() *Configuration {
 		Port:          GetEnvOrDefault("NAGARE_PORT", DefaultConfiguration.Port),
 		Host:          GetEnvOrDefault("NAGARE_HOST", DefaultConfiguration.Host),
 		AllowOrigins:  GetEnvList("NAGARE_ALLOW_ORIGINS", DefaultConfiguration.AllowOrigins),
-		AgentPoolSize: GetIntEnvOrDefault("NAGARE_AGENT_POOL_SIZE", DefaultConfiguration.AgentPoolSize),
-		IPCSocket:     GetEnvOrDefault("NAGARE_IPC_SOCKET", DefaultConfiguration.IPCSocket),
+		AgentPoolSize:       GetIntEnvOrDefault("NAGARE_AGENT_POOL_SIZE", DefaultConfiguration.AgentPoolSize),
+		IPCSocket:           GetEnvOrDefault("NAGARE_IPC_SOCKET", DefaultConfiguration.IPCSocket),
+		EnableToolPromotion: GetBoolEnvOrDefault("NAGARE_ENABLE_TOOL_PROMOTION", DefaultConfiguration.EnableToolPromotion),
 	}
 
 	return config

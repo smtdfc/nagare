@@ -41,3 +41,13 @@ func TestAgentPool_AcquireReturnsContextErrorWhenExhausted(t *testing.T) {
 	assert.Nil(t, got)
 	assert.ErrorIs(t, err, context.Canceled)
 }
+
+func TestAgentPool_ClampsNonPositiveSize(t *testing.T) {
+	for _, size := range []int{0, -3} {
+		pool := NewAgentPool(&configuration.Configuration{AgentPoolSize: size}, logger.NewLogger())
+		a, err := pool.Acquire(context.Background())
+		require.NoError(t, err)
+		require.NotNil(t, a)
+		pool.Release(a)
+	}
+}

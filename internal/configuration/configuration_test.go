@@ -120,6 +120,38 @@ func TestLoad_FallsBackToHTTPDefaults(t *testing.T) {
 
 func TestDefaultConfiguration_HasDataDir(t *testing.T) {
 	assert.NotEmpty(t, DefaultConfiguration.DataDir)
+	assert.Equal(t, "127.0.0.1", DefaultConfiguration.Host)
+	assert.False(t, DefaultConfiguration.EnableToolPromotion)
+}
+
+func TestGetBoolEnvOrDefault(t *testing.T) {
+	tests := []struct {
+		name  string
+		value string
+		def   bool
+		want  bool
+	}{
+		{name: "true", value: "true", def: false, want: true},
+		{name: "1", value: "1", def: false, want: true},
+		{name: "false", value: "false", def: true, want: false},
+		{name: "empty uses default", value: "", def: true, want: true},
+		{name: "invalid uses default", value: "maybe", def: true, want: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Setenv("NAGARE_TEST_BOOL", tt.value)
+			assert.Equal(t, tt.want, GetBoolEnvOrDefault("NAGARE_TEST_BOOL", tt.def))
+		})
+	}
+}
+
+func TestLoad_EnableToolPromotion(t *testing.T) {
+	t.Setenv("NAGARE_ENABLE_TOOL_PROMOTION", "")
+	assert.False(t, Load().EnableToolPromotion)
+
+	t.Setenv("NAGARE_ENABLE_TOOL_PROMOTION", "true")
+	assert.True(t, Load().EnableToolPromotion)
 }
 
 func ptr(s string) *string { return &s }

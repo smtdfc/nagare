@@ -93,18 +93,25 @@ func (e *Executor) handleMessage(stream messageutils.MessageChannel) {
 	}
 }
 
+func (e *Executor) toolPromotionEnabled() bool {
+	return e.config != nil && e.config.EnableToolPromotion
+}
+
 func (e *Executor) collectTools() []base.ITool[any, any] {
 	if e.ctx.ToolMgr == nil {
 		return nil
 	}
 
-	promoted := make([]string, 0)
-	for _, msg := range e.state.Capture() {
-		promote, ok := msg.(*message.ToolPromoteMessage)
-		if !ok {
-			continue
+	var promoted []string
+	if e.toolPromotionEnabled() {
+		promoted = make([]string, 0)
+		for _, msg := range e.state.Capture() {
+			promote, ok := msg.(*message.ToolPromoteMessage)
+			if !ok {
+				continue
+			}
+			promoted = append(promoted, promote.Tools...)
 		}
-		promoted = append(promoted, promote.Tools...)
 	}
 
 	return e.ctx.ToolMgr.GetRegistry().GetAvailableTools(promoted)
@@ -217,7 +224,7 @@ func (e *Executor) executeTools() {
 				e.outputChan <- toolResultMessage
 				e.state.AppendMessages([]message.Message{toolResultMessage})
 
-				if call.Name == "search_tool" && isSuccess {
+				if call.Name == "search_tool" && isSuccess && e.toolPromotionEnabled() {
 					e.promoteTools(result)
 				}
 			}

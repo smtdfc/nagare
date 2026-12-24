@@ -7,12 +7,13 @@ import (
 )
 
 type Configuration struct {
-	DataDir       string
-	Port          string
-	Host          string
-	AllowOrigins  []string
-	AgentPoolSize int
-	IPCSocket     string
+	DataDir             string
+	Port                string
+	Host                string
+	AllowOrigins        []string
+	AgentPoolSize       int
+	IPCSocket           string
+	EnableToolPromotion bool
 }
 
 var DefaultConfiguration = Configuration{}
@@ -20,6 +21,7 @@ var DefaultConfiguration = Configuration{}
 func init() {
 	var userHomeDir, _ = os.UserHomeDir()
 	DefaultConfiguration.DataDir = filepath.Join(userHomeDir, ".nagare")
+	DefaultConfiguration.Host = "127.0.0.1"
 	DefaultConfiguration.Port = "9832"
 	DefaultConfiguration.AllowOrigins = []string{"*"}
 	DefaultConfiguration.AgentPoolSize = 20

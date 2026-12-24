@@ -70,3 +70,22 @@ func TestBuildSystemPrompt_InjectsPluginPrompts(t *testing.T) {
 
 	assert.Contains(t, out, "Always answer in haiku.")
 }
+
+func TestBuildSystemPrompt_DefaultsToExecuteToolMode(t *testing.T) {
+	out, err := BuildSystemPrompt("- tool:weather")
+	require.NoError(t, err)
+
+	assert.Contains(t, out, "Your function list is FIXED")
+	assert.Contains(t, out, "input_schema")
+	assert.Contains(t, out, "## Calling discovered tools: execute_tool")
+	assert.NotContains(t, out, "## Fallback: execute_tool")
+}
+
+func TestBuildSystemPromptWithPromotion_EnablesLegacyMode(t *testing.T) {
+	out, err := BuildSystemPromptWithPromotion("- tool:weather", true)
+	require.NoError(t, err)
+
+	assert.Contains(t, out, "GROWS as you discover tools")
+	assert.Contains(t, out, "## Fallback: execute_tool")
+	assert.NotContains(t, out, "Your function list is FIXED")
+}

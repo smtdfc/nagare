@@ -8,7 +8,12 @@ import (
 )
 
 type Pool struct {
-	agents chan *Agent
+	agents              chan *Agent
+	enableToolPromotion bool
+}
+
+func (p *Pool) ToolPromotionEnabled() bool {
+	return p != nil && p.enableToolPromotion
 }
 
 func (p *Pool) Acquire(ctx context.Context) (*Agent, error) {
@@ -35,8 +40,20 @@ func (p *Pool) Release(a *Agent) {
 
 // @Injectable
 func NewAgentPool(config *configuration.Configuration, logger *logger.Logger) *Pool {
-	p := &Pool{agents: make(chan *Agent, config.AgentPoolSize)}
-	for i := 0; i < config.AgentPoolSize; i++ {
+	poolSize := 20
+	enableToolPromotion := false
+	if config != nil {
+		if config.AgentPoolSize > 0 {
+			poolSize = config.AgentPoolSize
+		}
+		enableToolPromotion = config.EnableToolPromotion
+	}
+
+	p := &Pool{
+		agents:              make(chan *Agent, poolSize),
+		enableToolPromotion: enableToolPromotion,
+	}
+	for i := 0; i < poolSize; i++ {
 		p.agents <- NewAgent(logger)
 	}
 	return p

@@ -183,7 +183,8 @@ func (w *Worker) handleSendConversationEvent(ctx context.Context, _ string, data
 		input.SetInvokeID(data.InvokeID)
 	}
 
-	systemPrompt, err := w.buildSystemPrompt(ctx)
+	enableToolPromotion := w.agentPool != nil && w.agentPool.ToolPromotionEnabled()
+	systemPrompt, err := w.buildSystemPrompt(ctx, enableToolPromotion)
 	if err != nil {
 		fail(err)
 		return
@@ -197,9 +198,10 @@ func (w *Worker) handleSendConversationEvent(ctx context.Context, _ string, data
 	}
 
 	output, err := a.Invoke(executeCtx, adapter, data.Message, &agent.InvokeConfig{
-		Model:           conversation.Session.CurrentModel,
-		SystemPrompt:    systemPrompt,
-		MaxOutputTokens: maxOutputTokens,
+		Model:               conversation.Session.CurrentModel,
+		SystemPrompt:        systemPrompt,
+		MaxOutputTokens:     maxOutputTokens,
+		EnableToolPromotion: enableToolPromotion,
 	})
 	if err != nil {
 		fail(err)
@@ -292,9 +294,9 @@ func (w *Worker) recordTokenUsage(ctx context.Context, usages []*domains.TokenUs
 	}
 }
 
-func (w *Worker) buildSystemPrompt(_ context.Context) (string, error) {
+func (w *Worker) buildSystemPrompt(_ context.Context, enableToolPromotion bool) (string, error) {
 	categories := w.toolMgr.GetRegistry().AvailableCategories()
-	return prompt.BuildSystemPrompt(formatPromptCategories(categories))
+	return prompt.BuildSystemPromptWithPromotion(formatPromptCategories(categories), enableToolPromotion)
 }
 
 func formatPromptCategories(categories []string) string {
