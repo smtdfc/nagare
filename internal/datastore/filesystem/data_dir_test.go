@@ -3,6 +3,7 @@ package filesystem
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 
 	"github.com/smtdfc/nagare/core/configuration"
@@ -29,10 +30,14 @@ func TestDataDirInitializer_Init_CreatesDirsAndPaths(t *testing.T) {
 	for _, want := range []string{
 		dir,
 		filepath.Join(dir, "databases"),
+		filepath.Join(dir, "resources"),
 	} {
 		info, err := os.Stat(want)
 		require.NoError(t, err, want)
 		assert.True(t, info.IsDir(), want)
+		if runtime.GOOS != "windows" {
+			assert.Equal(t, os.FileMode(0o700), info.Mode().Perm(), want)
+		}
 	}
 
 	require.NotNil(t, initializer.Paths)
