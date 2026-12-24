@@ -66,6 +66,8 @@ func handleError(ctx fiber.Ctx, err error) error {
 func ProvideFiberApp(config *configuration.Configuration) *fiber.App {
 	app := fiber.New(fiber.Config{
 		ErrorHandler: handleError,
+		ReadTimeout:  15 * time.Second,
+		IdleTimeout:  60 * time.Second,
 	})
 
 	app.Use(requestid.New(requestid.Config{

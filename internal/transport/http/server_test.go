@@ -83,6 +83,8 @@ func TestProvideFiberApp_UsesConfiguredAllowedOrigins(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Equal(t, "https://client.example", response.Header.Get("Access-Control-Allow-Origin"))
+	assert.Positive(t, app.Config().ReadTimeout)
+	assert.Positive(t, app.Config().IdleTimeout)
 }
 
 func TestInvalidModelProviderBody_ReturnsBadRequest(t *testing.T) {
