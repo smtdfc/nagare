@@ -28,11 +28,15 @@ export const ChatAgentMessage = memo(function ChatAgentMessage({
   running = false,
   toolResult,
   sessionID,
+  approvalDecision,
+  onApprovalDecision,
 }: {
   message: ConversationMessage;
   running?: boolean;
   toolResult?: ConversationMessage;
   sessionID?: string;
+  approvalDecision?: boolean | null;
+  onApprovalDecision?: (requestID: string, approved: boolean) => void;
 }) {
   if (
     isTextMessage(message) &&
@@ -62,6 +66,8 @@ export const ChatAgentMessage = memo(function ChatAgentMessage({
         sessionID={sessionID ?? ""}
         requestID={message.request_id}
         prompt={message.prompt}
+        initialDecision={approvalDecision ?? null}
+        onDecision={(approved) => onApprovalDecision?.(message.request_id, approved)}
       />
     );
   }

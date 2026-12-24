@@ -1,4 +1,5 @@
 import { ChatInput, ChatInputSubmission } from "@/components/chat-input";
+import { ChatHILApprovalMessage } from "@/components/chat-hil-approval-message";
 import { ChatView } from "@/components/chat-view";
 import { MessageScrollerProvider } from "@/components/ui/message-scroller";
 import { useSessionChat } from "@/hooks/use-session-chat";
@@ -16,7 +17,7 @@ import {
   RotateCwIcon,
   ShrinkIcon,
 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -85,6 +86,9 @@ function RouteComponent() {
   ]);
   const flushed = useRef(false);
   const compactingWasRef = useRef(false);
+  const [decidedApprovals, setDecidedApprovals] = useState<
+    Record<string, boolean>
+  >({});
   const [compactOpen, setCompactOpen] = useState(false);
   const [isRetrying, setIsRetrying] = useState(false);
 
@@ -245,6 +249,28 @@ function RouteComponent() {
     compactingWasRef.current = chat.isCompacting;
   }, [chat.isCompacting, chat.lastError, id]);
 
+  const pinnedApprovalIDs = useMemo(() => {
+    const ids = new Set<string>();
+    for (let i = messages.length - 1; i >= 0; i--) {
+      const message = messages[i];
+      if (message.type !== "HumanApprovalRequest") continue;
+      if (
+        !(message.request_id in decidedApprovals) &&
+        (chat.isStreaming || i >= messages.length - 3)
+      ) {
+        ids.add(message.id);
+      }
+      break;
+    }
+    return ids;
+  }, [messages, decidedApprovals, chat.isStreaming]);
+
+  const pendingApprovals = messages.flatMap((message) =>
+    message.type === "HumanApprovalRequest" && pinnedApprovalIDs.has(message.id)
+      ? [message]
+      : [],
+  );
+
   const loadError =
     sessionError ??
     (!chat.initialized && chat.lastError ? chat.lastError : null);
@@ -300,10 +326,37 @@ function RouteComponent() {
             sessionID={id}
             isStreaming={chat.isStreaming}
             onScrollToStart={loadOlderHistory}
+            approvalDecisions={decidedApprovals}
+            pinnedApprovalIDs={pinnedApprovalIDs}
+            onApprovalDecision={(requestID, approved) =>
+              setDecidedApprovals((current) => ({
+                ...current,
+                [requestID]: approved,
+              }))
+            }
           />
         </div>
 
         <div className="shrink-0 p-8 pt-0">
+          {pendingApprovals.length > 0 ? (
+            <div className="mb-3 flex flex-col gap-2">
+              {pendingApprovals.map((message) => (
+                <ChatHILApprovalMessage
+                  key={message.id}
+                  sessionID={id}
+                  requestID={message.request_id}
+                  prompt={message.prompt}
+                  onDecision={(approved) =>
+                    setDecidedApprovals((current) => ({
+                      ...current,
+                      [message.request_id]: approved,
+                    }))
+                  }
+                />
+              ))}
+            </div>
+          ) : null}
+
           <ChatComposer
             key={id}
             onSubmit={handleSubmit}

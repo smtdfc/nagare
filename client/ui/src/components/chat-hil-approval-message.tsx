@@ -11,15 +11,19 @@ type ChatHILApprovalMessageProps = {
   sessionID: string;
   requestID: string;
   prompt: string;
+  initialDecision?: boolean | null;
+  onDecision?: (approved: boolean) => void;
 };
 
 export function ChatHILApprovalMessage({
   sessionID,
   requestID,
   prompt,
+  initialDecision,
+  onDecision,
 }: ChatHILApprovalMessageProps) {
   const [busy, setBusy] = useState(false);
-  const [decision, setDecision] = useState<boolean | null>(null);
+  const [decision, setDecision] = useState<boolean | null>(initialDecision ?? null);
 
   const respond = async (approved: boolean) => {
     if (busy || decision !== null) return;
@@ -28,6 +32,7 @@ export function ChatHILApprovalMessage({
     try {
       await SessionService.approveHIL(sessionID, requestID, approved);
       setDecision(approved);
+      onDecision?.(approved);
     } catch (error) {
       toast.add({
         type: "error",

@@ -19,7 +19,12 @@ type ChatViewProps = {
   sessionID?: string;
   isStreaming?: boolean;
   onScrollToStart?: () => void;
+  approvalDecisions?: Record<string, boolean>;
+  onApprovalDecision?: (requestID: string, approved: boolean) => void;
+  pinnedApprovalIDs?: Set<string>;
 };
+
+const NO_PINNED_APPROVALS = new Set<string>();
 
 function awaitingModelOutput(messages: ConversationMessage[]): boolean {
   const last = messages[messages.length - 1];
@@ -43,6 +48,9 @@ export const ChatView = memo(function ChatView({
   sessionID,
   isStreaming = false,
   onScrollToStart,
+  approvalDecisions,
+  onApprovalDecision,
+  pinnedApprovalIDs = NO_PINNED_APPROVALS,
 }: ChatViewProps) {
   const toolCalls = new Set<string>();
   const toolResultsByCallId = new Map<string, ConversationMessage>();
@@ -55,6 +63,9 @@ export const ChatView = memo(function ChatView({
     }
   }
 
+  // Approvals the route pinned above the chat input stay out of the
+  // scrolling transcript; decided ones render inline as history.
+
   return (
     <MessageScroller>
       <MessageScrollerViewport
@@ -65,6 +76,10 @@ export const ChatView = memo(function ChatView({
         <MessageScrollerContent className="gap-3 px-8 pt-0 pb-10">
           {messages.map((message, index) => {
             if (message.type === "ToolPromote") {
+              return null;
+            }
+
+            if (pinnedApprovalIDs.has(message.id)) {
               return null;
             }
 
@@ -104,6 +119,12 @@ export const ChatView = memo(function ChatView({
                       message={message}
                       running={index === messages.length - 1}
                       toolResult={toolResult}
+                      approvalDecision={
+                        message.type === "HumanApprovalRequest"
+                          ? (approvalDecisions?.[message.request_id] ?? null)
+                          : null
+                      }
+                      onApprovalDecision={onApprovalDecision}
                     />
                   </MessageContent>
                 </Message>
