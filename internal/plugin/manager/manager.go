@@ -144,13 +144,13 @@ func (p *PluginManager) StartPlugin(ctx context.Context, plg *domains.Plugin) er
 	cmd := exec.Command(plg.Bin)
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
-	cmd.Env = append(os.Environ(),
-		fmt.Sprintf("NAGARE_PLUGIN_CONNECT_CODE=%s", connectCode),
-		fmt.Sprintf("NAGARE_PLUGIN_SOCKET_PATH=%s", socketPath),
-		fmt.Sprintf("NAGARE_PLUGIN_LOG_FILE=%s", filepath.Join(paths.PluginLogDir, plg.PackageName+".log")),
-		fmt.Sprintf("NAGARE_PLUGIN_CONFIG_DIR=%s", filepath.Join(paths.PluginConfigDir, plg.PackageName)),
-		fmt.Sprintf("NAGARE_PLUGIN_DATA_DIR=%s", filepath.Join(paths.PluginDataDir, plg.PackageName)),
-	)
+	cmd.Env = helpers.SanitizedEnv(map[string]string{
+		"NAGARE_PLUGIN_CONNECT_CODE": connectCode,
+		"NAGARE_PLUGIN_SOCKET_PATH":  socketPath,
+		"NAGARE_PLUGIN_LOG_FILE":     filepath.Join(paths.PluginLogDir, plg.PackageName+".log"),
+		"NAGARE_PLUGIN_CONFIG_DIR":   filepath.Join(paths.PluginConfigDir, plg.PackageName),
+		"NAGARE_PLUGIN_DATA_DIR":     filepath.Join(paths.PluginDataDir, plg.PackageName),
+	})
 
 	if err := cmd.Start(); err != nil {
 		p.logger.Error("start plugin failed", "err", err, "package_name", plg.PackageName)
