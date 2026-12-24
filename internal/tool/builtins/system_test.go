@@ -88,6 +88,86 @@ func TestRunCommandTool_RequiresApproval(t *testing.T) {
 	assert.ErrorIs(t, err, hil.ErrApprovalUnavailable)
 }
 
+func TestRunCommandTool_InvalidOutputMode(t *testing.T) {
+	_, err := RunCommandTool.Execute(context.Background(), `{"command":"echo hi","output_mode":"bogus"}`)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "invalid output_mode")
+}
+
+func TestRunCommandTool_OutputModes(t *testing.T) {
+	t.Run("default discards output", func(t *testing.T) {
+		mgr, q := newHilTestManager(t)
+		approveHilRequests(t, mgr, q, 1)
+
+		out, err := RunCommandTool.Execute(hil.WithManager(context.Background(), mgr, "session-1", "invoke-1"), `{"command":"printf 'a\nb\nc\n'"}`)
+		require.NoError(t, err)
+
+		var parsed RunCommandOutput
+		require.NoError(t, json.Unmarshal([]byte(out), &parsed))
+		assert.Equal(t, 0, parsed.ExitCode)
+		assert.Empty(t, parsed.Stdout)
+		assert.Empty(t, parsed.Stderr)
+		assert.False(t, parsed.Truncated)
+	})
+
+	t.Run("all captures full output", func(t *testing.T) {
+		mgr, q := newHilTestManager(t)
+		approveHilRequests(t, mgr, q, 1)
+
+		out, err := RunCommandTool.Execute(hil.WithManager(context.Background(), mgr, "session-1", "invoke-1"), `{"command":"printf 'l1\nl2\nl3'","output_mode":"all"}`)
+		require.NoError(t, err)
+
+		var parsed RunCommandOutput
+		require.NoError(t, json.Unmarshal([]byte(out), &parsed))
+		assert.Equal(t, "l1\nl2\nl3", parsed.Stdout)
+		assert.False(t, parsed.Truncated)
+	})
+
+	t.Run("head keeps first lines", func(t *testing.T) {
+		mgr, q := newHilTestManager(t)
+		approveHilRequests(t, mgr, q, 1)
+
+		out, err := RunCommandTool.Execute(hil.WithManager(context.Background(), mgr, "session-1", "invoke-1"), `{"command":"printf 'l1\nl2\nl3\nl4'","output_mode":"head","output_lines":2}`)
+		require.NoError(t, err)
+
+		var parsed RunCommandOutput
+		require.NoError(t, json.Unmarshal([]byte(out), &parsed))
+		assert.Equal(t, "l1\nl2", parsed.Stdout)
+		assert.True(t, parsed.Truncated)
+	})
+
+	t.Run("tail keeps last lines", func(t *testing.T) {
+		mgr, q := newHilTestManager(t)
+		approveHilRequests(t, mgr, q, 1)
+
+		out, err := RunCommandTool.Execute(hil.WithManager(context.Background(), mgr, "session-1", "invoke-1"), `{"command":"printf 'l1\nl2\nl3\nl4'","output_mode":"tail","output_lines":2}`)
+		require.NoError(t, err)
+
+		var parsed RunCommandOutput
+		require.NoError(t, json.Unmarshal([]byte(out), &parsed))
+		assert.Equal(t, "l3\nl4", parsed.Stdout)
+		assert.True(t, parsed.Truncated)
+	})
+}
+
+func TestBoundedOutputBuffer_CapsBytes(t *testing.T) {
+	head := newBoundedOutputBuffer("head", 5)
+	_, err := head.Write([]byte("1234567890"))
+	require.NoError(t, err)
+	text, truncated := head.Result(10)
+	assert.Equal(t, "12345", text)
+	assert.True(t, truncated)
+
+	tail := newBoundedOutputBuffer("tail", 5)
+	_, err = tail.Write([]byte("123"))
+	require.NoError(t, err)
+	_, err = tail.Write([]byte("4567890"))
+	require.NoError(t, err)
+	text, truncated = tail.Result(10)
+	assert.Equal(t, "67890", text)
+	assert.True(t, truncated)
+}
+
 func TestWriteFileTool_RequiresApproval(t *testing.T) {
 	_, err := WriteFileTool.Execute(context.Background(), `{"path":"/tmp/x","content":"y"}`)
 	assert.ErrorIs(t, err, hil.ErrApprovalUnavailable)

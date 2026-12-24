@@ -1,6 +1,7 @@
 package tool
 
 import (
+	"encoding/json"
 	"fmt"
 	"sort"
 	"strings"
@@ -140,24 +141,35 @@ func (t *Registry) GetToolList() []base.ITool[any, any] {
 }
 
 func (t *Registry) GetAvailableTools(promoted []string) []base.ITool[any, any] {
-	promotedSet := make(map[string]struct{}, len(promoted))
-	for _, name := range promoted {
-		promotedSet[name] = struct{}{}
-	}
-
 	t.mu.RLock()
 	defer t.mu.RUnlock()
 
 	list := make([]base.ITool[any, any], 0, len(t.tools))
+	seen := make(map[string]struct{}, len(t.tools))
+
+	alwaysOn := make([]string, 0)
 	for name, metadata := range t.tools {
-		if metadata.routingRequired {
-			if _, promoted := promotedSet[name]; !promoted {
-				continue
-			}
+		if !metadata.routingRequired {
+			alwaysOn = append(alwaysOn, name)
+		}
+	}
+	sort.Strings(alwaysOn)
+	for _, name := range alwaysOn {
+		list = append(list, t.tools[name].tool)
+		seen[name] = struct{}{}
+	}
+
+	for _, name := range promoted {
+		if _, added := seen[name]; added {
+			continue
+		}
+		metadata, ok := t.tools[name]
+		if !ok || !metadata.routingRequired {
+			continue
 		}
 		list = append(list, metadata.tool)
+		seen[name] = struct{}{}
 	}
-	sortTools(list)
 	return list
 }
 
@@ -217,6 +229,7 @@ func (t *Registry) Search(categories []string) []builtins.SearchToolMatch {
 			Name:        name,
 			Description: metadata.tool.GetDescription(),
 			Categories:  metadata.tool.GetCategories(),
+			InputSchema: rawToolSchema(metadata.tool.GetArgSchema()),
 		})
 	}
 
@@ -224,6 +237,14 @@ func (t *Registry) Search(categories []string) []builtins.SearchToolMatch {
 		return matches[i].Name < matches[j].Name
 	})
 	return matches
+}
+
+func rawToolSchema(raw string) json.RawMessage {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" || !json.Valid([]byte(trimmed)) {
+		return json.RawMessage(`{}`)
+	}
+	return json.RawMessage(trimmed)
 }
 
 func normalizeCategory(category string) string {
@@ -256,37 +277,36 @@ func init() {
 	toolRegistry.Register(builtins.GetMemoryContextTool, true)
 	toolRegistry.Register(builtins.SearchSessionsTool, true)
 	toolRegistry.Register(builtins.GetSessionSummaryTool, true)
-	toolRegistry.Register(builtins.CreateCronjobTool, false)
-	toolRegistry.Register(builtins.ListCronJobsTool, false)
-	toolRegistry.Register(builtins.DeleteCronJobTool, false)
-	toolRegistry.Register(builtins.SetActiveCronJobTool, false)
+	toolRegistry.Register(builtins.CreateCronjobTool, true)
+	toolRegistry.Register(builtins.ListCronJobsTool, true)
+	toolRegistry.Register(builtins.DeleteCronJobTool, true)
+	toolRegistry.Register(builtins.SetActiveCronJobTool, true)
 	toolRegistry.Register(builtins.GetSystemStatsTool, false)
-	toolRegistry.Register(builtins.ClipboardReadTool, false)
-	toolRegistry.Register(builtins.ClipboardWriteTool, false)
+	toolRegistry.Register(builtins.ClipboardReadTool, true)
+	toolRegistry.Register(builtins.ClipboardWriteTool, true)
 
-	toolRegistry.Register(builtins.ReadFileTool, true)
-	toolRegistry.Register(builtins.ListDirectoryTool, true)
+	toolRegistry.Register(builtins.ReadFileTool, false)
+	toolRegistry.Register(builtins.ListDirectoryTool, false)
 	toolRegistry.Register(builtins.CreateDirectoryTool, true)
-	toolRegistry.Register(builtins.SearchFilesTool, true)
-	toolRegistry.Register(builtins.GetDirectoriesTool, true)
-	toolRegistry.Register(builtins.WriteFileTool, true)
-	toolRegistry.Register(builtins.EditFileTool, true)
-	toolRegistry.Register(builtins.SearchContentTool, true)
-	toolRegistry.Register(builtins.DeleteFileTool, true)
-	toolRegistry.Register(builtins.RunCommandTool, true)
+	toolRegistry.Register(builtins.SearchFilesTool, false)
+	toolRegistry.Register(builtins.GetDirectoriesTool, false)
+	toolRegistry.Register(builtins.WriteFileTool, false)
+	toolRegistry.Register(builtins.EditFileTool, false)
+	toolRegistry.Register(builtins.SearchContentTool, false)
+	toolRegistry.Register(builtins.DeleteFileTool, false)
+	toolRegistry.Register(builtins.RunCommandTool, false)
+	toolRegistry.Register(builtins.OpenBrowserTool, false)
+	toolRegistry.Register(builtins.OpenPathTool, false)
+	toolRegistry.Register(builtins.LaunchAppTool, false)
+	toolRegistry.Register(builtins.NotifyTool, false)
+	toolRegistry.Register(builtins.DownloadFileTool, true)
 	toolRegistry.Register(builtins.HTTPRequestTool, true)
-	toolRegistry.Register(builtins.GetEnvTool, true)
 
 	toolRegistry.Register(builtins.GetWeatherTool, true)
 	toolRegistry.Register(builtins.VolumeControlTool, true)
 	toolRegistry.Register(builtins.PowerControlTool, true)
 	toolRegistry.Register(builtins.ProcessManagerTool, true)
 	toolRegistry.Register(builtins.BrightnessControlTool, true)
-	toolRegistry.Register(builtins.OpenBrowserTool, true)
-	toolRegistry.Register(builtins.OpenPathTool, true)
-	toolRegistry.Register(builtins.LaunchAppTool, true)
-	toolRegistry.Register(builtins.NotifyTool, true)
-	toolRegistry.Register(builtins.DownloadFileTool, true)
 
 	toolRegistry.Register(builtins.AppendFileTool, true)
 	toolRegistry.Register(builtins.CopyFileTool, true)

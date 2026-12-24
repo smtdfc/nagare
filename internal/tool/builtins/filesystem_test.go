@@ -160,17 +160,6 @@ func TestGetDirectoriesTool(t *testing.T) {
 	assert.NotEmpty(t, parsed.Directories.Home)
 }
 
-func TestGetEnvTool(t *testing.T) {
-	t.Setenv("NAGARE_TEST_ENV", "value-123")
-
-	out, err := GetEnvTool.Execute(context.Background(), `{"name":"NAGARE_TEST_ENV"}`)
-	require.NoError(t, err)
-
-	var parsed GetEnvOutput
-	require.NoError(t, json.Unmarshal([]byte(out), &parsed))
-	assert.Equal(t, "value-123", parsed.Value)
-}
-
 func TestReadFileTool_Range(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "f.txt")
@@ -280,15 +269,6 @@ func TestSearchContentTool(t *testing.T) {
 	require.Len(t, parsed.Matches, 1)
 	assert.Equal(t, filepath.Join(dir, "b.txt"), parsed.Matches[0].Path)
 	assert.Equal(t, 1, parsed.Matches[0].Line)
-}
-
-func TestGetEnvTool_MissingVar(t *testing.T) {
-	out, err := GetEnvTool.Execute(context.Background(), `{"name":"NAGARE_DEFINITELY_MISSING"}`)
-	require.NoError(t, err)
-
-	var parsed GetEnvOutput
-	require.NoError(t, json.Unmarshal([]byte(out), &parsed))
-	assert.Empty(t, parsed.Value)
 }
 
 func TestMoveFileTool_SingleRename(t *testing.T) {

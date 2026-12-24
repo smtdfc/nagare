@@ -237,3 +237,25 @@ func TestRegistry_MemoryToolsRequirePromotion(t *testing.T) {
 	}
 	assert.ElementsMatch(t, memoryTools, foundNames)
 }
+
+func TestRegistry_CoreToolsAreAlwaysOn(t *testing.T) {
+	coreTools := []string{
+		"read_file",
+		"list_directory",
+		"get_directories",
+		"search_files",
+		"search_content",
+		"write_file",
+		"edit_file",
+		"run_command",
+	}
+
+	available := map[string]bool{}
+	for _, item := range toolRegistry.GetAvailableTools(nil) {
+		available[item.GetName()] = true
+	}
+
+	for _, name := range coreTools {
+		assert.True(t, available[name], "%s should be always-on", name)
+	}
+}

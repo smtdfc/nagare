@@ -67,7 +67,7 @@ func TestSearchTool_ReturnsRoutingTools(t *testing.T) {
 	tool := toolRegistry.FindByName(builtins.FindToolsName)
 	require.NotNil(t, tool)
 
-	// filesystem is a routing category (read_file etc. are routingRequired).
+	// stat_file remains a routed tool under tool:fs-read (core fs tools are always-on).
 	data, _ := json.Marshal(map[string]any{"categories": []string{"tool:fs-read"}})
 	out, err := tool.Execute(searchToolsTestContext{Context: context.Background()}, string(data))
 	require.NoError(t, err)
@@ -76,10 +76,19 @@ func TestSearchTool_ReturnsRoutingTools(t *testing.T) {
 	require.NoError(t, json.Unmarshal([]byte(out), &result))
 	require.NotEmpty(t, result.Tools)
 	names := map[string]bool{}
+	var statMatch builtins.SearchToolMatch
 	for _, m := range result.Tools {
 		names[m.Name] = true
+		if m.Name == "stat_file" {
+			statMatch = m
+		}
 	}
-	assert.True(t, names["read_file"], "read_file must be discoverable under tool:fs-read")
+	assert.True(t, names["stat_file"], "stat_file must be discoverable under tool:fs-read")
+	require.NotEmpty(t, statMatch.InputSchema)
+	assert.True(t, json.Valid(statMatch.InputSchema))
+	var schema map[string]any
+	require.NoError(t, json.Unmarshal(statMatch.InputSchema, &schema))
+	assert.Equal(t, "object", schema["type"])
 }
 
 func TestSearchTool_NoMatch(t *testing.T) {
