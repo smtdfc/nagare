@@ -14,7 +14,11 @@ import (
 	"github.com/smtdfc/nagare/pkgs/message"
 )
 
-const maxIteration = 200
+const (
+	maxIteration        = 200
+	maxInvokeAttempts   = 3
+	maxToolParseRetries = 2
+)
 
 type Executor struct {
 	ctx        *execution.Context
@@ -26,6 +30,10 @@ type Executor struct {
 	logger           *logger.Logger
 	textBuilder      strings.Builder
 	reasoningBuilder strings.Builder
+
+	toolParseFailure  string
+	toolParseRetries  int
+	pendingCorrection string
 }
 
 func (e *Executor) flushTextMessage() {
@@ -79,6 +87,13 @@ func (e *Executor) handleMessage(stream messageutils.MessageChannel) {
 				v.InvokeID = e.ctx.GetInvokeID()
 				v.SessionID = e.ctx.GetSessionID()
 				e.state.UsageRecords = append(e.state.UsageRecords, pendingUsageRecord{message: v})
+			case *message.ResponseFailedMessage:
+				if isToolCallParseFailure(v.Error) {
+					e.toolParseFailure = v.Error
+					return
+				}
+				e.flushTextMessage()
+				e.flushReasoningMessage()
 			default:
 				e.flushTextMessage()
 				e.flushReasoningMessage()
@@ -122,17 +137,20 @@ func (e *Executor) startTurn() error {
 		return apperrors.ErrAgentLoopMaxIterations
 	}
 
-	inputs := e.state.Capture()
+	history := e.state.Capture()
+	inputs := make([]message.Message, 0, len(history)+2)
 	if e.config.SystemPrompt != "" {
-		system := message.NewTextMessage(e.config.SystemPrompt, message.System)
-		inputs = append([]message.Message{system}, inputs...)
+		inputs = append(inputs, message.NewTextMessage(e.config.SystemPrompt, message.System))
 	}
+	if e.pendingCorrection != "" {
+		// Ephemeral retry hint: sent with this turn only, never persisted
+		// into conversation history or shown in the transcript.
+		inputs = append(inputs, message.NewTextMessage(e.pendingCorrection, message.System))
+		e.pendingCorrection = ""
+	}
+	inputs = append(inputs, history...)
 
-	stream, err := e.adapter.Invoke(e.ctx, inputs, &modelprovider.InvokeConfig{
-		Model:           e.config.Model,
-		Tools:           e.collectTools(),
-		MaxOutputTokens: e.config.MaxOutputTokens,
-	})
+	stream, err := e.invokeWithRetry(inputs)
 	if err != nil {
 		return err
 	}
@@ -140,6 +158,55 @@ func (e *Executor) startTurn() error {
 	e.handleMessage(stream)
 	e.state.loopCount++
 	return nil
+}
+
+func (e *Executor) invokeWithRetry(inputs []message.Message) (messageutils.MessageChannel, error) {
+	var lastErr error
+	for attempt := 0; attempt < maxInvokeAttempts; attempt++ {
+		stream, err := e.adapter.Invoke(e.ctx, inputs, &modelprovider.InvokeConfig{
+			Model:           e.config.Model,
+			Tools:           e.collectTools(),
+			MaxOutputTokens: e.config.MaxOutputTokens,
+		})
+		if err == nil {
+			return stream, nil
+		}
+		lastErr = err
+		if attempt == maxInvokeAttempts-1 || !isRetryableInvokeError(err) {
+			break
+		}
+		backoff := time.Duration(1<<attempt) * time.Second
+		e.logger.Warn("provider invoke failed, retrying", "error", err, "attempt", attempt+1, "backoff", backoff)
+		select {
+		case <-e.ctx.Done():
+			return nil, e.ctx.Err()
+		case <-time.After(backoff):
+		}
+	}
+	return nil, lastErr
+}
+
+func isRetryableInvokeError(err error) bool {
+	if err == nil {
+		return false
+	}
+	message := strings.ToLower(err.Error())
+	for _, marker := range []string{
+		"429", "500", "502", "503", "504",
+		"timeout", "timed out", "connection", "temporarily unavailable",
+		"eof", "reset by peer", "tls handshake",
+	} {
+		if strings.Contains(message, marker) {
+			return true
+		}
+	}
+	return false
+}
+
+func isToolCallParseFailure(message string) bool {
+	lowered := strings.ToLower(message)
+	return strings.Contains(lowered, "tool_use_failed") ||
+		strings.Contains(lowered, "parse tool call arguments")
 }
 
 func (e *Executor) nextTurn() bool {
@@ -173,6 +240,24 @@ func (e *Executor) Start() error {
 		if err := e.ctx.Err(); err != nil {
 			e.logger.Info("agent canceled", "reason", err)
 			return err
+		}
+
+		if e.toolParseFailure != "" {
+			failure := e.toolParseFailure
+			e.toolParseFailure = ""
+			if e.toolParseRetries >= maxToolParseRetries {
+				endTime := time.Now()
+				e.outputChan <- message.NewAgentEndedMessage(
+					false,
+					endTime.Sub(startTime).Seconds(),
+					apperrors.ErrToolArgsIncorrect.Error(),
+				)
+				return apperrors.ErrToolArgsIncorrect
+			}
+			e.toolParseRetries++
+			e.logger.Warn("tool call arguments failed to parse, retrying with corrective message", "error", failure, "retry", e.toolParseRetries)
+			e.pendingCorrection = "Your previous response failed because the tool call arguments were not valid JSON (" + failure + "). Retry, emitting tool call arguments as a single valid JSON object."
+			continue
 		}
 
 		if !e.nextTurn() {
