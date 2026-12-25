@@ -5,7 +5,7 @@
   </p>
   <p align="center">
     <a href="https://github.com/smtdfc/nagare/releases"><img src="https://img.shields.io/github/v/release/smtdfc/nagare?color=blue&style=flat-square" alt="Release" /></a>
-    <a href="https://go.dev/"><img src="https://img.shields.io/badge/Go-1.26+-00ADD8?style=flat-square&logo=go" alt="Go" /></a>
+    <a href="https://go.dev/"><img src="https://img.shields.io/badge/Go-1.27+-00ADD8?style=flat-square&logo=go" alt="Go" /></a>
     <a href="https://www.rust-lang.org/"><img src="https://img.shields.io/badge/Rust-dea584?style=flat-square&logo=rust" alt="Rust" /></a>
     <a href="https://react.dev/"><img src="https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react" alt="React 19" /></a>
     <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-green?style=flat-square" alt="License" /></a>
@@ -18,42 +18,75 @@
 
 **Nagare** (流れ - _flow_) is a personal AI assistant built directly for your desktop.
 
-It runs quietly in the background on your computer (Linux, macOS, Windows), helping you automate daily workflows, control system tasks, schedule reminders and cron jobs, and interact seamlessly via an embedded web interface or chat channels like Telegram—all while keeping your conversations, memories, and secrets 100% local on your machine.
+It runs quietly in the background on your computer (Linux, macOS, Windows), helping you automate daily workflows, control system tasks, schedule reminders and cron jobs, connect external MCP servers, and interact via a React 19 / Tauri desktop app, browser UI, or chat channels like Telegram—all while keeping your conversations, memories, and secrets local on your machine.
 
 ---
 
 ## Why Nagare?
 
-- 🖐️ **Hands on Your OS:** Nagare isn't just a text bot. Out of the box, it can manage files, check system volume, launch processes, inspect system status, and run scheduled tasks.
-- ⚡ **Lightweight Plugin System:** Write extensions in separate processes communicating over fast local IPC (Unix Sockets & Windows Named Pipes). A plugin crash never takes down your assistant.
-- 🖥️ **Built-in Web Interface:** Includes a clean, responsive React 19 chat dashboard accessible right from your browser.
+- 🖐️ **Hands on Your OS:** Out of the box, Nagare can manage files, run shell commands, control display brightness, audio volume, processes, and power states, and execute scheduled cron jobs—with Human-in-the-Loop (HIL) approval prompts for sensitive actions.
+- 🔌 **MCP & Lightweight Plugin System:** Connect **MCP** servers (`stdio`/HTTP) or write out-of-process plugins in **Go** (`pkgs/plugin/sdk`) or **Rust** (`crates/plugin-sdk`) communicating over local IPC (Unix Domain Sockets & Windows Named Pipes) with `config.schema.json` UI support. A plugin crash never takes down the core.
+- 🖥️ **Desktop & Web Interface:** Built-in React 19 dashboard packaged with Tauri v2 (`nagare-desktop`), plus a bundled Telegram plugin (`plugins/telegram`).
 
 ---
 
 ## Quick Start
 
-### 1. Build and install Nagare
+### 1. Install from GitHub Releases
 
-Nagare is built from source with `scripts/build.sh` (wire -> `dist/nagare-core`, CLI -> `dist/nagare`, `pnpm tauri build` -> AppImage). The only install script, `scripts/install/linux.sh`, installs from that local `./dist`:
+#### Linux (`x86_64`)
+
+Run the install script directly—it downloads the latest `nagare-linux-amd64.tar.gz` release and installs `nagare-core`, `nagare`, and `nagare-desktop` into `~/.local/bin`:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/smtdfc/nagare/main/scripts/install/linux.sh | bash
+```
+
+To install a specific release tag:
+
+```bash
+NAGARE_VERSION=v1.0.0 curl -fsSL https://raw.githubusercontent.com/smtdfc/nagare/main/scripts/install/linux.sh | bash
+```
+
+#### macOS & Windows
+
+Download the prebuilt archive for your platform from [GitHub Releases](https://github.com/smtdfc/nagare/releases) (`nagare-darwin-amd64.tar.gz` or `nagare-windows-amd64.zip`) and extract it into a folder on your `PATH`.
+
+<details>
+<summary>Build from source (optional)</summary>
+
+Building from source requires **Go 1.27+**, **Rust**, **Node.js / pnpm**, and the codegen tools `dix` and `go2ts` (`github.com/smtdfc/dix`, `github.com/smtdfc/go2ts`).
 
 ```bash
 ./scripts/build.sh
-./scripts/install/linux.sh   # installs nagare-core + nagare to ~/.local/bin, AppImage symlinked as nagare-desktop
+./scripts/install/linux.sh   # detects local ./dist and installs to ~/.local/bin
 ```
+
+</details>
 
 ### 2. Start the core
 
-The background core is a separate binary, run directly:
-
 ```bash
-nagare-core   # listens on port 9832 by default (NAGARE_PORT)
+nagare start    # starts nagare-core in the background (use `nagare stop` to stop)
+# or run in foreground: nagare-core
 ```
+
+By default, `nagare-core` listens on `127.0.0.1:9832` and stores state in `~/.nagare` (`0700`). Key environment variables:
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `NAGARE_HOST` | `127.0.0.1` | Bind address |
+| `NAGARE_PORT` | `9832` | HTTP listen port |
+| `NAGARE_DATA_DIR` | `~/.nagare` | Local data, SQLite DB, and resources directory |
+| `NAGARE_ALLOW_ORIGINS` | `*` | Comma-separated CORS allowed origins |
+| `NAGARE_AGENT_POOL_SIZE` | `20` | Number of pooled agent workers |
+| `NAGARE_ENABLE_TOOL_PROMOTION` | `false` | Set `true` to use legacy dynamic tool promotion instead of fixed tools + `execute_tool` |
 
 ### 3. Open the desktop app and sign in
 
 ```bash
-nagare-desktop
-nagare auth token   # paste on the sign-in screen; valid 48h by default (--ttl to change)
+nagare desktop
+nagare auth token   # paste on the sign-in screen; valid 48h by default (--ttl, --user to customize)
 ```
 
 The desktop app (Tauri-packaged web UI) expects the core at `http://localhost:9832`. To use the API directly, pass the token as a Bearer token.
