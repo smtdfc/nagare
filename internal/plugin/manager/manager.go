@@ -163,6 +163,14 @@ func (p *PluginManager) StartPlugin(ctx context.Context, plg *domains.Plugin) er
 		p.logger.Warn("write plugin pid file failed", "err", err, "package_name", plg.PackageName)
 	}
 
+	// Reap the child when it exits so dead plugins do not linger as
+	// zombies under the core.
+	go func() {
+		if err := cmd.Wait(); err != nil {
+			p.logger.Warn("plugin process exited", "package_name", plg.PackageName, "err", err)
+		}
+	}()
+
 	p.setLastStatus(ctx, plg, domains.StatusRunning)
 	return nil
 }
