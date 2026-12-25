@@ -1,6 +1,11 @@
-import { memo } from "react";
+import { memo, useEffect, useRef } from "react";
 import { Loader2Icon } from "lucide-react";
-import { isFileMessage, isTextMessage, isUserFileMessage, isUserTextMessage } from "@/lib/conversation";
+import {
+  isFileMessage,
+  isTextMessage,
+  isUserFileMessage,
+  isUserTextMessage,
+} from "@/lib/conversation";
 import { ConversationMessage } from "@/types/conversation-message";
 import { ChatAgentMessage } from "./chat-agent-message";
 import { ChatUserFileMessage } from "./chat-user-file-message";
@@ -52,6 +57,23 @@ export const ChatView = memo(function ChatView({
   onApprovalDecision,
   pinnedApprovalIDs = NO_PINNED_APPROVALS,
 }: ChatViewProps) {
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const stickToBottomRef = useRef(true);
+
+  useEffect(() => {
+    const last = messages[messages.length - 1];
+    if (last && (isUserTextMessage(last) || isUserFileMessage(last))) {
+      stickToBottomRef.current = true;
+    }
+    if (!stickToBottomRef.current) return;
+    const viewport = viewportRef.current;
+    if (!viewport) return;
+    const frame = requestAnimationFrame(() => {
+      viewport.scrollTop = viewport.scrollHeight;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [messages]);
+
   const toolCalls = new Set<string>();
   const toolResultsByCallId = new Map<string, ConversationMessage>();
 
@@ -63,14 +85,16 @@ export const ChatView = memo(function ChatView({
     }
   }
 
-  // Approvals the route pinned above the chat input stay out of the
-  // scrolling transcript; decided ones render inline as history.
-
   return (
     <MessageScroller>
       <MessageScrollerViewport
+        ref={viewportRef}
         onScroll={(event) => {
-          if (event.currentTarget.scrollTop <= 400) onScrollToStart?.();
+          const viewport = event.currentTarget;
+          stickToBottomRef.current =
+            viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight <
+            80;
+          if (viewport.scrollTop <= 400) onScrollToStart?.();
         }}
       >
         <MessageScrollerContent className="gap-3 px-8 pt-0 pb-10">
@@ -84,18 +108,11 @@ export const ChatView = memo(function ChatView({
             }
 
             if (isFileMessage(message) && isUserFileMessage(message)) {
-              return (
-                <ChatUserFileMessage key={message.id} message={message} />
-              );
+              return <ChatUserFileMessage key={message.id} message={message} />;
             }
 
             if (isTextMessage(message) && isUserTextMessage(message)) {
-              return (
-                <ChatUserTextMessage
-                  key={message.id}
-                  message={message}
-                />
-              );
+              return <ChatUserTextMessage key={message.id} message={message} />;
             }
 
             if (
