@@ -148,6 +148,24 @@ impl<'a> FromIterator<(&'a str, &'a str)> for ListToolCategories {
     }
 }
 
+fn strip_schema_meta(value: &mut serde_json::Value) {
+    match value {
+        serde_json::Value::Object(map) => {
+            map.remove("$id");
+            map.remove("$schema");
+            for child in map.values_mut() {
+                strip_schema_meta(child);
+            }
+        }
+        serde_json::Value::Array(items) => {
+            for item in items {
+                strip_schema_meta(item);
+            }
+        }
+        _ => {}
+    }
+}
+
 /// Port of Go `DefineTool[I, O]`: build a tool from a typed callback.
 ///
 /// The input type determines the JSON schema sent to Nagare as `args`;
@@ -165,8 +183,12 @@ where
     O: Serialize,
     F: Fn(I) -> Result<O, String> + Send + Sync + 'static,
 {
-    let schema =
-        serde_json::to_string(&schemars::schema_for!(I)).unwrap_or_else(|_| "{}".to_string());
+    let schema = {
+        let mut value = serde_json::to_value(schemars::schema_for!(I))
+            .unwrap_or_else(|_| serde_json::json!({}));
+        strip_schema_meta(&mut value);
+        serde_json::to_string(&value).unwrap_or_else(|_| "{}".to_string())
+    };
 
     Arc::new(BoxedTool {
         name: name.into(),

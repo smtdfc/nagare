@@ -60,6 +60,8 @@ func (b *BaseTool[I, O]) GetArgsSchema() string {
 		DoNotReference: true,
 	}
 	schema := reflector.Reflect(&r)
+	schema.ID = ""
+	schema.Version = ""
 	data, err := json.Marshal(schema)
 	schemaStr := string(data)
 	if err != nil {

@@ -38,6 +38,10 @@ func (t *BaseBuiltInTool[I, O]) GetArgSchema() string {
 			DoNotReference: true,
 		}
 		schema := reflector.Reflect(&r)
+		// The dialect URL and generated $id are pure token overhead in
+		// every tool declaration sent to the provider; drop both.
+		schema.ID = ""
+		schema.Version = ""
 
 		data, err := json.Marshal(schema)
 		if err != nil {

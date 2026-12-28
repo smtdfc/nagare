@@ -248,6 +248,7 @@ func (o *OpenAIAdapter) TransformToolDeclarations(tools []base.ITool[any, any]) 
 		if err != nil {
 			return nil, apperrors.ErrToolArgsSchemaMalformed
 		}
+		stripSchemaMeta(*params)
 
 		toolParams[i] = responses.ToolUnionParam{
 			OfFunction: &responses.FunctionToolParam{
@@ -258,6 +259,21 @@ func (o *OpenAIAdapter) TransformToolDeclarations(tools []base.ITool[any, any]) 
 		}
 	}
 	return toolParams, nil
+}
+
+func stripSchemaMeta(value any) {
+	switch node := value.(type) {
+	case map[string]any:
+		delete(node, "$id")
+		delete(node, "$schema")
+		for _, child := range node {
+			stripSchemaMeta(child)
+		}
+	case []any:
+		for _, child := range node {
+			stripSchemaMeta(child)
+		}
+	}
 }
 
 func reasoningItemText(item responses.ResponseOutputItemUnion) string {
