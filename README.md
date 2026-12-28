@@ -48,9 +48,31 @@ To install a specific release tag:
 NAGARE_VERSION=v1.0.0 curl -fsSL https://raw.githubusercontent.com/smtdfc/nagare/main/scripts/install/linux.sh | bash
 ```
 
-#### macOS & Windows
+#### macOS
 
-Download the prebuilt archive for your platform from [GitHub Releases](https://github.com/smtdfc/nagare/releases) (`nagare-darwin-amd64.tar.gz` or `nagare-windows-amd64.zip`) and extract it into a folder on your `PATH`.
+```bash
+curl -fsSL https://raw.githubusercontent.com/smtdfc/nagare/main/scripts/install/macos.sh | bash
+```
+
+To install a specific release tag:
+
+```bash
+NAGARE_VERSION=v1.0.0 curl -fsSL https://raw.githubusercontent.com/smtdfc/nagare/main/scripts/install/macos.sh | bash
+```
+
+#### Windows (`x86_64`)
+
+Run in PowerShell:
+
+```powershell
+irm https://raw.githubusercontent.com/smtdfc/nagare/main/scripts/install/windows.ps1 | iex
+```
+
+To install a specific release tag:
+
+```powershell
+$env:NAGARE_VERSION="v1.0.0"; irm https://raw.githubusercontent.com/smtdfc/nagare/main/scripts/install/windows.ps1 | iex
+```
 
 <details>
 <summary>Build from source (optional)</summary>
