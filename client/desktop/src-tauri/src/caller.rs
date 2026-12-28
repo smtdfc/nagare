@@ -33,11 +33,21 @@ pub async fn is_core_proc_running() -> bool {
 }
 
 fn spawn(program: &std::ffi::OsStr) -> std::io::Result<Child> {
-    Command::new(program)
-        .stdin(Stdio::null())
+    let mut cmd = Command::new(program);
+    cmd.stdin(Stdio::null())
         .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn()
+        .stderr(Stdio::null());
+
+    #[cfg(target_os = "windows")]
+    {
+        // Hide the child console window: without this flag the spawned
+        // nagare-core attaches to its own console and flashes a terminal
+        // on Windows at every startup.
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x08000000); // CREATE_NO_WINDOW
+    }
+
+    cmd.spawn()
 }
 
 fn local_bin(name: &str) -> Option<PathBuf> {
