@@ -58,7 +58,7 @@ jobs:
           version: latest
           run_install: false
 
-      # Linux: Wails v3 GTK4 + WebKitGTK 6.0 native dependencies.
+      # Linux: Tauri v2 native dependencies (Ubuntu 24.04).
       - name: Install Linux desktop dependencies
         if: runner.os == 'Linux'
         run: |
@@ -66,14 +66,18 @@ jobs:
           sudo apt-get install -y \
             build-essential \
             pkg-config \
-            libgtk-4-dev \
-            libwebkitgtk-6.0-dev
+            libwebkit2gtk-4.1-dev \
+            libappindicator3-dev \
+            librsvg2-dev \
+            patchelf \
+            libssl-dev \
+            libgtk-3-dev \
+            libxdo-dev
 
       - name: Verify Linux desktop dependencies
         if: runner.os == 'Linux'
         run: |
-          pkg-config --modversion gtk4
-          pkg-config --modversion webkitgtk-6.0
+          pkg-config --modversion webkit2gtk-4.1
           gcc --version
 
       # macOS: hosted runner must have Xcode Command Line Tools.
@@ -101,14 +105,66 @@ jobs:
       - name: Prepare
         shell: bash
         run: |
-          chmod +x ./scripts/prepare.sh
-          ./scripts/prepare.sh
+          pnpm install --frozen-lockfile
+          go install github.com/smtdfc/dix@latest
+          go install github.com/smtdfc/go2ts/cmd/go2ts@latest
 
-      - name: Build
+      - name: Build (Unix)
+        if: runner.os != 'Windows'
         shell: bash
         run: |
-          chmod +x ./scripts/build.sh
-          ./scripts/build.sh
+          set -euo pipefail
+          CWD="$(pwd)"
+          DIST="$CWD/dist"
+
+          rm -rf "$DIST"
+          mkdir -p "$DIST/resources"
+          cp "$CWD"/resources/* "$DIST/resources/"
+
+          echo "Generating TypeScript code..."
+          sh "$CWD/scripts/gen-ts.sh"
+
+          echo "Building core..."
+          (cd "$CWD/internal" && dix wire && go build -o "$DIST/nagare-core" ./main.go)
+
+          echo "Building cli..."
+          go build -o "$DIST/nagare" "$CWD/cli/main.go"
+
+          echo "Building desktop app..."
+          if [ "${{ runner.os }}" = "Linux" ]; then
+            (cd "$CWD/client/desktop" && pnpm tauri build --bundles appimage)
+            cp "$CWD"/target/release/bundle/appimage/*.AppImage "$DIST/nagare-desktop.AppImage"
+          else
+            (cd "$CWD/client/desktop" && pnpm tauri build --bundles app)
+            app_path="$(find "$CWD/target/release/bundle/macos" -maxdepth 1 -type d -name '*.app' | head -n 1)"
+            test -n "$app_path"
+            cp -R "$app_path" "$DIST/Nagare.app"
+          fi
+
+      - name: Build (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+          CWD="$(pwd)"
+          DIST="$CWD/dist"
+
+          rm -rf "$DIST"
+          mkdir -p "$DIST/resources"
+          cp "$CWD"/resources/* "$DIST/resources/"
+
+          echo "Generating TypeScript code..."
+          sh "$CWD/scripts/gen-ts.sh"
+
+          echo "Building core..."
+          (cd "$CWD/internal" && dix wire && go build -o "$DIST/nagare-core.exe" ./main.go)
+
+          echo "Building cli..."
+          go build -o "$DIST/nagare.exe" "$CWD/cli/main.go"
+
+          echo "Building desktop app..."
+          (cd "$CWD/client/desktop" && pnpm tauri build --no-bundle)
+          cp "$CWD/target/release/nagare-desktop-app.exe" "$DIST/nagare-desktop.exe"
 
       # Unix platforms use tar.gz.
       - name: Archive binaries (Unix)
