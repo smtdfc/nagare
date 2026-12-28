@@ -89,9 +89,15 @@ function Install-FromGitHub {
         throw "Unsupported OS: this script is for Windows"
     }
 
-    $arch = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture
-    if ($arch -ne [System.Runtime.InteropServices.Architecture]::X64) {
-        throw "Unsupported architecture: $arch (supported: X64)"
+    # PROCESSOR_ARCHITECTURE exists on every Windows PowerShell, unlike
+    # RuntimeInformation.OSArchitecture (absent on older .NET Framework).
+    $arch = if (-not [string]::IsNullOrWhiteSpace($env:PROCESSOR_ARCHITEW6432)) {
+        $env:PROCESSOR_ARCHITEW6432
+    } else {
+        $env:PROCESSOR_ARCHITECTURE
+    }
+    if ($arch -ne "AMD64") {
+        throw "Unsupported architecture: $arch (supported: AMD64)"
     }
 
     $version = if ([string]::IsNullOrWhiteSpace($env:NAGARE_VERSION)) {
