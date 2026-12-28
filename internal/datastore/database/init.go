@@ -4,7 +4,11 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"fmt"
 	"net/url"
+	"path/filepath"
+	"reflect"
+	"strings"
 
 	"github.com/google/uuid"
 	"github.com/smtdfc/nagare/core/datastore/database/models"
@@ -109,16 +113,16 @@ func RunMigration(db *bun.DB) error {
 	}
 
 	for _, model := range models {
-		_, err := db.NewCreateTable().
+		modelName := reflect.TypeOf(model).Elem().String()
+		if _, err := db.NewCreateTable().
 			Model(model).
 			IfNotExists().
-			Exec(ctx)
-		if err != nil {
-			return err
+			Exec(ctx); err != nil {
+			return fmt.Errorf("create table for %s: %w", modelName, err)
 		}
 	}
 
-	for _, statement := range []string{
+	for i, statement := range []string{
 		"CREATE INDEX IF NOT EXISTS idx_token_usages_session_created ON token_usages (session, created_at)",
 		"CREATE INDEX IF NOT EXISTS idx_token_usages_provider_model_created ON token_usages (provider, model, created_at)",
 		"CREATE INDEX IF NOT EXISTS idx_notifications_read_created ON notifications (is_read, created_at)",
@@ -126,7 +130,7 @@ func RunMigration(db *bun.DB) error {
 		"CREATE INDEX IF NOT EXISTS idx_invocations_session_status_created ON invocations (session, status, created_at)",
 	} {
 		if _, err := db.ExecContext(ctx, statement); err != nil {
-			return err
+			return fmt.Errorf("create index %d: %w", i+1, err)
 		}
 	}
 
@@ -149,14 +153,14 @@ func RunMigration(db *bun.DB) error {
 	if err := ensureColumns(ctx, db, "model_providers", map[string]string{
 		"manual_models": "TEXT",
 	}); err != nil {
-		return err
+		return fmt.Errorf("ensure model_providers.manual_models: %w", err)
 	}
 
 	if err := ensureColumns(ctx, db, "sessions", map[string]string{
 		"current_model":    "VARCHAR",
 		"current_provider": "uuid",
 	}); err != nil {
-		return err
+		return fmt.Errorf("ensure sessions.current_model/current_provider: %w", err)
 	}
 
 	if err := ensureColumns(ctx, db, "messages", map[string]string{
@@ -164,15 +168,15 @@ func RunMigration(db *bun.DB) error {
 		"invoke_id":   "VARCHAR",
 		"seq":         "INTEGER",
 	}); err != nil {
-		return err
+		return fmt.Errorf("ensure messages.archived_at/invoke_id/seq: %w", err)
 	}
 
 	if _, err := db.ExecContext(ctx, "CREATE UNIQUE INDEX IF NOT EXISTS idx_messages_invoke_seq ON messages (invoke_id, seq)"); err != nil {
-		return err
+		return fmt.Errorf("create index idx_messages_invoke_seq: %w", err)
 	}
 
 	if _, err := db.ExecContext(ctx, "CREATE INDEX IF NOT EXISTS idx_messages_session_archived ON messages (session, archived_at)"); err != nil {
-		return err
+		return fmt.Errorf("create index idx_messages_session_archived: %w", err)
 	}
 
 	if _, err := db.ExecContext(ctx, `CREATE VIRTUAL TABLE IF NOT EXISTS messages_fts USING fts5(
@@ -181,14 +185,18 @@ func RunMigration(db *bun.DB) error {
 		body,
 		tokenize = 'unicode61 remove_diacritics 1'
 	)`); err != nil {
-		return err
+		return fmt.Errorf("create virtual table messages_fts: %w", err)
 	}
 
 	if err := backfillMessagesFTS(ctx, db); err != nil {
-		return err
+		return fmt.Errorf("backfill messages FTS: %w", err)
 	}
 
-	return backfillChannels(ctx, db)
+	if err := backfillChannels(ctx, db); err != nil {
+		return fmt.Errorf("backfill channels: %w", err)
+	}
+
+	return nil
 }
 
 func decodeMemoryMessage(row *models.Message) (message.Message, error) {
@@ -262,19 +270,30 @@ func backfillMessagesFTS(ctx context.Context, db *bun.DB) error {
 	}
 }
 
+// sqliteDSN builds the sqlite file URI for a database path. Slashes are
+// normalized first: building the URL from a backslash Windows path makes
+// net/url escape it (file://C:%5CUsers%5C...), which drivers misread as
+// a host header and fail to open the database.
+func sqliteDSN(dbPath string) string {
+	slashed := filepath.ToSlash(dbPath)
+	if !strings.HasPrefix(slashed, "/") {
+		slashed = "/" + slashed
+	}
+	dsn := url.URL{
+		Scheme:   "file",
+		Path:     slashed,
+		RawQuery: "cache=shared&mode=rwc",
+	}
+	return dsn.String()
+}
+
 // @Injectable
 func InitDatabase(paths *filesystem.DataPaths) (*bun.DB, error) {
 	if paths == nil || paths.MainDatabaseFile == "" {
 		return nil, apperrors.ErrDatabasePathEmpty
 	}
 
-	dsn := url.URL{
-		Scheme:   "file",
-		Path:     paths.MainDatabaseFile,
-		RawQuery: "cache=shared&mode=rwc",
-	}
-
-	sqldb, err := sql.Open(sqliteshim.ShimName, dsn.String())
+	sqldb, err := sql.Open(sqliteshim.ShimName, sqliteDSN(paths.MainDatabaseFile))
 	if err != nil {
 		return nil, err
 	}
@@ -283,7 +302,7 @@ func InitDatabase(paths *filesystem.DataPaths) (*bun.DB, error) {
 
 	err = RunMigration(db)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("run database migration: %w", err)
 	}
 
 	return db, nil
