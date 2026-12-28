@@ -2,7 +2,6 @@ import { memo } from "react";
 import { ShrinkIcon } from "lucide-react";
 import { ConversationMessage } from "@/types/conversation-message";
 import { ChatCronJobCreatedMessage } from "./chat-cronjob-created-message";
-import { ChatHILApprovalMessage } from "./chat-hil-approval-message";
 import { ChatReasoningMessage } from "./chat-reasoning-message";
 import { ChatToolTraceMessage } from "./chat-tool-trace-message";
 import { Markdown } from "./markdown";
@@ -27,9 +26,6 @@ export const ChatAgentMessage = memo(function ChatAgentMessage({
   message,
   running = false,
   toolResult,
-  sessionID,
-  approvalDecision,
-  onApprovalDecision,
 }: {
   message: ConversationMessage;
   running?: boolean;
