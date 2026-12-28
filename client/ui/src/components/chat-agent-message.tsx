@@ -60,17 +60,17 @@ export const ChatAgentMessage = memo(function ChatAgentMessage({
     );
   }
 
-  if (message.type === "HumanApprovalRequest") {
-    return (
-      <ChatHILApprovalMessage
-        sessionID={sessionID ?? ""}
-        requestID={message.request_id}
-        prompt={message.prompt}
-        initialDecision={approvalDecision ?? null}
-        onDecision={(approved) => onApprovalDecision?.(message.request_id, approved)}
-      />
-    );
-  }
+  // if (message.type === "HumanApprovalRequest") {
+  //   return (
+  //     <ChatHILApprovalMessage
+  //       sessionID={sessionID ?? ""}
+  //       requestID={message.request_id}
+  //       prompt={message.prompt}
+  //       initialDecision={approvalDecision ?? null}
+  //       onDecision={(approved) => onApprovalDecision?.(message.request_id, approved)}
+  //     />
+  //   );
+  // }
 
   if (message.type === "Reasoning") {
     return <ChatReasoningMessage text={message.content} running={running} />;
