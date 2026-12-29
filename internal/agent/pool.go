@@ -3,8 +3,8 @@ package agent
 import (
 	"context"
 
-	"github.com/smtdfc/nagare/core/configuration"
-	"github.com/smtdfc/nagare/pkgs/logger"
+	"github.com/nagare-agent/nagare/core/configuration"
+	"github.com/nagare-agent/nagare/pkgs/logger"
 )
 
 type Pool struct {

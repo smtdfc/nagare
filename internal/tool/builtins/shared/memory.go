@@ -4,9 +4,9 @@ import (
 	"context"
 	"time"
 
-	apperrors "github.com/smtdfc/nagare/core/errors"
-	"github.com/smtdfc/nagare/core/memory"
-	"github.com/smtdfc/nagare/pkgs/message"
+	apperrors "github.com/nagare-agent/nagare/core/errors"
+	"github.com/nagare-agent/nagare/core/memory"
+	"github.com/nagare-agent/nagare/pkgs/message"
 )
 
 type MemoryContext interface {

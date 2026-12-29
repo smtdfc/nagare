@@ -3,7 +3,7 @@ package rest
 import (
 	"time"
 
-	"github.com/smtdfc/nagare/pkgs/message"
+	"github.com/nagare-agent/nagare/pkgs/message"
 )
 
 // Get user conversation history

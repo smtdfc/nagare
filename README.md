@@ -4,7 +4,7 @@
     <strong>A lightweight, local AI desktop assistant that lives on your machine.</strong>
   </p>
   <p align="center">
-    <a href="https://github.com/smtdfc/nagare/releases"><img src="https://img.shields.io/github/v/release/smtdfc/nagare?color=blue&style=flat-square" alt="Release" /></a>
+    <a href="https://github.com/nagare-agent/nagare/releases"><img src="https://img.shields.io/github/v/release/nagare-agent/nagare?color=blue&style=flat-square" alt="Release" /></a>
     <a href="https://go.dev/"><img src="https://img.shields.io/badge/Go-1.27+-00ADD8?style=flat-square&logo=go" alt="Go" /></a>
     <a href="https://www.rust-lang.org/"><img src="https://img.shields.io/badge/Rust-dea584?style=flat-square&logo=rust" alt="Rust" /></a>
     <a href="https://react.dev/"><img src="https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react" alt="React 19" /></a>
@@ -39,25 +39,25 @@ It runs quietly in the background on your computer (Linux, macOS, Windows), help
 Run the install script directly—it downloads the latest `nagare-linux-amd64.tar.gz` release and installs `nagare-core`, `nagare`, and `nagare-desktop` into `~/.local/bin`:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/smtdfc/nagare/main/scripts/install/linux.sh | bash
+curl -fsSL https://raw.githubusercontent.com/nagare-agent/nagare/main/scripts/install/linux.sh | bash
 ```
 
 To install a specific release tag:
 
 ```bash
-NAGARE_VERSION=v1.0.0 curl -fsSL https://raw.githubusercontent.com/smtdfc/nagare/main/scripts/install/linux.sh | bash
+NAGARE_VERSION=v1.0.0 curl -fsSL https://raw.githubusercontent.com/nagare-agent/nagare/main/scripts/install/linux.sh | bash
 ```
 
 #### macOS
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/smtdfc/nagare/main/scripts/install/macos.sh | bash
+curl -fsSL https://raw.githubusercontent.com/nagare-agent/nagare/main/scripts/install/macos.sh | bash
 ```
 
 To install a specific release tag:
 
 ```bash
-NAGARE_VERSION=v1.0.0 curl -fsSL https://raw.githubusercontent.com/smtdfc/nagare/main/scripts/install/macos.sh | bash
+NAGARE_VERSION=v1.0.0 curl -fsSL https://raw.githubusercontent.com/nagare-agent/nagare/main/scripts/install/macos.sh | bash
 ```
 
 #### Windows (`x86_64`)
@@ -65,13 +65,13 @@ NAGARE_VERSION=v1.0.0 curl -fsSL https://raw.githubusercontent.com/smtdfc/nagare
 Run in PowerShell:
 
 ```powershell
-irm https://raw.githubusercontent.com/smtdfc/nagare/main/scripts/install/windows.ps1 | iex
+irm https://raw.githubusercontent.com/nagare-agent/nagare/main/scripts/install/windows.ps1 | iex
 ```
 
 To install a specific release tag:
 
 ```powershell
-$env:NAGARE_VERSION="v1.0.0"; irm https://raw.githubusercontent.com/smtdfc/nagare/main/scripts/install/windows.ps1 | iex
+$env:NAGARE_VERSION="v1.0.0"; irm https://raw.githubusercontent.com/nagare-agent/nagare/main/scripts/install/windows.ps1 | iex
 ```
 
 <details>
@@ -126,7 +126,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/smtdfc/nagare/pkgs/plugin/sdk"
+	"github.com/nagare-agent/nagare/pkgs/plugin/sdk"
 )
 
 type BatteryArgs struct{}

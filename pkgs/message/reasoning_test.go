@@ -3,7 +3,7 @@ package message_test
 import (
 	"testing"
 
-	"github.com/smtdfc/nagare/pkgs/message"
+	"github.com/nagare-agent/nagare/pkgs/message"
 	"github.com/stretchr/testify/assert"
 )
 

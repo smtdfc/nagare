@@ -3,10 +3,10 @@ package services
 import (
 	"context"
 
-	apperrors "github.com/smtdfc/nagare/core/errors"
-	"github.com/smtdfc/nagare/core/modelprovider"
-	"github.com/smtdfc/nagare/core/transport/http/mappers"
-	"github.com/smtdfc/nagare/pkgs/dtos/rest"
+	apperrors "github.com/nagare-agent/nagare/core/errors"
+	"github.com/nagare-agent/nagare/core/modelprovider"
+	"github.com/nagare-agent/nagare/core/transport/http/mappers"
+	"github.com/nagare-agent/nagare/pkgs/dtos/rest"
 )
 
 type ModelProviderService struct {

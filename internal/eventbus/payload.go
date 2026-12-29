@@ -1,6 +1,6 @@
 package eventbus
 
-import "github.com/smtdfc/nagare/pkgs/message"
+import "github.com/nagare-agent/nagare/pkgs/message"
 
 type Payload struct {
 	Data any

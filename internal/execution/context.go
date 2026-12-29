@@ -3,13 +3,13 @@ package execution
 import (
 	"context"
 
-	"github.com/smtdfc/nagare/core/cronjob"
-	"github.com/smtdfc/nagare/core/domains"
-	"github.com/smtdfc/nagare/core/hil"
-	"github.com/smtdfc/nagare/core/memory"
-	"github.com/smtdfc/nagare/core/resource"
-	"github.com/smtdfc/nagare/core/tool"
-	"github.com/smtdfc/nagare/core/tool/builtins"
+	"github.com/nagare-agent/nagare/core/cronjob"
+	"github.com/nagare-agent/nagare/core/domains"
+	"github.com/nagare-agent/nagare/core/hil"
+	"github.com/nagare-agent/nagare/core/memory"
+	"github.com/nagare-agent/nagare/core/resource"
+	"github.com/nagare-agent/nagare/core/tool"
+	"github.com/nagare-agent/nagare/core/tool/builtins"
 )
 
 type ResourceResolver interface {

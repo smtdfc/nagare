@@ -4,10 +4,10 @@ import (
 	"strings"
 
 	"github.com/gofiber/fiber/v3"
-	"github.com/smtdfc/nagare/core/auth"
-	apperrors "github.com/smtdfc/nagare/core/errors"
-	"github.com/smtdfc/nagare/core/transport/http/utils"
-	"github.com/smtdfc/nagare/pkgs/dtos/rest"
+	"github.com/nagare-agent/nagare/core/auth"
+	apperrors "github.com/nagare-agent/nagare/core/errors"
+	"github.com/nagare-agent/nagare/core/transport/http/utils"
+	"github.com/nagare-agent/nagare/pkgs/dtos/rest"
 )
 
 type AuthMiddleware struct {

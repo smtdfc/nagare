@@ -5,12 +5,12 @@ import (
 	"log/slog"
 	"strings"
 
-	"github.com/smtdfc/nagare/core/eventbus"
-	"github.com/smtdfc/nagare/core/prompt"
-	"github.com/smtdfc/nagare/core/tool"
-	pluginTool "github.com/smtdfc/nagare/core/tool/plugin"
-	"github.com/smtdfc/nagare/pkgs/logger"
-	contracts "github.com/smtdfc/nagare/pkgs/plugin/contracts"
+	"github.com/nagare-agent/nagare/core/eventbus"
+	"github.com/nagare-agent/nagare/core/prompt"
+	"github.com/nagare-agent/nagare/core/tool"
+	pluginTool "github.com/nagare-agent/nagare/core/tool/plugin"
+	"github.com/nagare-agent/nagare/pkgs/logger"
+	contracts "github.com/nagare-agent/nagare/pkgs/plugin/contracts"
 )
 
 var ErrSystemPromptTooLarge = errors.New("system prompt too large")

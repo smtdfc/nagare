@@ -4,10 +4,10 @@ import (
 	"crypto"
 	"time"
 
-	apperrors "github.com/smtdfc/nagare/core/errors"
-	coresecurity "github.com/smtdfc/nagare/core/security"
-	"github.com/smtdfc/nagare/pkgs/logger"
-	"github.com/smtdfc/nagare/pkgs/security"
+	apperrors "github.com/nagare-agent/nagare/core/errors"
+	coresecurity "github.com/nagare-agent/nagare/core/security"
+	"github.com/nagare-agent/nagare/pkgs/logger"
+	"github.com/nagare-agent/nagare/pkgs/security"
 )
 
 const (

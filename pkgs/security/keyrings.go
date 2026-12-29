@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"runtime"
 
-	"github.com/smtdfc/nagare/pkgs/paths"
+	"github.com/nagare-agent/nagare/pkgs/paths"
 	"github.com/zalando/go-keyring"
 )
 

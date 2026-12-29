@@ -3,8 +3,8 @@ package host
 import (
 	"context"
 
-	ipcContract "github.com/smtdfc/nagare/core/transport/ipc/contract"
-	contracts "github.com/smtdfc/nagare/pkgs/plugin/contracts"
+	ipcContract "github.com/nagare-agent/nagare/core/transport/ipc/contract"
+	contracts "github.com/nagare-agent/nagare/pkgs/plugin/contracts"
 )
 
 func (h *PluginHost) handleHandshake(connection ipcContract.Connection, event ipcContract.Event) {

@@ -1,3 +1,3 @@
-module github.com/smtdfc/nagare/pkgs/dtos
+module github.com/nagare-agent/nagare/pkgs/dtos
 
 go 1.27.4

@@ -3,9 +3,9 @@ package builtins
 import (
 	"context"
 
-	"github.com/smtdfc/nagare/core/hil"
-	"github.com/smtdfc/nagare/core/tool/base"
-	"github.com/smtdfc/nagare/pkgs/system"
+	"github.com/nagare-agent/nagare/core/hil"
+	"github.com/nagare-agent/nagare/core/tool/base"
+	"github.com/nagare-agent/nagare/pkgs/system"
 )
 
 type ClipboardReadInput struct{}

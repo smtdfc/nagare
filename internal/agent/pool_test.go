@@ -4,9 +4,9 @@ import (
 	"context"
 	"testing"
 
-	"github.com/smtdfc/nagare/core/configuration"
-	"github.com/smtdfc/nagare/pkgs/logger"
-	"github.com/smtdfc/nagare/pkgs/message"
+	"github.com/nagare-agent/nagare/core/configuration"
+	"github.com/nagare-agent/nagare/pkgs/logger"
+	"github.com/nagare-agent/nagare/pkgs/message"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

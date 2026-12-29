@@ -6,11 +6,11 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/smtdfc/nagare/core/domains"
-	"github.com/smtdfc/nagare/core/eventbus"
-	"github.com/smtdfc/nagare/core/notification"
-	"github.com/smtdfc/nagare/pkgs/logger"
-	"github.com/smtdfc/nagare/pkgs/message"
+	"github.com/nagare-agent/nagare/core/domains"
+	"github.com/nagare-agent/nagare/core/eventbus"
+	"github.com/nagare-agent/nagare/core/notification"
+	"github.com/nagare-agent/nagare/pkgs/logger"
+	"github.com/nagare-agent/nagare/pkgs/message"
 )
 
 const defaultInterval = 15 * time.Second

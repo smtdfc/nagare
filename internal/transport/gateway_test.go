@@ -3,12 +3,12 @@ package transport
 import (
 	"testing"
 
-	"github.com/smtdfc/nagare/core/configuration"
-	httptransport "github.com/smtdfc/nagare/core/transport/http"
-	"github.com/smtdfc/nagare/core/transport/http/controllers"
-	"github.com/smtdfc/nagare/core/transport/http/routes"
-	ws "github.com/smtdfc/nagare/core/transport/websocket"
-	"github.com/smtdfc/nagare/pkgs/logger"
+	"github.com/nagare-agent/nagare/core/configuration"
+	httptransport "github.com/nagare-agent/nagare/core/transport/http"
+	"github.com/nagare-agent/nagare/core/transport/http/controllers"
+	"github.com/nagare-agent/nagare/core/transport/http/routes"
+	ws "github.com/nagare-agent/nagare/core/transport/websocket"
+	"github.com/nagare-agent/nagare/pkgs/logger"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

@@ -3,7 +3,7 @@ set -euo pipefail
 
 CWD="$(pwd)"
 DIST="$CWD/dist"
-REPO="smtdfc/nagare"
+REPO="nagare-agent/nagare"
 ASSET="nagare-darwin-amd64.tar.gz"
 
 BIN="$HOME/.local/bin"

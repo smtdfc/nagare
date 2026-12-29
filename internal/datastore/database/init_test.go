@@ -5,8 +5,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/smtdfc/nagare/core/datastore/filesystem"
-	apperrors "github.com/smtdfc/nagare/core/errors"
+	"github.com/nagare-agent/nagare/core/datastore/filesystem"
+	apperrors "github.com/nagare-agent/nagare/core/errors"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

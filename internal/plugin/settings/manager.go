@@ -10,13 +10,13 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/smtdfc/nagare/core/datastore/database/repositories"
-	"github.com/smtdfc/nagare/core/domains"
-	apperrors "github.com/smtdfc/nagare/core/errors"
-	"github.com/smtdfc/nagare/core/eventbus"
-	"github.com/smtdfc/nagare/pkgs/logger"
-	"github.com/smtdfc/nagare/pkgs/paths"
-	"github.com/smtdfc/nagare/pkgs/plugin/metadata"
+	"github.com/nagare-agent/nagare/core/datastore/database/repositories"
+	"github.com/nagare-agent/nagare/core/domains"
+	apperrors "github.com/nagare-agent/nagare/core/errors"
+	"github.com/nagare-agent/nagare/core/eventbus"
+	"github.com/nagare-agent/nagare/pkgs/logger"
+	"github.com/nagare-agent/nagare/pkgs/paths"
+	"github.com/nagare-agent/nagare/pkgs/plugin/metadata"
 )
 
 type PluginSettings struct {

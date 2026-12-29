@@ -3,8 +3,8 @@ package mappers
 import (
 	"strings"
 
-	"github.com/smtdfc/nagare/core/domains"
-	"github.com/smtdfc/nagare/pkgs/dtos/rest"
+	"github.com/nagare-agent/nagare/core/domains"
+	"github.com/nagare-agent/nagare/pkgs/dtos/rest"
 )
 
 type McpServerMapper struct{}

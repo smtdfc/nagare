@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/smtdfc/nagare/pkgs/paths"
+	"github.com/nagare-agent/nagare/pkgs/paths"
 )
 
 func TestListenerUnix(t *testing.T) {

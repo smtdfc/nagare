@@ -3,8 +3,8 @@ package builtins
 import (
 	"context"
 
-	"github.com/smtdfc/nagare/core/tool/base"
-	"github.com/smtdfc/nagare/core/tool/builtins/shared"
+	"github.com/nagare-agent/nagare/core/tool/base"
+	"github.com/nagare-agent/nagare/core/tool/builtins/shared"
 )
 
 type ListCronJobsInput struct{}

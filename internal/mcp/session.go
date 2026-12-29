@@ -6,7 +6,7 @@ import (
 	"time"
 
 	mcp "github.com/modelcontextprotocol/go-sdk/mcp"
-	"github.com/smtdfc/nagare/core/domains"
+	"github.com/nagare-agent/nagare/core/domains"
 )
 
 type session struct {

@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/smtdfc/nagare/pkgs/paths"
+	"github.com/nagare-agent/nagare/pkgs/paths"
 )
 
 // StartCore launches nagare-core detached from the terminal, recording

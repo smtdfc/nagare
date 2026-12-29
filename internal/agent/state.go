@@ -1,7 +1,7 @@
 package agent
 
 import (
-	"github.com/smtdfc/nagare/pkgs/message"
+	"github.com/nagare-agent/nagare/pkgs/message"
 )
 
 type pendingUsageRecord struct {

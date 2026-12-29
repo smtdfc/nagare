@@ -2,10 +2,10 @@ package routes
 
 import (
 	"github.com/gofiber/fiber/v3"
-	"github.com/smtdfc/nagare/core/transport/http/controllers"
-	"github.com/smtdfc/nagare/core/transport/http/middlewares"
-	"github.com/smtdfc/nagare/core/transport/http/utils"
-	"github.com/smtdfc/nagare/pkgs/dtos/rest"
+	"github.com/nagare-agent/nagare/core/transport/http/controllers"
+	"github.com/nagare-agent/nagare/core/transport/http/middlewares"
+	"github.com/nagare-agent/nagare/core/transport/http/utils"
+	"github.com/nagare-agent/nagare/pkgs/dtos/rest"
 )
 
 type RouteInitializer struct {

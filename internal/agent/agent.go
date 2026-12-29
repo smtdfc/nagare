@@ -3,7 +3,7 @@ package agent
 import (
 	"sync"
 
-	"github.com/smtdfc/nagare/pkgs/logger"
+	"github.com/nagare-agent/nagare/pkgs/logger"
 )
 
 type Agent struct {

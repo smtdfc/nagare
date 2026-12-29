@@ -3,9 +3,9 @@ package tool
 import (
 	"context"
 
-	apperrors "github.com/smtdfc/nagare/core/errors"
-	"github.com/smtdfc/nagare/core/tool/builtins"
-	"github.com/smtdfc/nagare/pkgs/message"
+	apperrors "github.com/nagare-agent/nagare/core/errors"
+	"github.com/nagare-agent/nagare/core/tool/builtins"
+	"github.com/nagare-agent/nagare/pkgs/message"
 )
 
 type Manager struct {

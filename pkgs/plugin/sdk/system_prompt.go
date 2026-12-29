@@ -5,7 +5,7 @@ import (
 	"errors"
 	"fmt"
 
-	contracts "github.com/smtdfc/nagare/pkgs/plugin/contracts"
+	contracts "github.com/nagare-agent/nagare/pkgs/plugin/contracts"
 )
 
 // InjectSystemPrompt appends plugin-owned context to Nagare's base system

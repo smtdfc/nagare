@@ -9,7 +9,7 @@ import (
 	"os"
 	"runtime"
 
-	"github.com/smtdfc/nagare/pkgs/paths"
+	"github.com/nagare-agent/nagare/pkgs/paths"
 )
 
 const MaxMessageSize = 64 * 1024 * 1024 // 64 MB max message size

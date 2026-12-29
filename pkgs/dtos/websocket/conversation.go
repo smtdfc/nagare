@@ -1,6 +1,6 @@
 package websocket
 
-import "github.com/smtdfc/nagare/pkgs/message"
+import "github.com/nagare-agent/nagare/pkgs/message"
 
 const (
 	ListenConversation          Event = "conversation:listen"

@@ -1,4 +1,4 @@
-module github.com/smtdfc/nagare/core
+module github.com/nagare-agent/nagare/core
 
 go 1.27.4
 
@@ -49,7 +49,7 @@ require (
 	github.com/robfig/cron/v3 v3.0.1 // indirect
 	github.com/savsgio/gotils v0.0.0-20250924091648-bce9a52d7761 // indirect
 	github.com/shirou/gopsutil/v4 v4.26.7 // indirect
-	github.com/smtdfc/nagare/pkgs/system v0.0.0-20261115224324-89c7489f2a4b // indirect
+	github.com/nagare-agent/nagare/pkgs/system v0.0.0-20261115224324-89c7489f2a4b // indirect
 	github.com/thecodearcher/limen v0.2.5 // indirect
 	github.com/tidwall/gjson v1.20.0 // indirect
 	github.com/tidwall/match v1.1.1 // indirect
@@ -80,18 +80,18 @@ require (
 	modernc.org/sqlite v1.46.1 // indirect
 )
 
-replace github.com/smtdfc/nagare/pkgs/system => ../pkgs/system
+replace github.com/nagare-agent/nagare/pkgs/system => ../pkgs/system
 
-replace github.com/smtdfc/nagare/pkgs/helpers => ../pkgs/helpers
+replace github.com/nagare-agent/nagare/pkgs/helpers => ../pkgs/helpers
 
-replace github.com/smtdfc/nagare/pkgs/network => ../pkgs/network
+replace github.com/nagare-agent/nagare/pkgs/network => ../pkgs/network
 
-replace github.com/smtdfc/nagare/pkgs/paths => ../pkgs/paths
+replace github.com/nagare-agent/nagare/pkgs/paths => ../pkgs/paths
 
-replace github.com/smtdfc/nagare/pkgs/security => ../pkgs/security
+replace github.com/nagare-agent/nagare/pkgs/security => ../pkgs/security
 
-replace github.com/smtdfc/nagare/pkgs/ipc => ../pkgs/ipc
+replace github.com/nagare-agent/nagare/pkgs/ipc => ../pkgs/ipc
 
-replace github.com/smtdfc/nagare/pkgs/plugin/contracts => ../pkgs/plugin/contracts
+replace github.com/nagare-agent/nagare/pkgs/plugin/contracts => ../pkgs/plugin/contracts
 
-replace github.com/smtdfc/nagare/pkgs/plugin/metadata => ../pkgs/plugin/metadata
+replace github.com/nagare-agent/nagare/pkgs/plugin/metadata => ../pkgs/plugin/metadata

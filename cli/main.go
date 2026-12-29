@@ -1,6 +1,6 @@
 package main
 
-import "github.com/smtdfc/nagare/cli/cmd"
+import "github.com/nagare-agent/nagare/cli/cmd"
 
 func main() {
 	cmd.Execute()

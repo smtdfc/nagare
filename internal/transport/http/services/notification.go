@@ -4,11 +4,11 @@ import (
 	"context"
 	"errors"
 
-	"github.com/smtdfc/nagare/core/datastore/database/repositories"
-	"github.com/smtdfc/nagare/core/domains"
-	apperrors "github.com/smtdfc/nagare/core/errors"
-	"github.com/smtdfc/nagare/core/transport/http/mappers"
-	"github.com/smtdfc/nagare/pkgs/dtos/rest"
+	"github.com/nagare-agent/nagare/core/datastore/database/repositories"
+	"github.com/nagare-agent/nagare/core/domains"
+	apperrors "github.com/nagare-agent/nagare/core/errors"
+	"github.com/nagare-agent/nagare/core/transport/http/mappers"
+	"github.com/nagare-agent/nagare/pkgs/dtos/rest"
 )
 
 type NotificationService struct {

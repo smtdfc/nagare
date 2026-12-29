@@ -10,8 +10,8 @@ import (
 	"github.com/shirou/gopsutil/v4/load"
 	"github.com/shirou/gopsutil/v4/mem"
 
-	"github.com/smtdfc/nagare/core/tool/base"
-	"github.com/smtdfc/nagare/pkgs/system"
+	"github.com/nagare-agent/nagare/core/tool/base"
+	"github.com/nagare-agent/nagare/pkgs/system"
 )
 
 type GetSystemStatsInput struct {

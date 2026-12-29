@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/smtdfc/nagare/core/tool/base"
+	"github.com/nagare-agent/nagare/core/tool/base"
 )
 
 const FindToolsName = "search_tool"

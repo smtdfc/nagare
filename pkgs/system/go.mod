@@ -1,4 +1,4 @@
-module github.com/smtdfc/nagare/pkgs/system
+module github.com/nagare-agent/nagare/pkgs/system
 
 go 1.27.4
 

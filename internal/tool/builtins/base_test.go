@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/smtdfc/nagare/core/tool/base"
+	"github.com/nagare-agent/nagare/core/tool/base"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

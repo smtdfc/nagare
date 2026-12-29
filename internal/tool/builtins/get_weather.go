@@ -9,7 +9,7 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/smtdfc/nagare/core/tool/base"
+	"github.com/nagare-agent/nagare/core/tool/base"
 )
 
 type GetWeatherInput struct {

@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	contracts "github.com/smtdfc/nagare/pkgs/plugin/contracts"
+	contracts "github.com/nagare-agent/nagare/pkgs/plugin/contracts"
 )
 
 type sampleData struct {

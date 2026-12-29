@@ -6,9 +6,9 @@ import (
 	"path/filepath"
 
 	"github.com/google/uuid"
-	"github.com/smtdfc/nagare/core/tool/base"
-	paths "github.com/smtdfc/nagare/pkgs/paths"
-	system "github.com/smtdfc/nagare/pkgs/system"
+	"github.com/nagare-agent/nagare/core/tool/base"
+	paths "github.com/nagare-agent/nagare/pkgs/paths"
+	system "github.com/nagare-agent/nagare/pkgs/system"
 )
 
 type ScreenshotInput struct {

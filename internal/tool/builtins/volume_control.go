@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/smtdfc/nagare/core/tool/base"
-	system "github.com/smtdfc/nagare/pkgs/system"
+	"github.com/nagare-agent/nagare/core/tool/base"
+	system "github.com/nagare-agent/nagare/pkgs/system"
 )
 
 type VolumeControlInput struct {

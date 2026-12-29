@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/smtdfc/nagare/core/hil"
+	"github.com/nagare-agent/nagare/core/hil"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

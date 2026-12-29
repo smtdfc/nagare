@@ -4,12 +4,12 @@ import (
 	"context"
 	"log/slog"
 
-	"github.com/smtdfc/nagare/core/datastore/database/repositories"
-	"github.com/smtdfc/nagare/core/domains"
-	"github.com/smtdfc/nagare/core/eventbus"
-	"github.com/smtdfc/nagare/core/queues"
-	"github.com/smtdfc/nagare/pkgs/logger"
-	"github.com/smtdfc/nagare/pkgs/message"
+	"github.com/nagare-agent/nagare/core/datastore/database/repositories"
+	"github.com/nagare-agent/nagare/core/domains"
+	"github.com/nagare-agent/nagare/core/eventbus"
+	"github.com/nagare-agent/nagare/core/queues"
+	"github.com/nagare-agent/nagare/pkgs/logger"
+	"github.com/nagare-agent/nagare/pkgs/message"
 )
 
 type Notifier struct {

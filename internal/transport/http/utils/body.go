@@ -2,7 +2,7 @@ package utils
 
 import (
 	"github.com/gofiber/fiber/v3"
-	apperrors "github.com/smtdfc/nagare/core/errors"
+	apperrors "github.com/nagare-agent/nagare/core/errors"
 )
 
 func ParseBody[T any](ctx fiber.Ctx) (*T, error) {

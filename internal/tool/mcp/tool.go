@@ -6,10 +6,10 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/smtdfc/nagare/core/domains"
-	apperrors "github.com/smtdfc/nagare/core/errors"
-	"github.com/smtdfc/nagare/core/hil"
-	"github.com/smtdfc/nagare/core/tool/base"
+	"github.com/nagare-agent/nagare/core/domains"
+	apperrors "github.com/nagare-agent/nagare/core/errors"
+	"github.com/nagare-agent/nagare/core/hil"
+	"github.com/nagare-agent/nagare/core/tool/base"
 )
 
 const fallbackToolSchema = `{"type":"object","properties":{}}`

@@ -3,7 +3,7 @@ package logger_test
 import (
 	"testing"
 
-	"github.com/smtdfc/nagare/pkgs/logger"
+	"github.com/nagare-agent/nagare/pkgs/logger"
 	"github.com/stretchr/testify/assert"
 )
 

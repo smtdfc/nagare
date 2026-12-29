@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"runtime"
 
-	"github.com/smtdfc/nagare/pkgs/helpers"
-	"github.com/smtdfc/nagare/pkgs/plugin/metadata"
+	"github.com/nagare-agent/nagare/pkgs/helpers"
+	"github.com/nagare-agent/nagare/pkgs/plugin/metadata"
 )
 
 func loadMetadata(metadataFile string) (*metadata.PluginMetadata, error) {

@@ -8,8 +8,8 @@ import (
 
 	"github.com/shirou/gopsutil/v4/process"
 
-	apperrors "github.com/smtdfc/nagare/core/errors"
-	"github.com/smtdfc/nagare/pkgs/dtos/rest"
+	apperrors "github.com/nagare-agent/nagare/core/errors"
+	"github.com/nagare-agent/nagare/pkgs/dtos/rest"
 )
 
 const (

@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/smtdfc/nagare/core/domains"
+	"github.com/nagare-agent/nagare/core/domains"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

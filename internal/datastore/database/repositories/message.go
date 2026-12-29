@@ -8,8 +8,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/smtdfc/nagare/core/datastore/database/models"
-	"github.com/smtdfc/nagare/pkgs/message"
+	"github.com/nagare-agent/nagare/core/datastore/database/models"
+	"github.com/nagare-agent/nagare/pkgs/message"
 	"github.com/uptrace/bun"
 )
 

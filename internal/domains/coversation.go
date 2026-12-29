@@ -1,7 +1,7 @@
 package domains
 
 import (
-	"github.com/smtdfc/nagare/pkgs/message"
+	"github.com/nagare-agent/nagare/pkgs/message"
 )
 
 type Conversation struct {

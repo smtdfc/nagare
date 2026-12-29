@@ -6,9 +6,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/smtdfc/nagare/core/domains"
-	"github.com/smtdfc/nagare/core/tool/base"
-	"github.com/smtdfc/nagare/core/tool/builtins/shared"
+	"github.com/nagare-agent/nagare/core/domains"
+	"github.com/nagare-agent/nagare/core/tool/base"
+	"github.com/nagare-agent/nagare/core/tool/builtins/shared"
 )
 
 type SearchMemoryInput struct {

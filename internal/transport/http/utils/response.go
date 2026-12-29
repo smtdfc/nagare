@@ -2,7 +2,7 @@ package utils
 
 import (
 	"github.com/gofiber/fiber/v3"
-	"github.com/smtdfc/nagare/pkgs/dtos/rest"
+	"github.com/nagare-agent/nagare/pkgs/dtos/rest"
 )
 
 func ResponseError(ctx fiber.Ctx, message string, code int) error {

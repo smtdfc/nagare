@@ -9,9 +9,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/smtdfc/nagare/pkgs/ipc"
-	contracts "github.com/smtdfc/nagare/pkgs/plugin/contracts"
-	"github.com/smtdfc/nagare/pkgs/plugin/metadata"
+	"github.com/nagare-agent/nagare/pkgs/ipc"
+	contracts "github.com/nagare-agent/nagare/pkgs/plugin/contracts"
+	"github.com/nagare-agent/nagare/pkgs/plugin/metadata"
 	"gopkg.in/natefinch/lumberjack.v2"
 )
 

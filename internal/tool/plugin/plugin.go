@@ -6,8 +6,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/smtdfc/nagare/core/eventbus"
-	"github.com/smtdfc/nagare/core/tool/base"
+	"github.com/nagare-agent/nagare/core/eventbus"
+	"github.com/nagare-agent/nagare/core/tool/base"
 )
 
 const callTimeout = 60 * time.Second

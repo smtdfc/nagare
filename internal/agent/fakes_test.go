@@ -4,10 +4,10 @@ import (
 	"context"
 	"sync"
 
-	messageutils "github.com/smtdfc/nagare/core/messageutils"
-	"github.com/smtdfc/nagare/core/modelprovider/adapters"
-	"github.com/smtdfc/nagare/core/tool/base"
-	"github.com/smtdfc/nagare/pkgs/message"
+	messageutils "github.com/nagare-agent/nagare/core/messageutils"
+	"github.com/nagare-agent/nagare/core/modelprovider/adapters"
+	"github.com/nagare-agent/nagare/core/tool/base"
+	"github.com/nagare-agent/nagare/pkgs/message"
 )
 
 // toolRecordingAdapter captures the tools each Invoke call receives, replying

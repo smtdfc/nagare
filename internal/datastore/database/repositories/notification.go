@@ -6,8 +6,8 @@ import (
 	"errors"
 
 	"github.com/google/uuid"
-	"github.com/smtdfc/nagare/core/datastore/database/models"
-	"github.com/smtdfc/nagare/core/domains"
+	"github.com/nagare-agent/nagare/core/datastore/database/models"
+	"github.com/nagare-agent/nagare/core/domains"
 	"github.com/uptrace/bun"
 )
 

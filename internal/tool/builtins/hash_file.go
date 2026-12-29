@@ -6,9 +6,9 @@ import (
 	"os"
 	"strings"
 
-	"github.com/smtdfc/nagare/core/tool/base"
-	security "github.com/smtdfc/nagare/pkgs/security"
-	system "github.com/smtdfc/nagare/pkgs/system"
+	"github.com/nagare-agent/nagare/core/tool/base"
+	security "github.com/nagare-agent/nagare/pkgs/security"
+	system "github.com/nagare-agent/nagare/pkgs/system"
 )
 
 type HashInput struct {

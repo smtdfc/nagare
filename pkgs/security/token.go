@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
-	"github.com/smtdfc/nagare/pkgs/helpers"
+	"github.com/nagare-agent/nagare/pkgs/helpers"
 )
 
 func GenerateRSAToken[T any](payload T, privateKeyBytes []byte, duration time.Duration) (string, error) {

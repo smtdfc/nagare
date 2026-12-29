@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/smtdfc/nagare/pkgs/plugin/metadata"
+	"github.com/nagare-agent/nagare/pkgs/plugin/metadata"
 )
 
 func TestPackAndSignPlugin(t *testing.T) {

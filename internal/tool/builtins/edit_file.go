@@ -6,8 +6,8 @@ import (
 	"os"
 	"strings"
 
-	"github.com/smtdfc/nagare/core/hil"
-	"github.com/smtdfc/nagare/core/tool/base"
+	"github.com/nagare-agent/nagare/core/hil"
+	"github.com/nagare-agent/nagare/core/tool/base"
 )
 
 type EditFileInput struct {

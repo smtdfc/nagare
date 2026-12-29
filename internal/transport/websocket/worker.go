@@ -3,9 +3,9 @@ package ws
 import (
 	"context"
 
-	"github.com/smtdfc/nagare/core/queues"
-	dtos "github.com/smtdfc/nagare/pkgs/dtos/websocket"
-	"github.com/smtdfc/nagare/pkgs/logger"
+	"github.com/nagare-agent/nagare/core/queues"
+	dtos "github.com/nagare-agent/nagare/pkgs/dtos/websocket"
+	"github.com/nagare-agent/nagare/pkgs/logger"
 )
 
 type WebsocketWorker struct {

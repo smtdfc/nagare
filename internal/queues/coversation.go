@@ -1,7 +1,7 @@
 package queues
 
 import (
-	"github.com/smtdfc/nagare/pkgs/message"
+	"github.com/nagare-agent/nagare/pkgs/message"
 )
 
 const chunkQueueSize = 1024

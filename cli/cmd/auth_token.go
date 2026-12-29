@@ -6,8 +6,8 @@ import (
 	"os/user"
 	"time"
 
-	"github.com/smtdfc/nagare/cli/helpers"
-	"github.com/smtdfc/nagare/pkgs/security"
+	"github.com/nagare-agent/nagare/cli/helpers"
+	"github.com/nagare-agent/nagare/pkgs/security"
 	"github.com/spf13/cobra"
 )
 

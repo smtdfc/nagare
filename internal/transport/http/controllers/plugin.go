@@ -8,12 +8,12 @@ import (
 
 	"github.com/gofiber/fiber/v3"
 	"github.com/google/uuid"
-	apperrors "github.com/smtdfc/nagare/core/errors"
-	"github.com/smtdfc/nagare/core/transport/http/services"
-	"github.com/smtdfc/nagare/core/transport/http/utils"
-	"github.com/smtdfc/nagare/pkgs/dtos/rest"
-	"github.com/smtdfc/nagare/pkgs/logger"
-	"github.com/smtdfc/nagare/pkgs/paths"
+	apperrors "github.com/nagare-agent/nagare/core/errors"
+	"github.com/nagare-agent/nagare/core/transport/http/services"
+	"github.com/nagare-agent/nagare/core/transport/http/utils"
+	"github.com/nagare-agent/nagare/pkgs/dtos/rest"
+	"github.com/nagare-agent/nagare/pkgs/logger"
+	"github.com/nagare-agent/nagare/pkgs/paths"
 )
 
 type PluginController struct {

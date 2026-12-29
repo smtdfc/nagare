@@ -1,3 +1,3 @@
-module github.com/smtdfc/nagare/pkgs/plugin/contracts
+module github.com/nagare-agent/nagare/pkgs/plugin/contracts
 
 go 1.27.2

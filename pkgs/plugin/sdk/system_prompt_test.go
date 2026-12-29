@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	contracts "github.com/smtdfc/nagare/pkgs/plugin/contracts"
+	contracts "github.com/nagare-agent/nagare/pkgs/plugin/contracts"
 )
 
 func TestSystemPromptClientOperationsWithoutConnection(t *testing.T) {

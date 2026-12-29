@@ -1,3 +1,3 @@
-module github.com/smtdfc/nagare/pkgs/helpers
+module github.com/nagare-agent/nagare/pkgs/helpers
 
 go 1.27.4

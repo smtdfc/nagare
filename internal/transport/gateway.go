@@ -1,8 +1,8 @@
 package transport
 
 import (
-	"github.com/smtdfc/nagare/core/transport/http"
-	ws "github.com/smtdfc/nagare/core/transport/websocket"
+	"github.com/nagare-agent/nagare/core/transport/http"
+	ws "github.com/nagare-agent/nagare/core/transport/websocket"
 )
 
 type Gateway struct {

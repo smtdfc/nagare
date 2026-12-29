@@ -1,11 +1,11 @@
-module github.com/smtdfc/nagare/pkgs/security
+module github.com/nagare-agent/nagare/pkgs/security
 
 go 1.27.4
 
 require (
 	github.com/golang-jwt/jwt/v5 v5.3.1
-	github.com/smtdfc/nagare/pkgs/helpers v0.0.0-20261115224324-89c7489f2a4b
-	github.com/smtdfc/nagare/pkgs/paths v0.0.0-20261115224324-89c7489f2a4b
+	github.com/nagare-agent/nagare/pkgs/helpers v0.0.0-20261115224324-89c7489f2a4b
+	github.com/nagare-agent/nagare/pkgs/paths v0.0.0-20261115224324-89c7489f2a4b
 	github.com/stretchr/testify v1.12.1
 	github.com/zalando/go-keyring v0.2.8
 	golang.org/x/sys v0.49.0

@@ -3,8 +3,8 @@ package controllers
 import (
 	"github.com/gofiber/fiber/v3"
 
-	"github.com/smtdfc/nagare/core/transport/http/services"
-	"github.com/smtdfc/nagare/core/transport/http/utils"
+	"github.com/nagare-agent/nagare/core/transport/http/services"
+	"github.com/nagare-agent/nagare/core/transport/http/utils"
 )
 
 type StatusController struct {

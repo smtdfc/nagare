@@ -6,7 +6,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/smtdfc/nagare/pkgs/security"
+	"github.com/nagare-agent/nagare/pkgs/security"
 )
 
 type KeyStore struct {

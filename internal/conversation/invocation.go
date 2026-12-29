@@ -6,10 +6,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/smtdfc/nagare/core/datastore/database/repositories"
-	"github.com/smtdfc/nagare/core/domains"
-	apperrors "github.com/smtdfc/nagare/core/errors"
-	"github.com/smtdfc/nagare/pkgs/logger"
+	"github.com/nagare-agent/nagare/core/datastore/database/repositories"
+	"github.com/nagare-agent/nagare/core/domains"
+	apperrors "github.com/nagare-agent/nagare/core/errors"
+	"github.com/nagare-agent/nagare/pkgs/logger"
 )
 
 type Invocation struct {

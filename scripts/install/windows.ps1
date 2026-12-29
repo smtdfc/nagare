@@ -4,7 +4,7 @@ $ErrorActionPreference = "Stop"
 
 $Cwd = Get-Location
 $Dist = Join-Path $Cwd "dist"
-$Repo = "smtdfc/nagare"
+$Repo = "nagare-agent/nagare"
 $Asset = "nagare-windows-amd64.zip"
 
 $InstallRoot = Join-Path $env:LOCALAPPDATA "Programs\Nagare"

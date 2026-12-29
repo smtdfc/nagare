@@ -1,4 +1,4 @@
-module github.com/smtdfc/nagare/pkgs/logger
+module github.com/nagare-agent/nagare/pkgs/logger
 
 go 1.27.4
 

@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	contracts "github.com/smtdfc/nagare/pkgs/plugin/contracts"
+	contracts "github.com/nagare-agent/nagare/pkgs/plugin/contracts"
 )
 
 func (p *PluginClient) GetListModelProvider(ctx context.Context) (map[string]string, error) {

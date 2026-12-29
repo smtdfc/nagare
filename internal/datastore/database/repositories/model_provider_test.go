@@ -6,10 +6,10 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"github.com/smtdfc/nagare/core/datastore/database"
-	"github.com/smtdfc/nagare/core/datastore/database/models"
-	"github.com/smtdfc/nagare/core/datastore/filesystem"
-	"github.com/smtdfc/nagare/core/domains"
+	"github.com/nagare-agent/nagare/core/datastore/database"
+	"github.com/nagare-agent/nagare/core/datastore/database/models"
+	"github.com/nagare-agent/nagare/core/datastore/filesystem"
+	"github.com/nagare-agent/nagare/core/domains"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

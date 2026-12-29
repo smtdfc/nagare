@@ -1,10 +1,10 @@
 package host
 
 import (
-	"github.com/smtdfc/nagare/core/domains"
+	"github.com/nagare-agent/nagare/core/domains"
 
-	ipcContract "github.com/smtdfc/nagare/core/transport/ipc/contract"
-	contracts "github.com/smtdfc/nagare/pkgs/plugin/contracts"
+	ipcContract "github.com/nagare-agent/nagare/core/transport/ipc/contract"
+	contracts "github.com/nagare-agent/nagare/pkgs/plugin/contracts"
 )
 
 func (h *PluginHost) requireScope(connection ipcContract.Connection, feature domains.Feature) (*pluginConnection, bool) {

@@ -6,7 +6,7 @@ import (
 	"runtime"
 	"testing"
 
-	"github.com/smtdfc/nagare/core/configuration"
+	"github.com/nagare-agent/nagare/core/configuration"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

@@ -6,11 +6,11 @@ import (
 	"os"
 	"time"
 
-	"github.com/smtdfc/nagare/core/hil"
-	"github.com/smtdfc/nagare/core/tool/base"
-	"github.com/smtdfc/nagare/pkgs/network"
-	paths "github.com/smtdfc/nagare/pkgs/paths"
-	system "github.com/smtdfc/nagare/pkgs/system"
+	"github.com/nagare-agent/nagare/core/hil"
+	"github.com/nagare-agent/nagare/core/tool/base"
+	"github.com/nagare-agent/nagare/pkgs/network"
+	paths "github.com/nagare-agent/nagare/pkgs/paths"
+	system "github.com/nagare-agent/nagare/pkgs/system"
 )
 
 type DownloadFileInput struct {

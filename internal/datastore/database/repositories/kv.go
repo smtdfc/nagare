@@ -3,7 +3,7 @@ package repositories
 import (
 	"context"
 
-	"github.com/smtdfc/nagare/core/datastore/database/models"
+	"github.com/nagare-agent/nagare/core/datastore/database/models"
 	"github.com/uptrace/bun"
 )
 

@@ -4,9 +4,9 @@ import (
 	"context"
 	"errors"
 
-	apperrors "github.com/smtdfc/nagare/core/errors"
-	"github.com/smtdfc/nagare/core/tool/base"
-	"github.com/smtdfc/nagare/core/tool/builtins"
+	apperrors "github.com/nagare-agent/nagare/core/errors"
+	"github.com/nagare-agent/nagare/core/tool/base"
+	"github.com/nagare-agent/nagare/core/tool/builtins"
 )
 
 const ExecuteToolName = "execute_tool"
