@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.0.1](https://github.com/nagare-agent/nagare/compare/v2.0.0...v2.0.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* **client:** hide console when start desktop app on Windows ([cc7b648](https://github.com/nagare-agent/nagare/commit/cc7b648734b061858f860b0be23e35d48e3d9cf6))
+* **db:** normalize slash in Sqlite DSN ([0a8494e](https://github.com/nagare-agent/nagare/commit/0a8494e9a6a073165603b0b54cbb06845c19516d))
+
 ## [2.0.0](https://github.com/smtdfc/nagare/compare/v1.14.0...v2.0.0) (2026-12-28)
 
 
