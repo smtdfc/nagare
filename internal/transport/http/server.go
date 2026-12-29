@@ -15,12 +15,12 @@ import (
 	fiberrecover "github.com/gofiber/fiber/v3/middleware/recover"
 	"github.com/gofiber/fiber/v3/middleware/requestid"
 	"github.com/google/uuid"
-	"github.com/nagare-agent/nagare/core/configuration"
-	apperrors "github.com/nagare-agent/nagare/core/errors"
-	"github.com/nagare-agent/nagare/core/transport/http/middlewares"
-	"github.com/nagare-agent/nagare/core/transport/http/routes"
-	"github.com/nagare-agent/nagare/core/transport/http/utils"
-	"github.com/nagare-agent/nagare/pkgs/logger"
+	"github.com/nagare-agent/nagare/v2/internal/configuration"
+	apperrors "github.com/nagare-agent/nagare/v2/internal/errors"
+	"github.com/nagare-agent/nagare/v2/internal/transport/http/middlewares"
+	"github.com/nagare-agent/nagare/v2/internal/transport/http/routes"
+	"github.com/nagare-agent/nagare/v2/internal/transport/http/utils"
+	"github.com/nagare-agent/nagare/v2/pkgs/logger"
 )
 
 type Server struct {

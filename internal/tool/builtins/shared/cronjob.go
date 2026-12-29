@@ -4,9 +4,9 @@ import (
 	"context"
 	"time"
 
-	"github.com/nagare-agent/nagare/core/cronjob"
-	"github.com/nagare-agent/nagare/core/domains"
-	apperrors "github.com/nagare-agent/nagare/core/errors"
+	"github.com/nagare-agent/nagare/v2/internal/cronjob"
+	"github.com/nagare-agent/nagare/v2/internal/domains"
+	apperrors "github.com/nagare-agent/nagare/v2/internal/errors"
 )
 
 type CronJobContext interface {

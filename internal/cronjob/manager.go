@@ -7,11 +7,11 @@ import (
 	"time"
 
 	"github.com/robfig/cron/v3"
-	"github.com/nagare-agent/nagare/core/datastore/database/repositories"
-	"github.com/nagare-agent/nagare/core/domains"
-	apperrors "github.com/nagare-agent/nagare/core/errors"
-	"github.com/nagare-agent/nagare/core/notification"
-	"github.com/nagare-agent/nagare/pkgs/logger"
+	"github.com/nagare-agent/nagare/v2/internal/datastore/database/repositories"
+	"github.com/nagare-agent/nagare/v2/internal/domains"
+	apperrors "github.com/nagare-agent/nagare/v2/internal/errors"
+	"github.com/nagare-agent/nagare/v2/internal/notification"
+	"github.com/nagare-agent/nagare/v2/pkgs/logger"
 )
 
 var cronParser = cron.NewParser(cron.Minute | cron.Hour | cron.Dom | cron.Month | cron.Dow | cron.Descriptor)

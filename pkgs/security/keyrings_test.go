@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/nagare-agent/nagare/pkgs/paths"
+	"github.com/nagare-agent/nagare/v2/pkgs/paths"
 )
 
 func TestTextKeyStorage(t *testing.T) {

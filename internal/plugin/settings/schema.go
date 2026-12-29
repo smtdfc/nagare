@@ -8,11 +8,11 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/nagare-agent/nagare/core/domains"
-	apperrors "github.com/nagare-agent/nagare/core/errors"
-	"github.com/nagare-agent/nagare/pkgs/helpers"
-	"github.com/nagare-agent/nagare/pkgs/paths"
-	"github.com/nagare-agent/nagare/pkgs/plugin/metadata"
+	"github.com/nagare-agent/nagare/v2/internal/domains"
+	apperrors "github.com/nagare-agent/nagare/v2/internal/errors"
+	"github.com/nagare-agent/nagare/v2/pkgs/helpers"
+	"github.com/nagare-agent/nagare/v2/pkgs/paths"
+	"github.com/nagare-agent/nagare/v2/pkgs/plugin/metadata"
 )
 
 func installedPluginDir(plugin *domains.Plugin) string {

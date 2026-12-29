@@ -3,9 +3,9 @@ package controllers
 import (
 	"github.com/gofiber/fiber/v3"
 
-	apperrors "github.com/nagare-agent/nagare/core/errors"
-	"github.com/nagare-agent/nagare/core/transport/http/services"
-	"github.com/nagare-agent/nagare/core/transport/http/utils"
+	apperrors "github.com/nagare-agent/nagare/v2/internal/errors"
+	"github.com/nagare-agent/nagare/v2/internal/transport/http/services"
+	"github.com/nagare-agent/nagare/v2/internal/transport/http/utils"
 )
 
 type ResourceController struct {

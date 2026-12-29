@@ -10,11 +10,11 @@ import (
 	"sync"
 
 	"github.com/google/uuid"
-	"github.com/nagare-agent/nagare/core/configuration"
-	ipcContract "github.com/nagare-agent/nagare/core/transport/ipc/contract"
-	"github.com/nagare-agent/nagare/pkgs/ipc"
-	"github.com/nagare-agent/nagare/pkgs/logger"
-	"github.com/nagare-agent/nagare/pkgs/paths"
+	"github.com/nagare-agent/nagare/v2/internal/configuration"
+	ipcContract "github.com/nagare-agent/nagare/v2/internal/transport/ipc/contract"
+	"github.com/nagare-agent/nagare/v2/pkgs/ipc"
+	"github.com/nagare-agent/nagare/v2/pkgs/logger"
+	"github.com/nagare-agent/nagare/v2/pkgs/paths"
 )
 
 // Event is the transport envelope shared by every IPC endpoint.

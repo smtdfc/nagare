@@ -6,7 +6,7 @@ package main
 import (
 	"fmt"
 
-	"github.com/nagare-agent/nagare/core/.dix/generated"
+	"github.com/nagare-agent/nagare/v2/internal/.dix/generated"
 )
 
 func main() {

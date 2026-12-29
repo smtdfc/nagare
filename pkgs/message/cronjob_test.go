@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nagare-agent/nagare/pkgs/message"
+	"github.com/nagare-agent/nagare/v2/pkgs/message"
 	"github.com/stretchr/testify/assert"
 )
 

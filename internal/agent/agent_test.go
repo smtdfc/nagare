@@ -3,7 +3,7 @@ package agent
 import (
 	"testing"
 
-	"github.com/nagare-agent/nagare/pkgs/logger"
+	"github.com/nagare-agent/nagare/v2/pkgs/logger"
 	"github.com/stretchr/testify/assert"
 )
 

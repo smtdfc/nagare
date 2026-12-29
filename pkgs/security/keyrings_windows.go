@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"unsafe"
 
-	"github.com/nagare-agent/nagare/pkgs/paths"
+	"github.com/nagare-agent/nagare/v2/pkgs/paths"
 	"golang.org/x/sys/windows"
 )
 

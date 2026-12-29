@@ -6,7 +6,7 @@ import (
 	"net"
 	"sync"
 
-	"github.com/nagare-agent/nagare/pkgs/ipc"
+	"github.com/nagare-agent/nagare/v2/pkgs/ipc"
 )
 
 var ErrConnectionClosed = errors.New("ipc: connection closed")

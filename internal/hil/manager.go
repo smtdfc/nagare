@@ -6,12 +6,12 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/nagare-agent/nagare/core/datastore/database/repositories"
-	apperrors "github.com/nagare-agent/nagare/core/errors"
-	"github.com/nagare-agent/nagare/core/eventbus"
-	"github.com/nagare-agent/nagare/core/queues"
-	"github.com/nagare-agent/nagare/pkgs/logger"
-	"github.com/nagare-agent/nagare/pkgs/message"
+	"github.com/nagare-agent/nagare/v2/internal/datastore/database/repositories"
+	apperrors "github.com/nagare-agent/nagare/v2/internal/errors"
+	"github.com/nagare-agent/nagare/v2/internal/eventbus"
+	"github.com/nagare-agent/nagare/v2/internal/queues"
+	"github.com/nagare-agent/nagare/v2/pkgs/logger"
+	"github.com/nagare-agent/nagare/v2/pkgs/message"
 )
 
 type pendingApproval struct {

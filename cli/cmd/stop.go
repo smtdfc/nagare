@@ -1,7 +1,7 @@
 package cmd
 
 import (
-	"github.com/nagare-agent/nagare/cli/service"
+	"github.com/nagare-agent/nagare/v2/cli/service"
 	"github.com/spf13/cobra"
 )
 

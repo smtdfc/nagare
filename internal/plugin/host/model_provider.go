@@ -3,9 +3,9 @@ package host
 import (
 	"context"
 
-	"github.com/nagare-agent/nagare/core/domains"
-	ipcContract "github.com/nagare-agent/nagare/core/transport/ipc/contract"
-	contracts "github.com/nagare-agent/nagare/pkgs/plugin/contracts"
+	"github.com/nagare-agent/nagare/v2/internal/domains"
+	ipcContract "github.com/nagare-agent/nagare/v2/internal/transport/ipc/contract"
+	contracts "github.com/nagare-agent/nagare/v2/pkgs/plugin/contracts"
 )
 
 func (h *PluginHost) handleGetModelProviders(connection ipcContract.Connection, event ipcContract.Event) {

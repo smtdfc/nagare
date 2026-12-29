@@ -9,8 +9,8 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/nagare-agent/nagare/core/tool/base"
-	system "github.com/nagare-agent/nagare/pkgs/system"
+	"github.com/nagare-agent/nagare/v2/internal/tool/base"
+	system "github.com/nagare-agent/nagare/v2/pkgs/system"
 )
 
 const (

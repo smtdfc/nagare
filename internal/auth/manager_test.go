@@ -3,10 +3,10 @@ package auth
 import (
 	"testing"
 
-	"github.com/nagare-agent/nagare/core/configuration"
-	apperrors "github.com/nagare-agent/nagare/core/errors"
-	"github.com/nagare-agent/nagare/core/security"
-	"github.com/nagare-agent/nagare/pkgs/logger"
+	"github.com/nagare-agent/nagare/v2/internal/configuration"
+	apperrors "github.com/nagare-agent/nagare/v2/internal/errors"
+	"github.com/nagare-agent/nagare/v2/internal/security"
+	"github.com/nagare-agent/nagare/v2/pkgs/logger"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

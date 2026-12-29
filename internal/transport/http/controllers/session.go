@@ -4,9 +4,9 @@ import (
 	"strconv"
 
 	"github.com/gofiber/fiber/v3"
-	"github.com/nagare-agent/nagare/core/transport/http/services"
-	"github.com/nagare-agent/nagare/core/transport/http/utils"
-	"github.com/nagare-agent/nagare/pkgs/dtos/rest"
+	"github.com/nagare-agent/nagare/v2/internal/transport/http/services"
+	"github.com/nagare-agent/nagare/v2/internal/transport/http/utils"
+	"github.com/nagare-agent/nagare/v2/pkgs/dtos/rest"
 )
 
 type SessionController struct {

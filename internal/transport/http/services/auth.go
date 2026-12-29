@@ -3,8 +3,8 @@ package services
 import (
 	"context"
 
-	"github.com/nagare-agent/nagare/core/auth"
-	"github.com/nagare-agent/nagare/pkgs/dtos/rest"
+	"github.com/nagare-agent/nagare/v2/internal/auth"
+	"github.com/nagare-agent/nagare/v2/pkgs/dtos/rest"
 )
 
 type AuthService struct {

@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"github.com/nagare-agent/nagare/core/eventbus"
+	"github.com/nagare-agent/nagare/v2/internal/eventbus"
 )
 
 var (

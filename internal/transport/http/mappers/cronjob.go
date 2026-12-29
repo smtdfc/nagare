@@ -1,8 +1,8 @@
 package mappers
 
 import (
-	"github.com/nagare-agent/nagare/core/domains"
-	"github.com/nagare-agent/nagare/pkgs/dtos/rest"
+	"github.com/nagare-agent/nagare/v2/internal/domains"
+	"github.com/nagare-agent/nagare/v2/pkgs/dtos/rest"
 )
 
 type CronJobMapper struct{}

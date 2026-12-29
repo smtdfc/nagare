@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"runtime"
 
-	"github.com/nagare-agent/nagare/pkgs/helpers"
+	"github.com/nagare-agent/nagare/v2/pkgs/helpers"
 )
 
 var DataDir = ""

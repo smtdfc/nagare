@@ -6,13 +6,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nagare-agent/nagare/core/domains"
-	apperrors "github.com/nagare-agent/nagare/core/errors"
-	"github.com/nagare-agent/nagare/core/eventbus"
-	"github.com/nagare-agent/nagare/core/modelprovider/adapters"
-	"github.com/nagare-agent/nagare/core/prompt"
-	"github.com/nagare-agent/nagare/core/queues"
-	"github.com/nagare-agent/nagare/pkgs/message"
+	"github.com/nagare-agent/nagare/v2/internal/domains"
+	apperrors "github.com/nagare-agent/nagare/v2/internal/errors"
+	"github.com/nagare-agent/nagare/v2/internal/eventbus"
+	"github.com/nagare-agent/nagare/v2/internal/modelprovider/adapters"
+	"github.com/nagare-agent/nagare/v2/internal/prompt"
+	"github.com/nagare-agent/nagare/v2/internal/queues"
+	"github.com/nagare-agent/nagare/v2/pkgs/message"
 )
 
 const compactKeepRecentMessages = 10

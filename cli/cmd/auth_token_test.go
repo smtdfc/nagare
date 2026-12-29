@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/nagare-agent/nagare/cli/helpers"
-	"github.com/nagare-agent/nagare/pkgs/security"
+	"github.com/nagare-agent/nagare/v2/cli/helpers"
+	"github.com/nagare-agent/nagare/v2/pkgs/security"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

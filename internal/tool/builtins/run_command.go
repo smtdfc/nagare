@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nagare-agent/nagare/core/hil"
-	"github.com/nagare-agent/nagare/core/tool/base"
+	"github.com/nagare-agent/nagare/v2/internal/hil"
+	"github.com/nagare-agent/nagare/v2/internal/tool/base"
 )
 
 const (

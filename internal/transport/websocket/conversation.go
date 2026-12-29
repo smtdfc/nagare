@@ -5,10 +5,10 @@ import (
 	"fmt"
 
 	"github.com/olahol/melody"
-	"github.com/nagare-agent/nagare/core/conversation"
-	apperrors "github.com/nagare-agent/nagare/core/errors"
-	dtos "github.com/nagare-agent/nagare/pkgs/dtos/websocket"
-	"github.com/nagare-agent/nagare/pkgs/logger"
+	"github.com/nagare-agent/nagare/v2/internal/conversation"
+	apperrors "github.com/nagare-agent/nagare/v2/internal/errors"
+	dtos "github.com/nagare-agent/nagare/v2/pkgs/dtos/websocket"
+	"github.com/nagare-agent/nagare/v2/pkgs/logger"
 )
 
 func buildConversationRoomName(t string, id string) string {

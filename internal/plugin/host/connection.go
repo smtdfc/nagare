@@ -3,8 +3,8 @@ package host
 import (
 	"encoding/json"
 
-	ipcContract "github.com/nagare-agent/nagare/core/transport/ipc/contract"
-	contracts "github.com/nagare-agent/nagare/pkgs/plugin/contracts"
+	ipcContract "github.com/nagare-agent/nagare/v2/internal/transport/ipc/contract"
+	contracts "github.com/nagare-agent/nagare/v2/pkgs/plugin/contracts"
 )
 
 type pluginConnection struct {

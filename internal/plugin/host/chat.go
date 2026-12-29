@@ -3,13 +3,13 @@ package host
 import (
 	"context"
 
-	"github.com/nagare-agent/nagare/core/domains"
-	apperrors "github.com/nagare-agent/nagare/core/errors"
-	"github.com/nagare-agent/nagare/core/eventbus"
+	"github.com/nagare-agent/nagare/v2/internal/domains"
+	apperrors "github.com/nagare-agent/nagare/v2/internal/errors"
+	"github.com/nagare-agent/nagare/v2/internal/eventbus"
 
-	ipcContract "github.com/nagare-agent/nagare/core/transport/ipc/contract"
-	"github.com/nagare-agent/nagare/pkgs/message"
-	contracts "github.com/nagare-agent/nagare/pkgs/plugin/contracts"
+	ipcContract "github.com/nagare-agent/nagare/v2/internal/transport/ipc/contract"
+	"github.com/nagare-agent/nagare/v2/pkgs/message"
+	contracts "github.com/nagare-agent/nagare/v2/pkgs/plugin/contracts"
 )
 
 func (h *PluginHost) handlePrepareChatChannel(connection ipcContract.Connection, event ipcContract.Event) {

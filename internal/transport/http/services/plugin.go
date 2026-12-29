@@ -3,11 +3,11 @@ package services
 import (
 	"context"
 
-	"github.com/nagare-agent/nagare/core/domains"
-	pluginManager "github.com/nagare-agent/nagare/core/plugin/manager"
-	pluginsettings "github.com/nagare-agent/nagare/core/plugin/settings"
-	"github.com/nagare-agent/nagare/core/transport/http/mappers"
-	"github.com/nagare-agent/nagare/pkgs/dtos/rest"
+	"github.com/nagare-agent/nagare/v2/internal/domains"
+	pluginManager "github.com/nagare-agent/nagare/v2/internal/plugin/manager"
+	pluginsettings "github.com/nagare-agent/nagare/v2/internal/plugin/settings"
+	"github.com/nagare-agent/nagare/v2/internal/transport/http/mappers"
+	"github.com/nagare-agent/nagare/v2/pkgs/dtos/rest"
 )
 
 func signatureWarning(status string) string {

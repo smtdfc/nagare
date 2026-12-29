@@ -5,9 +5,9 @@ import (
 	"encoding/json"
 	"testing"
 
-	apperrors "github.com/nagare-agent/nagare/core/errors"
-	"github.com/nagare-agent/nagare/core/tool/builtins"
-	"github.com/nagare-agent/nagare/pkgs/message"
+	apperrors "github.com/nagare-agent/nagare/v2/internal/errors"
+	"github.com/nagare-agent/nagare/v2/internal/tool/builtins"
+	"github.com/nagare-agent/nagare/v2/pkgs/message"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

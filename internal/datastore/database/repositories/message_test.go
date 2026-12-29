@@ -6,11 +6,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nagare-agent/nagare/core/datastore/database"
-	"github.com/nagare-agent/nagare/core/datastore/database/models"
-	"github.com/nagare-agent/nagare/core/datastore/filesystem"
-	"github.com/nagare-agent/nagare/core/domains"
-	"github.com/nagare-agent/nagare/pkgs/message"
+	"github.com/nagare-agent/nagare/v2/internal/datastore/database"
+	"github.com/nagare-agent/nagare/v2/internal/datastore/database/models"
+	"github.com/nagare-agent/nagare/v2/internal/datastore/filesystem"
+	"github.com/nagare-agent/nagare/v2/internal/domains"
+	"github.com/nagare-agent/nagare/v2/pkgs/message"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

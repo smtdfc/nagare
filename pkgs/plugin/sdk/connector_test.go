@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	contracts "github.com/nagare-agent/nagare/pkgs/plugin/contracts"
+	contracts "github.com/nagare-agent/nagare/v2/pkgs/plugin/contracts"
 )
 
 func TestConnectorSendWithoutConnection(t *testing.T) {

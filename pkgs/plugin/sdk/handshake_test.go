@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/nagare-agent/nagare/pkgs/plugin/metadata"
+	"github.com/nagare-agent/nagare/v2/pkgs/plugin/metadata"
 )
 
 func TestHandshakeWithoutConnection(t *testing.T) {

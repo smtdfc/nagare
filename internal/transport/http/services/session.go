@@ -5,16 +5,16 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
-	"github.com/nagare-agent/nagare/core/conversation"
-	"github.com/nagare-agent/nagare/core/domains"
-	apperrors "github.com/nagare-agent/nagare/core/errors"
-	"github.com/nagare-agent/nagare/core/eventbus"
-	"github.com/nagare-agent/nagare/core/hil"
-	"github.com/nagare-agent/nagare/core/resource"
-	"github.com/nagare-agent/nagare/core/settings"
-	"github.com/nagare-agent/nagare/core/transport/http/mappers"
-	"github.com/nagare-agent/nagare/pkgs/dtos/rest"
-	"github.com/nagare-agent/nagare/pkgs/message"
+	"github.com/nagare-agent/nagare/v2/internal/conversation"
+	"github.com/nagare-agent/nagare/v2/internal/domains"
+	apperrors "github.com/nagare-agent/nagare/v2/internal/errors"
+	"github.com/nagare-agent/nagare/v2/internal/eventbus"
+	"github.com/nagare-agent/nagare/v2/internal/hil"
+	"github.com/nagare-agent/nagare/v2/internal/resource"
+	"github.com/nagare-agent/nagare/v2/internal/settings"
+	"github.com/nagare-agent/nagare/v2/internal/transport/http/mappers"
+	"github.com/nagare-agent/nagare/v2/pkgs/dtos/rest"
+	"github.com/nagare-agent/nagare/v2/pkgs/message"
 )
 
 type SessionService struct {

@@ -5,13 +5,13 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/nagare-agent/nagare/core/datastore/database/repositories"
-	"github.com/nagare-agent/nagare/core/domains"
-	apperrors "github.com/nagare-agent/nagare/core/errors"
-	"github.com/nagare-agent/nagare/core/modelprovider"
-	"github.com/nagare-agent/nagare/core/settings"
-	"github.com/nagare-agent/nagare/pkgs/logger"
-	"github.com/nagare-agent/nagare/pkgs/message"
+	"github.com/nagare-agent/nagare/v2/internal/datastore/database/repositories"
+	"github.com/nagare-agent/nagare/v2/internal/domains"
+	apperrors "github.com/nagare-agent/nagare/v2/internal/errors"
+	"github.com/nagare-agent/nagare/v2/internal/modelprovider"
+	"github.com/nagare-agent/nagare/v2/internal/settings"
+	"github.com/nagare-agent/nagare/v2/pkgs/logger"
+	"github.com/nagare-agent/nagare/v2/pkgs/message"
 )
 
 const prepareMessageLimit = 40

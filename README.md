@@ -126,7 +126,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/nagare-agent/nagare/pkgs/plugin/sdk"
+	"github.com/nagare-agent/nagare/v2/pkgs/plugin/sdk"
 )
 
 type BatteryArgs struct{}

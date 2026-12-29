@@ -13,15 +13,15 @@ import (
 
 	mcp "github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/nagare-agent/nagare/core/datastore/database/repositories"
-	"github.com/nagare-agent/nagare/core/domains"
-	apperrors "github.com/nagare-agent/nagare/core/errors"
-	"github.com/nagare-agent/nagare/core/tool"
-	toolmcp "github.com/nagare-agent/nagare/core/tool/mcp"
-	"github.com/nagare-agent/nagare/pkgs/helpers"
-	"github.com/nagare-agent/nagare/pkgs/logger"
-	"github.com/nagare-agent/nagare/pkgs/network"
-	"github.com/nagare-agent/nagare/pkgs/paths"
+	"github.com/nagare-agent/nagare/v2/internal/datastore/database/repositories"
+	"github.com/nagare-agent/nagare/v2/internal/domains"
+	apperrors "github.com/nagare-agent/nagare/v2/internal/errors"
+	"github.com/nagare-agent/nagare/v2/internal/tool"
+	toolmcp "github.com/nagare-agent/nagare/v2/internal/tool/mcp"
+	"github.com/nagare-agent/nagare/v2/pkgs/helpers"
+	"github.com/nagare-agent/nagare/v2/pkgs/logger"
+	"github.com/nagare-agent/nagare/v2/pkgs/network"
+	"github.com/nagare-agent/nagare/v2/pkgs/paths"
 )
 
 const clientVersion = "0.1.0"

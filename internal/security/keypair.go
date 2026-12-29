@@ -4,9 +4,9 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/nagare-agent/nagare/core/configuration"
-	"github.com/nagare-agent/nagare/pkgs/helpers"
-	"github.com/nagare-agent/nagare/pkgs/security"
+	"github.com/nagare-agent/nagare/v2/internal/configuration"
+	"github.com/nagare-agent/nagare/v2/pkgs/helpers"
+	"github.com/nagare-agent/nagare/v2/pkgs/security"
 )
 
 type KeyPair = security.Pair

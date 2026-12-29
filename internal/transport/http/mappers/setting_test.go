@@ -3,8 +3,8 @@ package mappers
 import (
 	"testing"
 
-	"github.com/nagare-agent/nagare/core/domains"
-	"github.com/nagare-agent/nagare/pkgs/dtos/rest"
+	"github.com/nagare-agent/nagare/v2/internal/domains"
+	"github.com/nagare-agent/nagare/v2/pkgs/dtos/rest"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

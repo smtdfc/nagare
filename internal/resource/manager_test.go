@@ -10,11 +10,11 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/nagare-agent/nagare/core/datastore/database"
-	"github.com/nagare-agent/nagare/core/datastore/database/repositories"
-	"github.com/nagare-agent/nagare/core/datastore/filesystem"
-	apperrors "github.com/nagare-agent/nagare/core/errors"
-	"github.com/nagare-agent/nagare/pkgs/logger"
+	"github.com/nagare-agent/nagare/v2/internal/datastore/database"
+	"github.com/nagare-agent/nagare/v2/internal/datastore/database/repositories"
+	"github.com/nagare-agent/nagare/v2/internal/datastore/filesystem"
+	apperrors "github.com/nagare-agent/nagare/v2/internal/errors"
+	"github.com/nagare-agent/nagare/v2/pkgs/logger"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

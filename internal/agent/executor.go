@@ -4,14 +4,14 @@ import (
 	"strings"
 	"time"
 
-	apperrors "github.com/nagare-agent/nagare/core/errors"
-	"github.com/nagare-agent/nagare/core/execution"
-	messageutils "github.com/nagare-agent/nagare/core/messageutils"
-	modelprovider "github.com/nagare-agent/nagare/core/modelprovider/adapters"
-	"github.com/nagare-agent/nagare/core/tool/base"
-	"github.com/nagare-agent/nagare/core/tool/builtins"
-	"github.com/nagare-agent/nagare/pkgs/logger"
-	"github.com/nagare-agent/nagare/pkgs/message"
+	apperrors "github.com/nagare-agent/nagare/v2/internal/errors"
+	"github.com/nagare-agent/nagare/v2/internal/execution"
+	messageutils "github.com/nagare-agent/nagare/v2/internal/messageutils"
+	modelprovider "github.com/nagare-agent/nagare/v2/internal/modelprovider/adapters"
+	"github.com/nagare-agent/nagare/v2/internal/tool/base"
+	"github.com/nagare-agent/nagare/v2/internal/tool/builtins"
+	"github.com/nagare-agent/nagare/v2/pkgs/logger"
+	"github.com/nagare-agent/nagare/v2/pkgs/message"
 )
 
 const (

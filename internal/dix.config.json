@@ -1,10 +1,10 @@
 {
   "output": "./.dix/generated/root.go",
   "ignore_packages": [
-    "github.com/smtdfc/nagare/cli/...",
-    "github.com/smtdfc/nagare/client/...",
-    "github.com/smtdfc/nagare/pkgs/...",
-    "github.com/smtdfc/nagare/scripts/*",
-    "github.com/smtdfc/nagare/gateway/dtos/*"
+    "github.com/nagare-agent/nagare/v2/cli/...",
+    "github.com/nagare-agent/nagare/v2/client/...",
+    "github.com/nagare-agent/nagare/v2/pkgs/...",
+    "github.com/nagare-agent/nagare/v2/scripts/*",
+    "github.com/nagare-agent/nagare/v2/gateway/dtos/*"
   ]
 }

@@ -13,15 +13,15 @@ import (
 	"github.com/openai/openai-go/v3/option"
 	"github.com/openai/openai-go/v3/packages/param"
 	"github.com/openai/openai-go/v3/responses"
-	"github.com/nagare-agent/nagare/core/domains"
-	apperrors "github.com/nagare-agent/nagare/core/errors"
-	"github.com/nagare-agent/nagare/core/execution"
-	messageutils "github.com/nagare-agent/nagare/core/messageutils"
-	"github.com/nagare-agent/nagare/core/tool/base"
-	"github.com/nagare-agent/nagare/pkgs/helpers"
+	"github.com/nagare-agent/nagare/v2/internal/domains"
+	apperrors "github.com/nagare-agent/nagare/v2/internal/errors"
+	"github.com/nagare-agent/nagare/v2/internal/execution"
+	messageutils "github.com/nagare-agent/nagare/v2/internal/messageutils"
+	"github.com/nagare-agent/nagare/v2/internal/tool/base"
+	"github.com/nagare-agent/nagare/v2/pkgs/helpers"
 
-	"github.com/nagare-agent/nagare/pkgs/logger"
-	"github.com/nagare-agent/nagare/pkgs/message"
+	"github.com/nagare-agent/nagare/v2/pkgs/logger"
+	"github.com/nagare-agent/nagare/v2/pkgs/message"
 )
 
 var allowResourceKinds = []string{

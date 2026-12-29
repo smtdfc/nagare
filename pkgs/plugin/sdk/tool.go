@@ -6,8 +6,8 @@ import (
 	"errors"
 
 	"github.com/invopop/jsonschema"
-	"github.com/nagare-agent/nagare/pkgs/helpers"
-	contracts "github.com/nagare-agent/nagare/pkgs/plugin/contracts"
+	"github.com/nagare-agent/nagare/v2/pkgs/helpers"
+	contracts "github.com/nagare-agent/nagare/v2/pkgs/plugin/contracts"
 )
 
 type PluginTool interface {

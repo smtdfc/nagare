@@ -1,8 +1,8 @@
 package sdk
 
 import (
-	"github.com/nagare-agent/nagare/pkgs/helpers"
-	mt "github.com/nagare-agent/nagare/pkgs/plugin/metadata"
+	"github.com/nagare-agent/nagare/v2/pkgs/helpers"
+	mt "github.com/nagare-agent/nagare/v2/pkgs/plugin/metadata"
 )
 
 func (p *PluginClient) LoadMetadata(raw string) (*mt.PluginMetadata, error) {

@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"runtime"
 
-	"github.com/nagare-agent/nagare/pkgs/plugin/metadata"
+	"github.com/nagare-agent/nagare/v2/pkgs/plugin/metadata"
 )
 
 func prepareDirectories(cwd, packageName string) (pkgDir, binFile, sigFile string, err error) {

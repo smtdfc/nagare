@@ -4,8 +4,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/nagare-agent/nagare/core/configuration"
-	"github.com/nagare-agent/nagare/pkgs/security"
+	"github.com/nagare-agent/nagare/v2/internal/configuration"
+	"github.com/nagare-agent/nagare/v2/pkgs/security"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

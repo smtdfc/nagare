@@ -1,10 +1,10 @@
 package mappers
 
 import (
-	"github.com/nagare-agent/nagare/core/domains"
-	pluginsettings "github.com/nagare-agent/nagare/core/plugin/settings"
-	"github.com/nagare-agent/nagare/pkgs/dtos/rest"
-	"github.com/nagare-agent/nagare/pkgs/plugin/metadata"
+	"github.com/nagare-agent/nagare/v2/internal/domains"
+	pluginsettings "github.com/nagare-agent/nagare/v2/internal/plugin/settings"
+	"github.com/nagare-agent/nagare/v2/pkgs/dtos/rest"
+	"github.com/nagare-agent/nagare/v2/pkgs/plugin/metadata"
 )
 
 type PluginMapper struct{}

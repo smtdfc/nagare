@@ -7,7 +7,7 @@ import (
 	"github.com/gofiber/fiber/v3"
 	"github.com/gofiber/fiber/v3/middleware/adaptor"
 	"github.com/olahol/melody"
-	"github.com/nagare-agent/nagare/core/transport/http"
+	"github.com/nagare-agent/nagare/v2/internal/transport/http"
 )
 
 // @Injectable

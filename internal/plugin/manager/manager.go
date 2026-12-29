@@ -17,17 +17,17 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/shirou/gopsutil/v4/process"
-	"github.com/nagare-agent/nagare/core/datastore/database/repositories"
-	"github.com/nagare-agent/nagare/core/domains"
-	apperrors "github.com/nagare-agent/nagare/core/errors"
+	"github.com/nagare-agent/nagare/v2/internal/datastore/database/repositories"
+	"github.com/nagare-agent/nagare/v2/internal/domains"
+	apperrors "github.com/nagare-agent/nagare/v2/internal/errors"
 
-	"github.com/nagare-agent/nagare/core/plugin/resource"
-	"github.com/nagare-agent/nagare/core/plugin/settings"
-	"github.com/nagare-agent/nagare/pkgs/helpers"
-	"github.com/nagare-agent/nagare/pkgs/logger"
-	"github.com/nagare-agent/nagare/pkgs/paths"
-	"github.com/nagare-agent/nagare/pkgs/plugin/metadata"
-	"github.com/nagare-agent/nagare/pkgs/security"
+	"github.com/nagare-agent/nagare/v2/internal/plugin/resource"
+	"github.com/nagare-agent/nagare/v2/internal/plugin/settings"
+	"github.com/nagare-agent/nagare/v2/pkgs/helpers"
+	"github.com/nagare-agent/nagare/v2/pkgs/logger"
+	"github.com/nagare-agent/nagare/v2/pkgs/paths"
+	"github.com/nagare-agent/nagare/v2/pkgs/plugin/metadata"
+	"github.com/nagare-agent/nagare/v2/pkgs/security"
 )
 
 type PluginManager struct {

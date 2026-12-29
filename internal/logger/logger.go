@@ -1,6 +1,6 @@
 package logger
 
-import "github.com/nagare-agent/nagare/pkgs/logger"
+import "github.com/nagare-agent/nagare/v2/pkgs/logger"
 
 // @Injectable
 func LoggerProvider() *logger.Logger {

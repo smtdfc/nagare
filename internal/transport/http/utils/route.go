@@ -2,7 +2,7 @@ package utils
 
 import (
 	"github.com/gofiber/fiber/v3"
-	"github.com/nagare-agent/nagare/pkgs/dtos/rest"
+	"github.com/nagare-agent/nagare/v2/pkgs/dtos/rest"
 )
 
 func RegisterRoute(

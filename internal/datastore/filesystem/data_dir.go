@@ -4,7 +4,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/nagare-agent/nagare/core/configuration"
+	"github.com/nagare-agent/nagare/v2/internal/configuration"
 )
 
 type DataDirInitializer struct {

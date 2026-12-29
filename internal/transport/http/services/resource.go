@@ -5,10 +5,10 @@ import (
 	"errors"
 	"io"
 
-	apperrors "github.com/nagare-agent/nagare/core/errors"
-	"github.com/nagare-agent/nagare/core/resource"
-	"github.com/nagare-agent/nagare/core/transport/http/mappers"
-	"github.com/nagare-agent/nagare/pkgs/dtos/rest"
+	apperrors "github.com/nagare-agent/nagare/v2/internal/errors"
+	"github.com/nagare-agent/nagare/v2/internal/resource"
+	"github.com/nagare-agent/nagare/v2/internal/transport/http/mappers"
+	"github.com/nagare-agent/nagare/v2/pkgs/dtos/rest"
 )
 
 type ResourceService struct {

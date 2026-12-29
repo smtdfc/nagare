@@ -6,9 +6,9 @@ import (
 	"sync"
 
 	"github.com/invopop/jsonschema"
-	apperrors "github.com/nagare-agent/nagare/core/errors"
-	"github.com/nagare-agent/nagare/core/tool/base"
-	"github.com/nagare-agent/nagare/pkgs/helpers"
+	apperrors "github.com/nagare-agent/nagare/v2/internal/errors"
+	"github.com/nagare-agent/nagare/v2/internal/tool/base"
+	"github.com/nagare-agent/nagare/v2/pkgs/helpers"
 )
 
 type ToolCallback[I, O any] = func(ctx context.Context, input *I) (O, error)

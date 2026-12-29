@@ -3,8 +3,8 @@ package builtins
 import (
 	"context"
 
-	"github.com/nagare-agent/nagare/core/tool/base"
-	"github.com/nagare-agent/nagare/core/tool/builtins/shared"
+	"github.com/nagare-agent/nagare/v2/internal/tool/base"
+	"github.com/nagare-agent/nagare/v2/internal/tool/builtins/shared"
 )
 
 type DeleteCronJobInput struct {

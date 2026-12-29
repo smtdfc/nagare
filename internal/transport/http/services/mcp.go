@@ -3,11 +3,11 @@ package services
 import (
 	"context"
 
-	"github.com/nagare-agent/nagare/core/domains"
-	apperrors "github.com/nagare-agent/nagare/core/errors"
-	"github.com/nagare-agent/nagare/core/mcp"
-	"github.com/nagare-agent/nagare/core/transport/http/mappers"
-	"github.com/nagare-agent/nagare/pkgs/dtos/rest"
+	"github.com/nagare-agent/nagare/v2/internal/domains"
+	apperrors "github.com/nagare-agent/nagare/v2/internal/errors"
+	"github.com/nagare-agent/nagare/v2/internal/mcp"
+	"github.com/nagare-agent/nagare/v2/internal/transport/http/mappers"
+	"github.com/nagare-agent/nagare/v2/pkgs/dtos/rest"
 )
 
 type McpService struct {

@@ -1,11 +1,11 @@
 package agent
 
 import (
-	apperrors "github.com/nagare-agent/nagare/core/errors"
-	"github.com/nagare-agent/nagare/core/execution"
-	messageutils "github.com/nagare-agent/nagare/core/messageutils"
-	"github.com/nagare-agent/nagare/core/modelprovider/adapters"
-	"github.com/nagare-agent/nagare/pkgs/message"
+	apperrors "github.com/nagare-agent/nagare/v2/internal/errors"
+	"github.com/nagare-agent/nagare/v2/internal/execution"
+	messageutils "github.com/nagare-agent/nagare/v2/internal/messageutils"
+	"github.com/nagare-agent/nagare/v2/internal/modelprovider/adapters"
+	"github.com/nagare-agent/nagare/v2/pkgs/message"
 )
 
 type InvokeConfig struct {

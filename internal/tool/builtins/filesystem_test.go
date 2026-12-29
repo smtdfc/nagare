@@ -8,11 +8,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nagare-agent/nagare/core/eventbus"
-	"github.com/nagare-agent/nagare/core/hil"
-	"github.com/nagare-agent/nagare/core/queues"
-	"github.com/nagare-agent/nagare/pkgs/logger"
-	"github.com/nagare-agent/nagare/pkgs/message"
+	"github.com/nagare-agent/nagare/v2/internal/eventbus"
+	"github.com/nagare-agent/nagare/v2/internal/hil"
+	"github.com/nagare-agent/nagare/v2/internal/queues"
+	"github.com/nagare-agent/nagare/v2/pkgs/logger"
+	"github.com/nagare-agent/nagare/v2/pkgs/message"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

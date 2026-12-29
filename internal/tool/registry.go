@@ -7,8 +7,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/nagare-agent/nagare/core/tool/base"
-	"github.com/nagare-agent/nagare/core/tool/builtins"
+	"github.com/nagare-agent/nagare/v2/internal/tool/base"
+	"github.com/nagare-agent/nagare/v2/internal/tool/builtins"
 )
 
 type Metadata struct {

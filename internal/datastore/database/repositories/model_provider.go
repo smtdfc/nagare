@@ -8,8 +8,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/nagare-agent/nagare/core/datastore/database/models"
-	"github.com/nagare-agent/nagare/core/domains"
+	"github.com/nagare-agent/nagare/v2/internal/datastore/database/models"
+	"github.com/nagare-agent/nagare/v2/internal/domains"
 	"github.com/uptrace/bun"
 )
 

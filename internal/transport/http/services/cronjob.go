@@ -3,10 +3,10 @@ package services
 import (
 	"context"
 
-	"github.com/nagare-agent/nagare/core/cronjob"
-	apperrors "github.com/nagare-agent/nagare/core/errors"
-	"github.com/nagare-agent/nagare/core/transport/http/mappers"
-	"github.com/nagare-agent/nagare/pkgs/dtos/rest"
+	"github.com/nagare-agent/nagare/v2/internal/cronjob"
+	apperrors "github.com/nagare-agent/nagare/v2/internal/errors"
+	"github.com/nagare-agent/nagare/v2/internal/transport/http/mappers"
+	"github.com/nagare-agent/nagare/v2/pkgs/dtos/rest"
 )
 
 type CronJobService struct {

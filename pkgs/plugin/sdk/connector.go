@@ -6,8 +6,8 @@ import (
 	"net"
 	"sync"
 
-	"github.com/nagare-agent/nagare/pkgs/ipc"
-	contracts "github.com/nagare-agent/nagare/pkgs/plugin/contracts"
+	"github.com/nagare-agent/nagare/v2/pkgs/ipc"
+	contracts "github.com/nagare-agent/nagare/v2/pkgs/plugin/contracts"
 )
 
 type Connector struct {

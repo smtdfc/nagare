@@ -3,9 +3,9 @@ package adapters
 import (
 	"context"
 
-	messageutils "github.com/nagare-agent/nagare/core/messageutils"
-	"github.com/nagare-agent/nagare/core/tool/base"
-	"github.com/nagare-agent/nagare/pkgs/message"
+	messageutils "github.com/nagare-agent/nagare/v2/internal/messageutils"
+	"github.com/nagare-agent/nagare/v2/internal/tool/base"
+	"github.com/nagare-agent/nagare/v2/pkgs/message"
 )
 
 // DefaultMaxOutputTokens is sent when no explicit per-response output

@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/olahol/melody"
-	dtos "github.com/nagare-agent/nagare/pkgs/dtos/websocket"
+	dtos "github.com/nagare-agent/nagare/v2/pkgs/dtos/websocket"
 	"github.com/stretchr/testify/require"
 )
 

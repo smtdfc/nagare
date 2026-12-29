@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	apperrors "github.com/nagare-agent/nagare/core/errors"
+	apperrors "github.com/nagare-agent/nagare/v2/internal/errors"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

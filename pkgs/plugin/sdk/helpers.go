@@ -7,7 +7,7 @@ import (
 	"fmt"
 
 	"github.com/google/uuid"
-	contracts "github.com/nagare-agent/nagare/pkgs/plugin/contracts"
+	contracts "github.com/nagare-agent/nagare/v2/pkgs/plugin/contracts"
 )
 
 func GetData[T any](payload *contracts.Payload[any]) (*T, error) {
