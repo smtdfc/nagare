@@ -1,4 +1,6 @@
-.dix
+/.dix/
+internal/.dix/*
+!internal/.dix/generated/
 *.generated.go
 .agent
 
