@@ -13,14 +13,16 @@ func (m *ChannelMapper) ToDto(entity *domains.Channel) *rest.Channel {
 	}
 
 	return &rest.Channel{
-		ID:            entity.ID,
-		SessionID:     entity.SessionID,
-		SessionTitle:  entity.SessionTitle,
-		PluginID:      entity.PluginID,
-		ExternalID:    entity.ExternalID,
-		IsActive:      entity.IsActive,
-		AllowMessages: entity.AllowMessages,
-		PluginName:    entity.PluginName,
+		ID:                entity.ID,
+		SessionID:         entity.SessionID,
+		SessionTitle:      entity.SessionTitle,
+		PluginID:          entity.PluginID,
+		ExternalID:        entity.ExternalID,
+		IsActive:          entity.IsActive,
+		AllowMessages:     entity.AllowMessages,
+		CurrentProviderID: entity.CurrentProviderID,
+		CurrentModel:      entity.CurrentModel,
+		PluginName:        entity.PluginName,
 	}
 }
 

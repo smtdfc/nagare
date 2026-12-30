@@ -12,5 +12,16 @@ type Channel struct {
 	IsActive      bool
 	AllowMessages bool
 
+	CurrentProviderID string
+	CurrentModel      string
+
 	PluginName string
+}
+
+type ChannelUpdate struct {
+	IsActive      *bool
+	AllowMessages *bool
+
+	CurrentProviderID *string
+	CurrentModel      *string
 }

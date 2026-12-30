@@ -227,13 +227,20 @@ func TestSessionManager_PreparePluginSessionChannelLifecycle(t *testing.T) {
 		IsActive:        true,
 	}
 	require.NoError(t, repositories.NewPluginRepository(db).Create(ctx, plugin))
+	provider := &domains.ModelProvider{Name: "OpenAI", BaseURL: "https://api.openai.com/v1", Compatible: domains.OpenAI}
+	require.NoError(t, repositories.NewModelProviderRepository(db).Create(ctx, provider))
 
-	session, err := manager.PreparePluginSession(ctx, "telegram:42", plugin.ID)
+	session, err := manager.PreparePluginSession(ctx, "telegram:42", "Telegram Group", plugin.ID)
 	require.NoError(t, err)
+	assert.Equal(t, "telegram:42 (Telegram Group)", session.Title)
 
-	again, err := manager.PreparePluginSession(ctx, "telegram:42", plugin.ID)
+	again, err := manager.PreparePluginSession(ctx, "telegram:42", "Telegram Group", plugin.ID)
 	require.NoError(t, err)
 	assert.Equal(t, session.ID, again.ID)
+
+	renamed, err := manager.PreparePluginSession(ctx, "telegram:42", "Renamed Group", plugin.ID)
+	require.NoError(t, err)
+	assert.Equal(t, "telegram:42 (Renamed Group)", renamed.Title)
 
 	resolved, err := manager.GetPluginSessionByChannel(ctx, "telegram:42", plugin.ID)
 	require.NoError(t, err)
@@ -248,7 +255,7 @@ func TestSessionManager_PreparePluginSessionChannelLifecycle(t *testing.T) {
 	require.NoError(t, manager.EnsureChannelAllowsMessages(ctx, session.ID))
 
 	inactive := false
-	updated, err := manager.UpdateChannel(ctx, channel.ID, &inactive, nil)
+	updated, err := manager.UpdateChannel(ctx, channel.ID, domains.ChannelUpdate{IsActive: &inactive})
 	require.NoError(t, err)
 	assert.False(t, updated.IsActive)
 	assert.True(t, updated.AllowMessages)
@@ -256,12 +263,38 @@ func TestSessionManager_PreparePluginSessionChannelLifecycle(t *testing.T) {
 
 	active := true
 	allow := false
-	updated, err = manager.UpdateChannel(ctx, channel.ID, &active, &allow)
+	updated, err = manager.UpdateChannel(ctx, channel.ID, domains.ChannelUpdate{IsActive: &active, AllowMessages: &allow})
 	require.NoError(t, err)
 	assert.True(t, updated.IsActive)
 	assert.False(t, updated.AllowMessages)
 	assert.Equal(t, apperrors.ErrChannelMessagesNotAllowed, manager.EnsureChannelAllowsMessages(ctx, session.ID))
 
-	_, err = manager.UpdateChannel(ctx, "missing", &active, nil)
+	providerID := provider.ID
+	model := "gpt-4o"
+	updated, err = manager.UpdateChannel(ctx, channel.ID, domains.ChannelUpdate{
+		CurrentProviderID: &providerID,
+		CurrentModel:      &model,
+	})
+	require.NoError(t, err)
+	assert.Equal(t, provider.ID, updated.CurrentProviderID)
+	assert.Equal(t, "gpt-4o", updated.CurrentModel)
+
+	storedSession, err := manager.GetSession(ctx, session.ID)
+	require.NoError(t, err)
+	assert.Equal(t, provider.ID, storedSession.CurrentProviderID)
+	assert.Equal(t, "gpt-4o", storedSession.CurrentModel)
+
+	missingProvider := "missing"
+	_, err = manager.UpdateChannel(ctx, channel.ID, domains.ChannelUpdate{CurrentProviderID: &missingProvider})
+	assert.Equal(t, apperrors.ErrCurrentProviderNotFound, err)
+
+	_, err = manager.UpdateChannel(ctx, "missing", domains.ChannelUpdate{IsActive: &active})
 	assert.Equal(t, apperrors.ErrChannelNotFound, err)
+
+	require.NoError(t, manager.DeleteChannel(ctx, channel.ID))
+	_, err = manager.GetChannelBySessionID(ctx, session.ID)
+	assert.Equal(t, apperrors.ErrChannelNotFound, err)
+	_, err = manager.GetSession(ctx, session.ID)
+	assert.Equal(t, apperrors.ErrSessionNotFound, err)
+	assert.Equal(t, apperrors.ErrChannelNotFound, manager.DeleteChannel(ctx, "missing"))
 }

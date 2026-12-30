@@ -26,7 +26,7 @@ func (h *PluginHost) handlePrepareChatChannel(connection ipcContract.Connection,
 		return
 	}
 
-	if _, err := h.sessionMgr.PreparePluginSession(context.Background(), data.ChannelID, pluginConn.pluginID); err != nil {
+	if _, err := h.sessionMgr.PreparePluginSession(context.Background(), data.ChannelID, data.ChannelName, pluginConn.pluginID); err != nil {
 		if h.logger != nil {
 			h.logger.Warn("prepare plugin chat channel failed", "plugin_id", pluginConn.pluginID, "channel_id", data.ChannelID, "err", err)
 		}

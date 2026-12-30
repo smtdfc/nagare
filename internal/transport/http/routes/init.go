@@ -57,6 +57,7 @@ func (r *RouteInitializer) Init(app *fiber.App, authMiddleware *middlewares.Auth
 	utils.RegisterRoute(app, rest.DeleteCronJobMethod, rest.DeleteCronJobEndpoint, authMiddleware.Handle, r.cronJobController.Delete)
 	utils.RegisterRoute(app, rest.ListChannelsMethod, rest.ListChannelsEndpoint, authMiddleware.Handle, r.channelController.List)
 	utils.RegisterRoute(app, rest.UpdateChannelMethod, rest.UpdateChannelEndpoint, authMiddleware.Handle, r.channelController.Update)
+	utils.RegisterRoute(app, rest.DeleteChannelMethod, rest.DeleteChannelEndpoint, authMiddleware.Handle, r.channelController.Delete)
 	utils.RegisterRoute(app, rest.ListMcpServersMethod, rest.ListMcpServersEndpoint, authMiddleware.Handle, r.mcpController.List)
 	utils.RegisterRoute(app, rest.CreateMcpServerMethod, rest.CreateMcpServerEndpoint, authMiddleware.Handle, r.mcpController.Create)
 	utils.RegisterRoute(app, rest.GetMcpServerMethod, rest.GetMcpServerEndpoint, authMiddleware.Handle, r.mcpController.Get)

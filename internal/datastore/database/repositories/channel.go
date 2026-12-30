@@ -38,6 +38,8 @@ func (m *ChannelRepository) mapToDomain(model *models.Channel) *domains.Channel 
 	}
 	if model.Session != nil {
 		entity.SessionTitle = model.Session.Title
+		entity.CurrentProviderID = model.Session.CurrentProviderID
+		entity.CurrentModel = model.Session.CurrentModel
 	}
 
 	if model.Plugin != nil {

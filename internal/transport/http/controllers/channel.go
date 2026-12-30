@@ -35,6 +35,17 @@ func (c *ChannelController) Update(ctx fiber.Ctx) error {
 	return utils.ResponseSuccess(ctx, data, fiber.StatusOK)
 }
 
+func (c *ChannelController) Delete(ctx fiber.Ctx) error {
+	data, err := c.channelService.Delete(ctx.Context(), &rest.DeleteChannelRequest{
+		ID: ctx.Params("id"),
+	})
+	if err != nil {
+		return err
+	}
+
+	return utils.ResponseSuccess(ctx, data, fiber.StatusOK)
+}
+
 // @Injectable
 func NewChannelController(channelService *services.ChannelService) *ChannelController {
 	return &ChannelController{channelService: channelService}

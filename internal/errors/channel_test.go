@@ -20,6 +20,7 @@ func TestChannelErrors(t *testing.T) {
 		{"get", ErrGetChannelFailed, 400, "Cannot get the channel at this time"},
 		{"list", ErrListChannelsFailed, 400, "Cannot list channels at this time"},
 		{"update", ErrUpdateChannelFailed, 400, "Cannot update the channel at this time"},
+		{"delete", ErrDeleteChannelFailed, 400, "Cannot delete the channel at this time"},
 	}
 
 	for _, tt := range tests {

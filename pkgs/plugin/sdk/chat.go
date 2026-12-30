@@ -7,9 +7,10 @@ import (
 	contracts "github.com/nagare-agent/nagare/v2/pkgs/plugin/contracts"
 )
 
-func (p *PluginClient) PrepareChatChannel(ctx context.Context, channelID string) error {
+func (p *PluginClient) PrepareChatChannel(ctx context.Context, channelID string, channelName string) error {
 	payload := contracts.PrepareChatChannelEventPayload{
-		ChannelID: channelID,
+		ChannelID:   channelID,
+		ChannelName: channelName,
 	}
 
 	resp, err := sendAndWait[contracts.PrepareChatChannelSuccessEventPayload, contracts.PrepareChatChannelFailedEventPayload](

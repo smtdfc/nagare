@@ -1,6 +1,8 @@
+import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
+  Loader2Icon,
   OctagonXIcon,
   RadioIcon,
   RefreshCwIcon,
@@ -9,6 +11,15 @@ import {
 import type { Channel } from "@nagare-app/dtos";
 
 import { SettingsHeader } from "@/components/settings-header";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
   Empty,
@@ -69,8 +80,37 @@ function RouteComponent() {
     },
   });
 
+  const [deleteTarget, setDeleteTarget] = useState<Channel | null>(null);
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => ChannelService.delete(id),
+    onSuccess: (_, id) => {
+      queryClient.setQueryData<Channel[]>(
+        channelsQuery.queryKey,
+        (current = []) => current.filter((channel) => channel.id !== id),
+      );
+      setDeleteTarget(null);
+      toast.add({
+        type: "success",
+        description: "Channel deleted.",
+        priority: "high",
+      });
+    },
+    onError: (error) => {
+      toast.add({
+        type: "error",
+        description: getErrorMessage(error),
+        priority: "high",
+      });
+      void queryClient.invalidateQueries({ queryKey: channelsQuery.queryKey });
+    },
+  });
+
   const updatingID = updateMutation.isPending
     ? updateMutation.variables?.id
+    : undefined;
+  const deletingID = deleteMutation.isPending
+    ? deleteMutation.variables
     : undefined;
 
   return (
@@ -138,14 +178,52 @@ function RouteComponent() {
                 key={channel.id}
                 channel={channel}
                 isUpdating={updatingID === channel.id}
+                isDeleting={deletingID === channel.id}
                 onUpdate={(settings) =>
                   updateMutation.mutate({ id: channel.id, settings })
                 }
+                onDelete={() => setDeleteTarget(channel)}
               />
             ))}
           </div>
         )}
       </div>
+
+      <AlertDialog
+        open={deleteTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTarget(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete this channel?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {deleteTarget
+                ? `"${deleteTarget.session_title || deleteTarget.external_id || "Channel"}" and its session history will be permanently deleted. This cannot be undone.`
+                : "This channel and its session history will be permanently deleted. This cannot be undone."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleteMutation.isPending}>
+              Cancel
+            </AlertDialogCancel>
+            <Button
+              variant="destructive"
+              disabled={deleteMutation.isPending}
+              onClick={() => {
+                if (deleteTarget) deleteMutation.mutate(deleteTarget.id);
+              }}
+            >
+              {deleteMutation.isPending ? (
+                <Loader2Icon className="animate-spin" />
+              ) : (
+                "Delete"
+              )}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

@@ -77,7 +77,8 @@ type HandshakeFailedEventPayload struct {
 }
 
 type PrepareChatChannelEventPayload struct {
-	ChannelID string `json:"channelID"`
+	ChannelID   string `json:"channelID"`
+	ChannelName string `json:"channelName"`
 }
 
 type PrepareChatChannelSuccessEventPayload struct {

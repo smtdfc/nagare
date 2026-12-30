@@ -10,7 +10,7 @@ func TestChatClientOperationsWithoutConnection(t *testing.T) {
 	ctx := context.Background()
 
 	// Test PrepareChatChannel failure without connection
-	err := p.PrepareChatChannel(ctx, "chat-123")
+	err := p.PrepareChatChannel(ctx, "chat-123", "Chat 123")
 	if err == nil {
 		t.Fatalf("expected error when preparing chat channel without connection, got nil")
 	}

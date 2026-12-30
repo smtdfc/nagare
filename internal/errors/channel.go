@@ -8,4 +8,5 @@ var (
 	ErrGetChannelFailed          = NewError("Cannot get the channel at this time", 400)
 	ErrListChannelsFailed        = NewError("Cannot list channels at this time", 400)
 	ErrUpdateChannelFailed       = NewError("Cannot update the channel at this time", 400)
+	ErrDeleteChannelFailed       = NewError("Cannot delete the channel at this time", 400)
 )

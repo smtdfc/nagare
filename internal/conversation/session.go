@@ -3,6 +3,7 @@ package conversation
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 
 	"github.com/nagare-agent/nagare/v2/internal/datastore/database/repositories"
@@ -184,9 +185,17 @@ func (m *SessionManager) GetPluginSessionWithMessages(
 	return m.getSessionWithMessages(ctx, id, cursor, domains.PluginSession)
 }
 
+func pluginSessionTitle(channelID, channelName string) string {
+	if name := strings.TrimSpace(channelName); name != "" {
+		return fmt.Sprintf("%s (%s)", channelID, name)
+	}
+	return channelID
+}
+
 func (m *SessionManager) PreparePluginSession(
 	ctx context.Context,
 	channelID string,
+	channelName string,
 	pluginID string,
 ) (*domains.Session, error) {
 	if channelID == "" || pluginID == "" {
@@ -215,11 +224,22 @@ func (m *SessionManager) PreparePluginSession(
 		if session.PluginID != pluginEntity.ID {
 			return nil, apperrors.ErrSessionNotFound
 		}
+		if name := strings.TrimSpace(channelName); name != "" {
+			title := pluginSessionTitle(channelID, name)
+			if session.Title != title {
+				session.Title = title
+				if m.sessionRepo != nil {
+					if err := m.sessionRepo.Update(ctx, session); err != nil {
+						m.logError("update plugin session channel name failed", "err", err, "session_id", session.ID, "channel_id", channelID)
+					}
+				}
+			}
+		}
 		return session, nil
 	}
 
 	entity := &domains.Session{
-		Title: channelID,
+		Title: pluginSessionTitle(channelID, channelName),
 	}
 	if m.settingMgr != nil {
 		defaults, err := m.settingMgr.GetConversationSetting(ctx)
@@ -326,7 +346,7 @@ func (m *SessionManager) ListChannels(ctx context.Context) ([]*domains.Channel, 
 	return channels, nil
 }
 
-func (m *SessionManager) UpdateChannel(ctx context.Context, id string, isActive, allowMessages *bool) (*domains.Channel, error) {
+func (m *SessionManager) UpdateChannel(ctx context.Context, id string, update domains.ChannelUpdate) (*domains.Channel, error) {
 	if m.channelRepo == nil {
 		return nil, apperrors.ErrUpdateChannelFailed
 	}
@@ -340,11 +360,37 @@ func (m *SessionManager) UpdateChannel(ctx context.Context, id string, isActive,
 		return nil, apperrors.ErrUpdateChannelFailed
 	}
 
-	if isActive != nil {
-		channel.IsActive = *isActive
+	if update.IsActive != nil {
+		channel.IsActive = *update.IsActive
 	}
-	if allowMessages != nil {
-		channel.AllowMessages = *allowMessages
+	if update.AllowMessages != nil {
+		channel.AllowMessages = *update.AllowMessages
+	}
+
+	var session *domains.Session
+	modelChanged := update.CurrentProviderID != nil || update.CurrentModel != nil
+	if modelChanged {
+		if m.sessionRepo == nil {
+			return nil, apperrors.ErrUpdateChannelFailed
+		}
+
+		session, err = m.getSession(ctx, channel.SessionID, "")
+		if err != nil {
+			return nil, err
+		}
+		if update.CurrentProviderID != nil {
+			session.CurrentProviderID = *update.CurrentProviderID
+		}
+		if update.CurrentModel != nil {
+			session.CurrentModel = *update.CurrentModel
+		}
+		if err := m.ensureCurrentProvider(ctx, session.CurrentProviderID); err != nil {
+			if errors.Is(err, apperrors.ErrCurrentProviderNotFound) {
+				return nil, err
+			}
+			m.logError("validate channel model provider failed", "err", err, "channel_id", id, "provider_id", session.CurrentProviderID)
+			return nil, apperrors.ErrUpdateChannelFailed
+		}
 	}
 
 	if err := m.channelRepo.Update(ctx, channel); err != nil {
@@ -355,7 +401,51 @@ func (m *SessionManager) UpdateChannel(ctx context.Context, id string, isActive,
 		return nil, apperrors.ErrUpdateChannelFailed
 	}
 
+	if modelChanged {
+		if err := m.sessionRepo.Update(ctx, session); err != nil {
+			m.logError("update channel session model failed", "err", err, "channel_id", id, "session_id", channel.SessionID)
+			return nil, apperrors.ErrUpdateChannelFailed
+		}
+		channel.CurrentProviderID = session.CurrentProviderID
+		channel.CurrentModel = session.CurrentModel
+	}
+
 	return channel, nil
+}
+
+func (m *SessionManager) DeleteChannel(ctx context.Context, id string) error {
+	if m.channelRepo == nil {
+		return apperrors.ErrDeleteChannelFailed
+	}
+
+	channel, err := m.channelRepo.GetByID(ctx, id)
+	if errors.Is(err, repositories.ErrNotFound) {
+		return apperrors.ErrChannelNotFound
+	}
+	if err != nil {
+		m.logError("get channel failed", "err", err, "channel_id", id)
+		return apperrors.ErrDeleteChannelFailed
+	}
+
+	if err := m.channelRepo.DeleteBySessionID(ctx, channel.SessionID); err != nil {
+		m.logError("delete channel failed", "err", err, "channel_id", id, "session_id", channel.SessionID)
+		return apperrors.ErrDeleteChannelFailed
+	}
+
+	if m.sessionRepo != nil {
+		if err := m.sessionRepo.Delete(ctx, channel.SessionID); err != nil && !errors.Is(err, repositories.ErrNotFound) {
+			m.logError("delete channel session failed", "err", err, "channel_id", id, "session_id", channel.SessionID)
+			return apperrors.ErrDeleteChannelFailed
+		}
+	}
+
+	if m.messageRepo != nil {
+		if err := m.messageRepo.DeleteBySessionID(ctx, channel.SessionID); err != nil {
+			m.logError("delete channel session messages failed", "err", err, "channel_id", id, "session_id", channel.SessionID)
+		}
+	}
+
+	return nil
 }
 
 func (m *SessionManager) EnsureChannelAllowsMessages(ctx context.Context, sessionID string) error {

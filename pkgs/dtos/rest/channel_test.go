@@ -35,4 +35,6 @@ func TestChannelEndpointConstants(t *testing.T) {
 	assert.Equal(t, GET, ListChannelsMethod)
 	assert.Equal(t, "/api/v1/channels/:id", UpdateChannelEndpoint)
 	assert.Equal(t, PATCH, UpdateChannelMethod)
+	assert.Equal(t, "/api/v1/channels/:id", DeleteChannelEndpoint)
+	assert.Equal(t, DELETE, DeleteChannelMethod)
 }
