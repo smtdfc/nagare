@@ -5,6 +5,7 @@ package main
 
 import (
 	"fmt"
+	"os"
 
 	"github.com/nagare-agent/nagare/v2/internal/.dix/generated"
 )
@@ -12,17 +13,20 @@ import (
 func main() {
 	entry, err := generated.Root()
 	if err != nil {
-		fmt.Printf("Error %s", err)
-		return
+		fmt.Fprintf(os.Stderr, "failed to initialize application: %v\n", err)
+		os.Exit(1)
 	}
 
 	if entry == nil {
-		return
+		fmt.Fprintln(os.Stderr, "failed to initialize application: entrypoint is nil")
+		os.Exit(1)
 	}
 
-	err = entry.Start()
-	if err != nil {
-		entry.Logger.Error("Error starting entry", "error", err)
-		return
+	if err := entry.Start(); err != nil {
+		fmt.Fprintf(os.Stderr, "failed to start application: %v\n", err)
+		if entry.Logger != nil {
+			entry.Logger.Error("application startup failed", "err", err)
+		}
+		os.Exit(1)
 	}
 }

@@ -103,19 +103,19 @@ func (m *Manager) store(ctx context.Context, kind, origin string, reader io.Read
 	}
 
 	detectedKind := kind
-	peeked := false
 	if detectedKind == "" {
 		peek := make([]byte, sniffLength)
-		n, _ := io.ReadFull(reader, peek)
+		n, err := io.ReadFull(reader, peek)
+		if err != nil && !errors.Is(err, io.EOF) && !errors.Is(err, io.ErrUnexpectedEOF) {
+			m.logWarn("read resource prefix failed", "err", err)
+		}
 		if n > 0 {
 			detectedKind = detectKind(http.DetectContentType(peek[:n]))
 			reader = io.MultiReader(bytes.NewReader(peek[:n]), reader)
-			peeked = true
 		} else {
 			detectedKind = domains.ResourceKindFile
 		}
 	}
-	_ = peeked
 
 	dir := m.storageDir(detectedKind, origin)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
@@ -127,7 +127,11 @@ func (m *Manager) store(ctx context.Context, kind, origin string, reader io.Read
 		return nil, err
 	}
 	tmpPath := tmp.Name()
-	cleanup := func() { _ = os.Remove(tmpPath) }
+	cleanup := func() {
+		if err := os.Remove(tmpPath); err != nil && !errors.Is(err, os.ErrNotExist) {
+			m.logWarn("remove temporary resource file failed", "path", tmpPath, "err", err)
+		}
+	}
 
 	limit := m.maxUpload
 	if limit <= 0 {
@@ -218,7 +222,9 @@ func (m *Manager) store(ctx context.Context, kind, origin string, reader io.Read
 			Metadata:     metadata,
 		}
 		if err := m.repo.Create(ctx, entity); err != nil {
-			_ = os.Remove(finalPath)
+			if removeErr := os.Remove(finalPath); removeErr != nil && !errors.Is(removeErr, os.ErrNotExist) {
+				m.logWarn("remove resource file after persist failure failed", "path", finalPath, "err", removeErr)
+			}
 			return nil, err
 		}
 		return entity, nil
@@ -257,7 +263,9 @@ func (m *Manager) store(ctx context.Context, kind, origin string, reader io.Read
 		Metadata:     metadata,
 	}
 	if err := m.repo.Create(ctx, entity); err != nil {
-		_ = os.Remove(finalPath)
+		if removeErr := os.Remove(finalPath); removeErr != nil && !errors.Is(removeErr, os.ErrNotExist) {
+			m.logWarn("remove resource file after persist failure failed", "path", finalPath, "err", removeErr)
+		}
 		return nil, err
 	}
 	return entity, nil
@@ -358,10 +366,20 @@ func (m *Manager) Delete(ctx context.Context, id string) error {
 	}
 
 	path, err := m.resolvePath(entity.StorageKey)
-	if err == nil {
-		_ = os.Remove(path)
+	if err != nil {
+		m.logWarn("resolve resource path for delete failed", "resource_id", id, "storage_key", entity.StorageKey, "err", err)
+		return nil
+	}
+	if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
+		m.logWarn("remove resource file failed", "resource_id", id, "path", path, "err", err)
 	}
 	return nil
+}
+
+func (m *Manager) logWarn(message string, args ...any) {
+	if m.logger != nil {
+		m.logger.Warn(message, args...)
+	}
 }
 
 // @Injectable

@@ -2,6 +2,7 @@ package hil
 
 import (
 	"context"
+	"errors"
 	"sync"
 	"time"
 
@@ -198,6 +199,8 @@ func (m *Manager) resolvePluginTarget(ctx context.Context, sessionID string) (st
 	if m.sessionRepo != nil {
 		if session, err := m.sessionRepo.GetByID(ctx, sessionID); err == nil {
 			pluginID = session.PluginID
+		} else if !errors.Is(err, repositories.ErrNotFound) && m.logger != nil {
+			m.logger.Warn("load session for plugin target failed", "session_id", sessionID, "err", err)
 		}
 	}
 
@@ -208,6 +211,8 @@ func (m *Manager) resolvePluginTarget(ctx context.Context, sessionID string) (st
 			if pluginID == "" {
 				pluginID = channel.PluginID
 			}
+		} else if err != nil && !errors.Is(err, repositories.ErrNotFound) && m.logger != nil {
+			m.logger.Warn("load channel for plugin target failed", "session_id", sessionID, "err", err)
 		}
 	}
 

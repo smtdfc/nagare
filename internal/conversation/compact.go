@@ -2,6 +2,7 @@ package conversation
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -73,6 +74,8 @@ func (w *Worker) handleCompactConversationEvent(ctx context.Context, data *event
 
 	if channel, err := w.sessionMgr.GetChannelBySessionID(runCtx, data.SessionID); err == nil && channel != nil {
 		channelID = channel.ExternalID
+	} else if err != nil && !errors.Is(err, apperrors.ErrChannelNotFound) {
+		w.logger.Warn("load channel for compaction failed", "err", err, "session_id", data.SessionID, "invoke_id", data.InvokeID)
 	}
 
 	providerID, model := session.CurrentProviderID, session.CurrentModel

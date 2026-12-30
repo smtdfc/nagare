@@ -2,6 +2,7 @@ package service
 
 import (
 	"fmt"
+	"log/slog"
 	"net"
 	"os"
 	"os/exec"
@@ -29,7 +30,9 @@ func StartCore() error {
 		return err
 	}
 
-	_ = os.MkdirAll(paths.LogDir, 0o755)
+	if err := os.MkdirAll(paths.LogDir, 0o755); err != nil {
+		slog.Warn("create log directory failed", "path", paths.LogDir, "err", err)
+	}
 	logFile, err := os.OpenFile(filepath.Join(paths.LogDir, "core.log"), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
 	if err != nil {
 		return fmt.Errorf("open core log: %w", err)
@@ -60,7 +63,9 @@ func StopCore() error {
 		return fmt.Errorf("nagare-core is not running (no pid file at %s)", paths.GatewayPIDFile)
 	}
 	if !processAlive(pid) {
-		_ = os.Remove(paths.GatewayPIDFile)
+		if err := os.Remove(paths.GatewayPIDFile); err != nil && !os.IsNotExist(err) {
+			slog.Warn("remove stale pid file failed", "path", paths.GatewayPIDFile, "err", err)
+		}
 		return fmt.Errorf("nagare-core (pid %d) was not running; stale pid file removed", pid)
 	}
 
@@ -78,9 +83,13 @@ func StopCore() error {
 		time.Sleep(50 * time.Millisecond)
 	}
 	if processAlive(pid) {
-		_ = killProcess(proc)
+		if err := killProcess(proc); err != nil {
+			slog.Warn("force kill nagare-core failed", "pid", pid, "err", err)
+		}
 	}
-	_ = os.Remove(paths.GatewayPIDFile)
+	if err := os.Remove(paths.GatewayPIDFile); err != nil && !os.IsNotExist(err) {
+		slog.Warn("remove pid file failed", "path", paths.GatewayPIDFile, "err", err)
+	}
 	fmt.Printf("nagare-core (pid %d) stopped\n", pid)
 	return nil
 }
@@ -156,6 +165,8 @@ func corePortOpen() bool {
 	if err != nil {
 		return false
 	}
-	_ = conn.Close()
+	if err := conn.Close(); err != nil {
+		slog.Debug("close port probe connection failed", "err", err)
+	}
 	return true
 }

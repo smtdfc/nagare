@@ -26,6 +26,9 @@ func Listen(path string) (net.Listener, error) {
 		return nil, fmt.Errorf("failed to listen on unix socket %s: %w", path, err)
 	}
 
-	_ = os.Chmod(path, 0700)
+	if err := os.Chmod(path, 0700); err != nil {
+		_ = listener.Close()
+		return nil, fmt.Errorf("failed to set socket permissions for %s: %w", path, err)
+	}
 	return listener, nil
 }

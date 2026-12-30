@@ -106,13 +106,17 @@ func (e *Entrypoint) Shutdown() error {
 	}
 	e.Logger.Info("Stopping plugins")
 	if e.pluginMgr != nil {
-		_ = e.pluginMgr.StopAll(context.Background())
+		if err := e.pluginMgr.StopAll(context.Background()); err != nil {
+			e.Logger.Warn("stop plugins failed during shutdown", "err", err)
+		}
 	}
 	if e.pluginHost != nil {
 		e.pluginHost.Close()
 	}
 	if e.ipcHost != nil {
-		_ = e.ipcHost.Stop()
+		if err := e.ipcHost.Stop(); err != nil {
+			e.Logger.Warn("stop ipc gateway failed during shutdown", "err", err)
+		}
 	}
 
 	e.Logger.Info("Disconnecting from the database")

@@ -2,6 +2,7 @@ package conversation
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"sync"
 
@@ -110,6 +111,8 @@ func (w *Worker) handleSendConversationEvent(ctx context.Context, _ string, data
 
 	if channel, err := w.sessionMgr.GetChannelBySessionID(ctx, data.SessionID); err == nil && channel != nil {
 		data.ChannelID = channel.ExternalID
+	} else if err != nil && !errors.Is(err, apperrors.ErrChannelNotFound) {
+		w.logger.Warn("load channel for conversation failed", "err", err, "session_id", data.SessionID, "invoke_id", data.InvokeID)
 	}
 
 	if conversation.Session.CurrentProviderID == "" {
@@ -192,7 +195,9 @@ func (w *Worker) handleSendConversationEvent(ctx context.Context, _ string, data
 
 	maxOutputTokens := 0
 	if w.sessionMgr != nil && w.sessionMgr.settingMgr != nil {
-		if convSettings, err := w.sessionMgr.settingMgr.GetConversationSetting(ctx); err == nil && convSettings.MaxOutputToken != nil {
+		if convSettings, err := w.sessionMgr.settingMgr.GetConversationSetting(ctx); err != nil {
+			w.logger.Warn("load conversation settings failed", "err", err, "session_id", data.SessionID, "invoke_id", data.InvokeID)
+		} else if convSettings.MaxOutputToken != nil {
 			maxOutputTokens = *convSettings.MaxOutputToken
 		}
 	}

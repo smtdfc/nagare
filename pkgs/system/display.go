@@ -21,7 +21,13 @@ func Screenshot(index int, fileName string) error {
 		return err
 	}
 
-	file, _ := os.Create(fileName)
-	defer func() { _ = file.Close() }()
-	return png.Encode(file, img)
+	file, err := os.Create(fileName)
+	if err != nil {
+		return err
+	}
+	if err := png.Encode(file, img); err != nil {
+		_ = file.Close()
+		return err
+	}
+	return file.Close()
 }

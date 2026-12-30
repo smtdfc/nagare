@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"time"
 
 	"github.com/google/uuid"
@@ -27,7 +28,11 @@ func (m *ModelProviderRepository) mapToModel(entity *domains.ModelProvider) *mod
 	if manualModels == nil {
 		manualModels = []string{}
 	}
-	encoded, _ := json.Marshal(manualModels)
+	encoded, err := json.Marshal(manualModels)
+	if err != nil {
+		slog.Warn("encode model provider manual models failed", "provider_id", entity.ID, "err", err)
+		encoded = []byte("[]")
+	}
 
 	return &models.ModelProvider{
 		ID:           entity.ID,
@@ -50,7 +55,9 @@ func (m *ModelProviderRepository) mapToDomain(model *models.ModelProvider) *doma
 
 	var manualModels []string
 	if model.ManualModels != "" {
-		_ = json.Unmarshal([]byte(model.ManualModels), &manualModels)
+		if err := json.Unmarshal([]byte(model.ManualModels), &manualModels); err != nil {
+			slog.Warn("decode model provider manual models failed", "provider_id", model.ID, "err", err)
+		}
 	}
 
 	return &domains.ModelProvider{

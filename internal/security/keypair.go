@@ -1,6 +1,7 @@
 package security
 
 import (
+	"log/slog"
 	"os"
 	"path/filepath"
 
@@ -81,7 +82,9 @@ func (k *KeyManager) EnsureKey(name string) (*KeyPair, error) {
 // @Injectable
 func NewKeyManager(config *configuration.Configuration) *KeyManager {
 	keyStorePath := filepath.Join(config.DataDir, "keys")
-	_ = os.MkdirAll(keyStorePath, 0700)
+	if err := os.MkdirAll(keyStorePath, 0700); err != nil {
+		slog.Warn("create key store directory failed", "path", keyStorePath, "err", err)
+	}
 	return &KeyManager{
 		keyStorePath: keyStorePath,
 	}
