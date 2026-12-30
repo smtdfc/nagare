@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { BellIcon, CheckCheckIcon, Loader2Icon } from "lucide-react";
 import type { Notification } from "@nagare-app/dtos";
 
@@ -12,18 +11,15 @@ import {
 } from "@/components/ui/popover";
 import { SidebarMenuButton } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
-import { toast } from "@/components/ui/toast";
 import NotificationItem from "@/components/notification-item";
-import { getErrorMessage } from "@/lib/error";
+import { useNotificationMutations } from "@/hooks/use-notification-mutations";
 import { cn } from "@/lib/utils";
 import {
   useNotifications,
   useUnreadNotificationCount,
 } from "@/queries/notification";
-import { NotificationService } from "@/services/notification";
 
 export default function NotificationBell() {
-  const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
 
   const { data: unreadCount = 0 } = useUnreadNotificationCount();
@@ -31,27 +27,8 @@ export default function NotificationBell() {
     limit: 10,
   });
 
-  const invalidate = () =>
-    queryClient.invalidateQueries({ queryKey: ["notifications"] });
-
-  const handleError = (error: unknown) =>
-    toast.add({
-      type: "error",
-      description: getErrorMessage(error),
-      priority: "high",
-    });
-
-  const markReadMutation = useMutation({
-    mutationFn: (id: string) => NotificationService.markRead(id),
-    onSuccess: invalidate,
-    onError: handleError,
-  });
-
-  const markAllReadMutation = useMutation({
-    mutationFn: () => NotificationService.markAllRead(),
-    onSuccess: invalidate,
-    onError: handleError,
-  });
+  const { markReadMutation, markAllReadMutation } =
+    useNotificationMutations();
 
   const openNotification = (notification: Notification) => {
     if (!notification.is_read) {

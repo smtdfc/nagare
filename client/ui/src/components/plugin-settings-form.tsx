@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { PlusIcon, XIcon } from "lucide-react";
 import type {
   PluginConfigField,
   PluginConfigSchema,
@@ -7,68 +6,16 @@ import type {
   UpdatePluginSettingsRequest,
 } from "@nagare-app/dtos";
 
-import McpSelectField from "@/components/mcp-select-field";
-import McpSwitchRow from "@/components/mcp-switch-row";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-
-type FormValues = Record<string, unknown>;
-
-function initialTextValue(
-  field: PluginConfigField,
-  values: FormValues,
-): string {
-  const raw = field.key in values ? values[field.key] : field.default;
-  if (typeof raw === "string") return raw;
-  if (typeof raw === "number") return String(raw);
-  return "";
-}
-
-function initialBoolValue(
-  field: PluginConfigField,
-  values: FormValues,
-): boolean {
-  const raw = field.key in values ? values[field.key] : field.default;
-  return raw === true;
-}
-
-function initialArrayValue(
-  field: PluginConfigField,
-  values: FormValues,
-): string[] {
-  const raw = field.key in values ? values[field.key] : field.default;
-  if (!Array.isArray(raw)) return [];
-  return raw.map((item) => String(item));
-}
-
-function runeLength(value: string): number {
-  return [...value].length;
-}
-
-function validateStringConstraints(
-  field: PluginConfigField,
-  value: string,
-): string | undefined {
-  const length = runeLength(value);
-  if (field.min_length != null && length < field.min_length) {
-    return `Must be at least ${field.min_length} characters.`;
-  }
-  if (field.max_length != null && length > field.max_length) {
-    return `Must be at most ${field.max_length} characters.`;
-  }
-  if (field.pattern) {
-    try {
-      if (!new RegExp(field.pattern).test(value)) {
-        return "Does not match the required pattern.";
-      }
-    } catch {
-      return "Invalid pattern in plugin config schema.";
-    }
-  }
-  return undefined;
-}
+import PluginSettingsField from "@/components/plugin-settings-field";
+import {
+  type FormValues,
+  initialArrayValue,
+  initialBoolValue,
+  initialTextValue,
+  validateStringConstraints,
+} from "@/components/plugin-settings-values";
 
 export default function PluginSettingsForm({
   schema,
@@ -258,217 +205,60 @@ export default function PluginSettingsForm({
   };
 
   const renderField = (field: PluginConfigField) => {
-    const id = `plugin-setting-${field.key}`;
-    const error = errors[field.key];
-    const errorText = error ? (
-      <p className="text-xs text-destructive">{error}</p>
-    ) : null;
-
-    if (field.secret) {
-      const isSet = secretStatus[field.key]?.is_set ?? false;
-      const cleared = clearedSecrets[field.key] ?? false;
-      return (
-        <div key={field.key} className="flex flex-col gap-1.5">
-          <Label htmlFor={id}>{field.label}</Label>
-          {field.description ? (
-            <p className="text-xs text-muted-foreground">{field.description}</p>
-          ) : null}
-          <Input
-            id={id}
-            type="password"
-            autoComplete="off"
-            value={secretInputs[field.key] ?? ""}
-            placeholder={
-              cleared
-                ? "Will be removed on save"
-                : isSet
-                  ? "Already configured — type to replace"
-                  : (field.placeholder ?? "")
-            }
-            disabled={isSaving || cleared}
-            className="font-mono text-xs"
-            onChange={(event) =>
-              setSecretInputs((current) => ({
-                ...current,
-                [field.key]: event.target.value,
-              }))
-            }
-          />
-          {cleared ? (
-            <div className="flex items-center gap-2">
-              <p className="text-xs text-muted-foreground">
-                Will be removed on save
-              </p>
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                disabled={isSaving}
-                onClick={() =>
-                  setClearedSecrets((current) => ({
-                    ...current,
-                    [field.key]: false,
-                  }))
-                }
-              >
-                Undo
-              </Button>
-            </div>
-          ) : isSet ? (
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              className="w-fit text-destructive hover:text-destructive"
-              disabled={isSaving}
-              onClick={() => {
-                setClearedSecrets((current) => ({
-                  ...current,
-                  [field.key]: true,
-                }));
-                setSecretInputs((current) => ({ ...current, [field.key]: "" }));
-              }}
-            >
-              Remove saved secret
-            </Button>
-          ) : null}
-          {errorText}
-        </div>
-      );
-    }
-
-    if (field.type === "boolean") {
-      return (
-        <div key={field.key} className="flex flex-col gap-1.5">
-          <McpSwitchRow
-            label={field.label}
-            hint={field.description}
-            checked={boolValues[field.key] ?? false}
-            disabled={isSaving}
-            onCheckedChange={(checked) =>
-              setBoolValues((current) => ({ ...current, [field.key]: checked }))
-            }
-          />
-          {errorText}
-        </div>
-      );
-    }
-
-    if (field.type === "enum") {
-      return (
-        <div key={field.key} className="flex flex-col gap-1.5">
-          <McpSelectField
-            label={field.label}
-            value={textValues[field.key] ?? ""}
-            items={(field.options ?? []).map((option) => ({
-              label: option.label,
-              value: option.value,
-            }))}
-            hint={field.description}
-            disabled={isSaving}
-            onChange={(value) =>
-              setTextValues((current) => ({ ...current, [field.key]: value }))
-            }
-          />
-          {errorText}
-        </div>
-      );
-    }
-
-    if (field.type === "string_array" || field.type === "number_array") {
-      const items = arrayValues[field.key] ?? [];
-      return (
-        <div key={field.key} className="flex flex-col gap-1.5">
-          <Label htmlFor={id}>{field.label}</Label>
-          {field.description ? (
-            <p className="text-xs text-muted-foreground">{field.description}</p>
-          ) : null}
-          {items.length > 0 ? (
-            <div className="flex flex-wrap gap-1">
-              {items.map((item, index) => (
-                <span
-                  key={`${item}-${index}`}
-                  className="inline-flex items-center gap-1 rounded bg-muted py-0.5 pr-1 pl-2 text-xs"
-                >
-                  <code className="font-mono">{item}</code>
-                  <Button
-                    type="button"
-                    size="icon-xs"
-                    variant="ghost"
-                    aria-label={`Remove ${item}`}
-                    disabled={isSaving}
-                    onClick={() =>
-                      setArrayValues((current) => ({
-                        ...current,
-                        [field.key]: items.filter((_, i) => i !== index),
-                      }))
-                    }
-                  >
-                    <XIcon />
-                  </Button>
-                </span>
-              ))}
-            </div>
-          ) : null}
-          <div className="flex gap-2">
-            <Input
-              id={id}
-              value={arrayDrafts[field.key] ?? ""}
-              placeholder={field.placeholder ?? ""}
-              disabled={isSaving}
-              className="flex-1 font-mono text-xs"
-              onChange={(event) =>
-                setArrayDrafts((current) => ({
-                  ...current,
-                  [field.key]: event.target.value,
-                }))
-              }
-              onKeyDown={(event) => {
-                if (event.key === "Enter") {
-                  event.preventDefault();
-                  addArrayItem(field);
-                }
-              }}
-            />
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={isSaving || !(arrayDrafts[field.key] ?? "").trim()}
-              onClick={() => addArrayItem(field)}
-            >
-              <PlusIcon />
-              Add
-            </Button>
-          </div>
-          {errorText}
-        </div>
-      );
-    }
+    const secretInput = secretInputs[field.key] ?? "";
+    const cleared = clearedSecrets[field.key] ?? false;
 
     return (
-      <div key={field.key} className="flex flex-col gap-1.5">
-        <Label htmlFor={id}>{field.label}</Label>
-        {field.description ? (
-          <p className="text-xs text-muted-foreground">{field.description}</p>
-        ) : null}
-        <Input
-          id={id}
-          type={field.type === "number" ? "number" : "text"}
-          inputMode={field.type === "number" ? "decimal" : undefined}
-          value={textValues[field.key] ?? ""}
-          placeholder={field.placeholder ?? ""}
-          disabled={isSaving}
-          className="font-mono text-xs"
-          onChange={(event) =>
-            setTextValues((current) => ({
+      <PluginSettingsField
+        key={field.key}
+        field={field}
+        error={errors[field.key]}
+        isSaving={isSaving}
+        secret={{
+          isSet: secretStatus[field.key]?.is_set ?? false,
+          cleared,
+          value: secretInput,
+          onValueChange: (value) =>
+            setSecretInputs((current) => ({
               ...current,
-              [field.key]: event.target.value,
-            }))
-          }
-        />
-        {errorText}
-      </div>
+              [field.key]: value,
+            })),
+          onClear: () => {
+            setClearedSecrets((current) => ({
+              ...current,
+              [field.key]: true,
+            }));
+            setSecretInputs((current) => ({ ...current, [field.key]: "" }));
+          },
+          onUndoClear: () =>
+            setClearedSecrets((current) => ({
+              ...current,
+              [field.key]: false,
+            })),
+        }}
+        textValue={textValues[field.key] ?? ""}
+        onTextChange={(value) =>
+          setTextValues((current) => ({ ...current, [field.key]: value }))
+        }
+        boolValue={boolValues[field.key] ?? false}
+        onBoolChange={(checked) =>
+          setBoolValues((current) => ({ ...current, [field.key]: checked }))
+        }
+        arrayValues={arrayValues[field.key] ?? []}
+        arrayDraft={arrayDrafts[field.key] ?? ""}
+        onArrayDraftChange={(value) =>
+          setArrayDrafts((current) => ({ ...current, [field.key]: value }))
+        }
+        onAddArrayItem={() => addArrayItem(field)}
+        onRemoveArrayItem={(index) =>
+          setArrayValues((current) => ({
+            ...current,
+            [field.key]: (current[field.key] ?? []).filter(
+              (_, i) => i !== index,
+            ),
+          }))
+        }
+      />
     );
   };
 

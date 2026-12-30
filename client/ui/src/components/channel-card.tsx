@@ -6,10 +6,6 @@ import { UpdateChannelSettings } from "@/services/channel";
 import { Channel } from "@nagare-app/dtos";
 import { Switch } from "./ui/switch";
 
-function shortId(id: string) {
-  return id.length > 12 ? `${id.slice(0, 8)}…` : id;
-}
-
 export default function ChannelCard({
   channel,
   isUpdating,
@@ -46,17 +42,6 @@ export default function ChannelCard({
             <Trash2Icon className="size-4" />
           )}
         </Button>
-      </div>
-      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-        <span>
-          Session{" "}
-          <code className="font-mono" title={channel.session_id}>
-            {shortId(channel.session_id)}
-          </code>
-        </span>
-        {channel.plugin_name ? (
-          <span>Plugin: {channel.plugin_name}</span>
-        ) : null}
       </div>
 
       <div className="mt-3 flex flex-col gap-3 border-t pt-3">

@@ -1,19 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import {
-  ClockIcon,
-  CpuIcon,
-  MemoryStickIcon,
-  OctagonXIcon,
-  RotateCwIcon,
-} from "lucide-react";
+import { ClockIcon, CpuIcon, MemoryStickIcon } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import QueryErrorState from "@/components/query-error-state";
 import StatusChart from "@/components/status-chart";
 import StatusStatCard from "@/components/status-stat-card";
-import { getErrorMessage } from "@/lib/error";
-import { cn } from "@/lib/utils";
+import { formatBytes } from "@/lib/format";
 import { SystemStatusService } from "@/services/status";
 
 export const Route = createFileRoute("/(dashboard)/settings/status")({
@@ -22,14 +15,6 @@ export const Route = createFileRoute("/(dashboard)/settings/status")({
     breadcrumb: "Status",
   },
 });
-
-function formatBytes(bytes: number) {
-  const gb = bytes / 1_000_000_000;
-  if (gb >= 1) {
-    return `${gb.toFixed(1)} GB`;
-  }
-  return `${(bytes / 1_000_000).toFixed(0)} MB`;
-}
 
 function formatUptime(seconds: number) {
   const days = Math.floor(seconds / 86_400);
@@ -68,22 +53,12 @@ function RouteComponent() {
         </div>
 
         {error ? (
-          <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed px-6 py-16 text-center">
-            <OctagonXIcon className="size-6 text-destructive" />
-            <p className="text-sm font-medium">Failed to load status</p>
-            <p className="max-w-md text-xs text-muted-foreground">
-              {getErrorMessage(error)}
-            </p>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={isFetching}
-              onClick={() => void refetch()}
-            >
-              <RotateCwIcon className={cn(isFetching && "animate-spin")} />
-              Retry
-            </Button>
-          </div>
+          <QueryErrorState
+            title="Failed to load status"
+            error={error}
+            isRetrying={isFetching}
+            onRetry={() => void refetch()}
+          />
         ) : isLoading || !status ? (
           <>
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">

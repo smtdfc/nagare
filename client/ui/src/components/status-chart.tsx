@@ -1,72 +1,19 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { StatusSample } from "@nagare-app/dtos";
 
-function formatBytes(bytes: number) {
-  const gb = bytes / 1_000_000_000;
-  if (gb >= 1) {
-    return `${gb.toFixed(1)} GB`;
-  }
-  return `${(bytes / 1_000_000).toFixed(0)} MB`;
-}
-
-function paddedMax(value: number, steps: number[]) {
-  for (const step of steps) {
-    if (value <= step) return step;
-  }
-  const largest = steps[steps.length - 1];
-  return Math.ceil(value / largest) * largest;
-}
-
-function formatPercent(value: number) {
-  return `${Math.round(value)}%`;
-}
-
-function sampleTime(value: string) {
-  return new Date(value).toLocaleTimeString("en-GB", {
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  });
-}
-
-const CHART_HEIGHT = 220;
-const PLOT_TOP = 12;
-const PLOT_BOTTOM = 188;
-const PLOT_HEIGHT = PLOT_BOTTOM - PLOT_TOP;
-const PAD_X = 56;
-const MIN_WIDTH = 320;
-const MAX_POINTS = 120;
-
-function downsample(samples: StatusSample[], maxPoints: number) {
-  if (samples.length <= maxPoints) return samples;
-  const picked: StatusSample[] = [];
-  const step = (samples.length - 1) / (maxPoints - 1);
-  for (let i = 0; i < maxPoints; i++) {
-    picked.push(samples[Math.round(i * step)]);
-  }
-  return picked;
-}
-
-function buildPoints(
-  samples: StatusSample[],
-  accessor: (sample: StatusSample) => number,
-  max: number,
-  width: number,
-) {
-  if (samples.length === 0 || max <= 0) return "";
-  const step =
-    samples.length > 1 ? (width - PAD_X * 2) / (samples.length - 1) : 0;
-
-  return samples
-    .map((sample, index) => {
-      const x = PAD_X + index * step;
-      const y =
-        PLOT_BOTTOM -
-        Math.min((accessor(sample) / max) * 100, 100) * (PLOT_HEIGHT / 100);
-      return `${x.toFixed(1)},${y.toFixed(1)}`;
-    })
-    .join(" ");
-}
+import {
+  buildPoints,
+  CHART_HEIGHT,
+  downsample,
+  formatPercent,
+  MIN_WIDTH,
+  PAD_X,
+  paddedMax,
+  PLOT_BOTTOM,
+  PLOT_HEIGHT,
+  sampleTime,
+} from "@/components/status-chart-utils";
+import { formatBytes } from "@/lib/format";
 
 export default function StatusChart({ samples }: { samples: StatusSample[] }) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -84,7 +31,7 @@ export default function StatusChart({ samples }: { samples: StatusSample[] }) {
     return () => observer.disconnect();
   }, []);
 
-  const visible = useMemo(() => downsample(samples, MAX_POINTS), [samples]);
+  const visible = useMemo(() => downsample(samples), [samples]);
 
   const width = Math.max(MIN_WIDTH, containerWidth);
   const peakCPU = visible.reduce(

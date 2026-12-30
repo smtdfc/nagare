@@ -2,36 +2,20 @@ import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
-  Loader2Icon,
-  OctagonXIcon,
   PlusIcon,
   RefreshCwIcon,
-  RotateCwIcon,
   ServerIcon,
 } from "lucide-react";
 import type { ModelProvider } from "@nagare-app/dtos";
 
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
 import { SettingsHeader } from "@/components/settings-header";
-import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
+import DeleteConfirmDialog from "@/components/delete-confirm-dialog";
+import EmptyState from "@/components/empty-state";
+import ListSkeletons from "@/components/list-skeletons";
 import ModelProviderCard from "@/components/model-provider-card";
+import QueryErrorState from "@/components/query-error-state";
 import ModelProviderDialog, {
   type ModelProviderFormValues,
 } from "@/components/model-provider-dialog";
@@ -149,46 +133,20 @@ function RouteComponent() {
         />
 
         {error ? (
-          <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed px-6 py-16 text-center">
-            <OctagonXIcon className="size-6 text-destructive" />
-            <p className="text-sm font-medium">
-              Failed to load model providers
-            </p>
-            <p className="max-w-md text-xs text-muted-foreground">
-              {getErrorMessage(error)}
-            </p>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={isFetching}
-              onClick={() => void refetch()}
-            >
-              <RotateCwIcon className={cn(isFetching && "animate-spin")} />
-              Retry
-            </Button>
-          </div>
+          <QueryErrorState
+            title="Failed to load model providers"
+            error={error}
+            isRetrying={isFetching}
+            onRetry={() => void refetch()}
+          />
         ) : isLoading ? (
-          <div className="flex flex-col gap-3">
-            <Skeleton className="h-24 rounded-xl" />
-            <Skeleton className="h-24 rounded-xl" />
-            <Skeleton className="h-24 rounded-xl" />
-          </div>
+          <ListSkeletons height="h-24" />
         ) : providers.length === 0 ? (
-          <Empty className="rounded-xl border border-dashed py-16">
-            <EmptyHeader>
-              <EmptyMedia
-                variant="icon"
-                className="rounded-full bg-muted text-muted-foreground"
-              >
-                <ServerIcon className="size-5" />
-              </EmptyMedia>
-              <EmptyTitle>No model providers yet</EmptyTitle>
-              <EmptyDescription>
-                Add an OpenAI-compatible provider with its base URL and API
-                key to start using models.
-              </EmptyDescription>
-            </EmptyHeader>
-          </Empty>
+          <EmptyState
+            icon={ServerIcon}
+            title="No model providers yet"
+            description="Add an OpenAI-compatible provider with its base URL and API key to start using models."
+          />
         ) : (
           <div className="flex flex-col gap-3">
             {providers.map((provider) => (
@@ -220,41 +178,22 @@ function RouteComponent() {
         }}
       />
 
-      <AlertDialog
+      <DeleteConfirmDialog
         open={deleteTarget !== null}
         onOpenChange={(open) => {
           if (!open) setDeleteTarget(null);
         }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete this model provider?</AlertDialogTitle>
-            <AlertDialogDescription>
-              {deleteTarget
-                ? `"${deleteTarget.name}" will be removed. Sessions configured to use it will fail until pointed at another provider. This cannot be undone.`
-                : "This model provider will be removed. This cannot be undone."}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleteMutation.isPending}>
-              Cancel
-            </AlertDialogCancel>
-            <Button
-              variant="destructive"
-              disabled={deleteMutation.isPending}
-              onClick={() => {
-                if (deleteTarget) deleteMutation.mutate(deleteTarget.id);
-              }}
-            >
-              {deleteMutation.isPending ? (
-                <Loader2Icon className="animate-spin" />
-              ) : (
-                "Delete"
-              )}
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        title="Delete this model provider?"
+        description={
+          deleteTarget
+            ? `"${deleteTarget.name}" will be removed. Sessions configured to use it will fail until pointed at another provider. This cannot be undone.`
+            : "This model provider will be removed. This cannot be undone."
+        }
+        isPending={deleteMutation.isPending}
+        onConfirm={() => {
+          if (deleteTarget) deleteMutation.mutate(deleteTarget.id);
+        }}
+      />
     </div>
   );
 }

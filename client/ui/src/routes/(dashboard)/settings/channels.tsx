@@ -1,40 +1,21 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import {
-  Loader2Icon,
-  OctagonXIcon,
-  RadioIcon,
-  RefreshCwIcon,
-  RotateCwIcon,
-} from "lucide-react";
+import { RadioIcon, RefreshCwIcon } from "lucide-react";
 import type { Channel } from "@nagare-app/dtos";
 
 import { SettingsHeader } from "@/components/settings-header";
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
-import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
 import { getErrorMessage } from "@/lib/error";
 import { cn } from "@/lib/utils";
 import { channelsQuery, useChannels } from "@/queries/channel";
 import { ChannelService, type UpdateChannelSettings } from "@/services/channel";
 import ChannelCard from "@/components/channel-card";
+import DeleteConfirmDialog from "@/components/delete-confirm-dialog";
+import EmptyState from "@/components/empty-state";
+import ListSkeletons from "@/components/list-skeletons";
+import QueryErrorState from "@/components/query-error-state";
 
 export const Route = createFileRoute("/(dashboard)/settings/channels")({
   component: RouteComponent,
@@ -133,44 +114,20 @@ function RouteComponent() {
         />
 
         {error ? (
-          <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed px-6 py-16 text-center">
-            <OctagonXIcon className="size-6 text-destructive" />
-            <p className="text-sm font-medium">Failed to load channels</p>
-            <p className="max-w-md text-xs text-muted-foreground">
-              {getErrorMessage(error)}
-            </p>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={isFetching}
-              onClick={() => void refetch()}
-            >
-              <RotateCwIcon className={cn(isFetching && "animate-spin")} />
-              Retry
-            </Button>
-          </div>
+          <QueryErrorState
+            title="Failed to load channels"
+            error={error}
+            isRetrying={isFetching}
+            onRetry={() => void refetch()}
+          />
         ) : isLoading ? (
-          <div className="flex flex-col gap-3">
-            <Skeleton className="h-40 rounded-xl" />
-            <Skeleton className="h-40 rounded-xl" />
-            <Skeleton className="h-40 rounded-xl" />
-          </div>
+          <ListSkeletons height="h-40" />
         ) : channels.length === 0 ? (
-          <Empty className="rounded-xl border border-dashed py-16">
-            <EmptyHeader>
-              <EmptyMedia
-                variant="icon"
-                className="rounded-full bg-muted text-muted-foreground"
-              >
-                <RadioIcon className="size-5" />
-              </EmptyMedia>
-              <EmptyTitle>No channels yet</EmptyTitle>
-              <EmptyDescription>
-                Channels are created when a plugin connects a messaging channel
-                to a session.
-              </EmptyDescription>
-            </EmptyHeader>
-          </Empty>
+          <EmptyState
+            icon={RadioIcon}
+            title="No channels yet"
+            description="Channels are created when a plugin connects a messaging channel to a session."
+          />
         ) : (
           <div className="flex flex-col gap-3">
             {channels.map((channel) => (
@@ -189,41 +146,22 @@ function RouteComponent() {
         )}
       </div>
 
-      <AlertDialog
+      <DeleteConfirmDialog
         open={deleteTarget !== null}
         onOpenChange={(open) => {
           if (!open) setDeleteTarget(null);
         }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete this channel?</AlertDialogTitle>
-            <AlertDialogDescription>
-              {deleteTarget
-                ? `"${deleteTarget.session_title || deleteTarget.external_id || "Channel"}" and its session history will be permanently deleted. This cannot be undone.`
-                : "This channel and its session history will be permanently deleted. This cannot be undone."}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleteMutation.isPending}>
-              Cancel
-            </AlertDialogCancel>
-            <Button
-              variant="destructive"
-              disabled={deleteMutation.isPending}
-              onClick={() => {
-                if (deleteTarget) deleteMutation.mutate(deleteTarget.id);
-              }}
-            >
-              {deleteMutation.isPending ? (
-                <Loader2Icon className="animate-spin" />
-              ) : (
-                "Delete"
-              )}
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        title="Delete this channel?"
+        description={
+          deleteTarget
+            ? `"${deleteTarget.session_title || deleteTarget.external_id || "Channel"}" and its session history will be permanently deleted. This cannot be undone.`
+            : "This channel and its session history will be permanently deleted. This cannot be undone."
+        }
+        isPending={deleteMutation.isPending}
+        onConfirm={() => {
+          if (deleteTarget) deleteMutation.mutate(deleteTarget.id);
+        }}
+      />
     </div>
   );
 }

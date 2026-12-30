@@ -1,44 +1,24 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import {
-  Loader2Icon,
-  OctagonXIcon,
-  PlugZapIcon,
-  PlusIcon,
-  RefreshCwIcon,
-  RotateCwIcon,
-} from "lucide-react";
+import { PlugZapIcon, PlusIcon, RefreshCwIcon } from "lucide-react";
 import type {
   McpServer,
   McpServerCreate,
   McpServerUpdate,
 } from "@nagare-app/dtos";
 
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
 import { SettingsHeader } from "@/components/settings-header";
-import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
 import { getErrorMessage } from "@/lib/error";
 import { cn } from "@/lib/utils";
+import DeleteConfirmDialog from "@/components/delete-confirm-dialog";
+import EmptyState from "@/components/empty-state";
+import ListSkeletons from "@/components/list-skeletons";
 import McpServerCard from "@/components/mcp-server-card";
 import McpServerDialog from "@/components/mcp-server-dialog";
+import QueryErrorState from "@/components/query-error-state";
 import {
   parseCommaList,
   parseHeaderText,
@@ -229,44 +209,20 @@ function RouteComponent() {
         />
 
         {error ? (
-          <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed px-6 py-16 text-center">
-            <OctagonXIcon className="size-6 text-destructive" />
-            <p className="text-sm font-medium">Failed to load MCP servers</p>
-            <p className="max-w-md text-xs text-muted-foreground">
-              {getErrorMessage(error)}
-            </p>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={isFetching}
-              onClick={() => void refetch()}
-            >
-              <RotateCwIcon className={cn(isFetching && "animate-spin")} />
-              Retry
-            </Button>
-          </div>
+          <QueryErrorState
+            title="Failed to load MCP servers"
+            error={error}
+            isRetrying={isFetching}
+            onRetry={() => void refetch()}
+          />
         ) : isLoading ? (
-          <div className="flex flex-col gap-3">
-            <Skeleton className="h-32 rounded-xl" />
-            <Skeleton className="h-32 rounded-xl" />
-            <Skeleton className="h-32 rounded-xl" />
-          </div>
+          <ListSkeletons />
         ) : servers.length === 0 ? (
-          <Empty className="rounded-xl border border-dashed py-16">
-            <EmptyHeader>
-              <EmptyMedia
-                variant="icon"
-                className="rounded-full bg-muted text-muted-foreground"
-              >
-                <PlugZapIcon className="size-5" />
-              </EmptyMedia>
-              <EmptyTitle>No MCP servers yet</EmptyTitle>
-              <EmptyDescription>
-                Add an MCP server over stdio or HTTP and its tools become
-                available to the agent after discovery.
-              </EmptyDescription>
-            </EmptyHeader>
-          </Empty>
+          <EmptyState
+            icon={PlugZapIcon}
+            title="No MCP servers yet"
+            description="Add an MCP server over stdio or HTTP and its tools become available to the agent after discovery."
+          />
         ) : (
           <div className="flex flex-col gap-3">
             {servers.map((server) => (
@@ -296,41 +252,22 @@ function RouteComponent() {
         onConfirm={(values) => saveMutation.mutate(values)}
       />
 
-      <AlertDialog
+      <DeleteConfirmDialog
         open={deleteTarget !== null}
         onOpenChange={(open) => {
           if (!open) setDeleteTarget(null);
         }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete this MCP server?</AlertDialogTitle>
-            <AlertDialogDescription>
-              {deleteTarget
-                ? `"${deleteTarget.name}" will be disconnected, its tools removed, and its configuration deleted. This cannot be undone.`
-                : "This MCP server will be disconnected, its tools removed, and its configuration deleted. This cannot be undone."}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleteMutation.isPending}>
-              Cancel
-            </AlertDialogCancel>
-            <Button
-              variant="destructive"
-              disabled={deleteMutation.isPending}
-              onClick={() => {
-                if (deleteTarget) deleteMutation.mutate(deleteTarget.id);
-              }}
-            >
-              {deleteMutation.isPending ? (
-                <Loader2Icon className="animate-spin" />
-              ) : (
-                "Delete"
-              )}
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        title="Delete this MCP server?"
+        description={
+          deleteTarget
+            ? `"${deleteTarget.name}" will be disconnected, its tools removed, and its configuration deleted. This cannot be undone.`
+            : "This MCP server will be disconnected, its tools removed, and its configuration deleted. This cannot be undone."
+        }
+        isPending={deleteMutation.isPending}
+        onConfirm={() => {
+          if (deleteTarget) deleteMutation.mutate(deleteTarget.id);
+        }}
+      />
     </div>
   );
 }

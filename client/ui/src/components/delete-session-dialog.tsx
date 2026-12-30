@@ -1,15 +1,4 @@
-import { Loader2Icon } from "lucide-react";
-
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
+import DeleteConfirmDialog from "@/components/delete-confirm-dialog";
 
 type DeleteSessionDialogProps = {
   open: boolean;
@@ -27,32 +16,19 @@ export function DeleteSessionDialog({
   onConfirm,
 }: DeleteSessionDialogProps) {
   return (
-    <AlertDialog
+    <DeleteConfirmDialog
       open={open}
       onOpenChange={(next) => {
         if (!next && !isDeleting) onOpenChange(false);
       }}
-    >
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Delete this conversation?</AlertDialogTitle>
-          <AlertDialogDescription>
-            {sessionTitle
-              ? `"${sessionTitle}" and its history will be permanently deleted. This cannot be undone.`
-              : "This conversation and its history will be permanently deleted. This cannot be undone."}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
-          <Button
-            variant="destructive"
-            disabled={isDeleting}
-            onClick={onConfirm}
-          >
-            {isDeleting ? <Loader2Icon className="animate-spin" /> : "Delete"}
-          </Button>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+      title="Delete this conversation?"
+      description={
+        sessionTitle
+          ? `"${sessionTitle}" and its history will be permanently deleted. This cannot be undone.`
+          : "This conversation and its history will be permanently deleted. This cannot be undone."
+      }
+      isPending={isDeleting}
+      onConfirm={onConfirm}
+    />
   );
 }

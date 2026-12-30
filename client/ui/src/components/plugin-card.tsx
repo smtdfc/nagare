@@ -18,19 +18,21 @@ import {
   Trash2Icon,
   UploadIcon,
 } from "lucide-react";
-import { cn } from "cn";
+import StatusPill, { type StatusTone } from "@/components/status-pill";
 
-function pluginStatus(plugin: Plugin) {
-  if (!plugin.isActive) return { label: "Inactive", tone: "muted" as const };
+function pluginStatus(
+  plugin: Plugin,
+): { label: string; tone: StatusTone } {
+  if (!plugin.isActive) return { label: "Inactive", tone: "muted" };
   switch (plugin.lastStatus) {
     case "running":
-      return { label: "Running", tone: "running" as const };
+      return { label: "Running", tone: "success" };
     case "failed":
-      return { label: "Failed", tone: "failed" as const };
+      return { label: "Failed", tone: "destructive" };
     case "stopped":
-      return { label: "Stopped", tone: "muted" as const };
+      return { label: "Stopped", tone: "muted" };
     default:
-      return { label: "Unknown", tone: "muted" as const };
+      return { label: "Unknown", tone: "muted" };
   }
 }
 
@@ -61,18 +63,7 @@ export default function PluginCard({
             <h5 className="truncate text-sm font-medium text-card-foreground">
               {title}
             </h5>
-            <span
-              className={cn(
-                "inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium",
-                status.tone === "running"
-                  ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                  : status.tone === "failed"
-                    ? "bg-destructive/10 text-destructive"
-                    : "bg-muted text-muted-foreground",
-              )}
-            >
-              {status.label}
-            </span>
+            <StatusPill tone={status.tone}>{status.label}</StatusPill>
             <SignatureBadge status={plugin.signatureStatus} />
           </div>
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">

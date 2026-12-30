@@ -1,4 +1,4 @@
-import { ChatInput, ChatInputSubmission } from "@/components/chat-input";
+import type { ChatInputSubmission } from "@/components/chat-input";
 import { ChatHILApprovalMessage } from "@/components/chat-hil-approval-message";
 import { ChatView } from "@/components/chat-view";
 import { MessageScrollerProvider } from "@/components/ui/message-scroller";
@@ -11,64 +11,18 @@ import { SessionService } from "@/services/session";
 import { ModelData } from "@/types/model";
 import type { Session } from "@nagare-app/dtos";
 import { Link, createFileRoute } from "@tanstack/react-router";
-import {
-  Loader2Icon,
-  OctagonXIcon,
-  RotateCwIcon,
-  ShrinkIcon,
-} from "lucide-react";
+import { Loader2Icon, OctagonXIcon, RotateCwIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
+import ChatComposer from "@/components/chat-composer";
+import CompactConversationDialog from "@/components/compact-conversation-dialog";
 
 const compactKeepRecentMessages = 10;
 
 export const Route = createFileRoute("/(dashboard)/conversation/$id")({
   component: RouteComponent,
 });
-
-function ChatComposer({
-  disabled,
-  isStreaming,
-  isCancelling,
-  modelData,
-  onSubmit,
-  onCancel,
-  onModelChange,
-}: {
-  disabled: boolean;
-  isStreaming: boolean;
-  isCancelling: boolean;
-  modelData: ModelData;
-  onSubmit: (data: ChatInputSubmission) => void;
-  onCancel: () => void;
-  onModelChange: (modelData: ModelData) => void;
-}) {
-  const [prompt, setPrompt] = useState("");
-
-  return (
-    <ChatInput
-      value={prompt}
-      onValueChange={setPrompt}
-      onSubmit={onSubmit}
-      onCancel={onCancel}
-      onModelChange={onModelChange}
-      disabled={disabled}
-      isStreaming={isStreaming}
-      isCancelling={isCancelling}
-      modelData={modelData}
-    />
-  );
-}
 
 function RouteComponent() {
   const { id } = Route.useParams();
@@ -374,39 +328,12 @@ function RouteComponent() {
           />
         </div>
 
-        <AlertDialog
+        <CompactConversationDialog
           open={compactOpen}
-          onOpenChange={(open) => {
-            if (!open && !chat.isCompacting) setCompactOpen(false);
-          }}
-        >
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Compact conversation?</AlertDialogTitle>
-              <AlertDialogDescription>
-                Older messages will be replaced by a summary generated with the
-                summary model (or this session's model). The most recent
-                messages are kept unchanged.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel disabled={chat.isCompacting}>
-                Cancel
-              </AlertDialogCancel>
-              <Button
-                disabled={chat.isCompacting}
-                onClick={() => void handleCompact()}
-              >
-                {chat.isCompacting ? (
-                  <Loader2Icon className="animate-spin" />
-                ) : (
-                  <ShrinkIcon />
-                )}
-                Compact
-              </Button>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+          isCompacting={chat.isCompacting}
+          onOpenChange={setCompactOpen}
+          onConfirm={() => void handleCompact()}
+        />
       </div>
     </MessageScrollerProvider>
   );

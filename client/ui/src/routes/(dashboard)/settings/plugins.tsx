@@ -1,42 +1,22 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import {
-  Loader2Icon,
-  OctagonXIcon,
-  PlusIcon,
-  PuzzleIcon,
-  RefreshCwIcon,
-  RotateCwIcon,
-} from "lucide-react";
+import { PlusIcon, PuzzleIcon, RefreshCwIcon } from "lucide-react";
 import type { Plugin } from "@nagare-app/dtos";
 
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
 import { SettingsHeader } from "@/components/settings-header";
-import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
 import { getErrorMessage } from "@/lib/error";
 
 import { cn } from "@/lib/utils";
 import { pluginsQuery, usePlugins } from "@/queries/plugin";
 import { PluginService } from "@/services/plugin";
+import DeleteConfirmDialog from "@/components/delete-confirm-dialog";
+import EmptyState from "@/components/empty-state";
+import ListSkeletons from "@/components/list-skeletons";
 import PluginCard from "@/components/plugin-card";
+import QueryErrorState from "@/components/query-error-state";
 import InstallPluginDialog from "@/components/install-plugin-dialog";
 import PluginSettingsDialog from "@/components/plugin-settings-dialog";
 
@@ -148,44 +128,20 @@ function RouteComponent() {
         />
 
         {error ? (
-          <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed px-6 py-16 text-center">
-            <OctagonXIcon className="size-6 text-destructive" />
-            <p className="text-sm font-medium">Failed to load plugins</p>
-            <p className="max-w-md text-xs text-muted-foreground">
-              {getErrorMessage(error)}
-            </p>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={isFetching}
-              onClick={() => void refetch()}
-            >
-              <RotateCwIcon className={cn(isFetching && "animate-spin")} />
-              Retry
-            </Button>
-          </div>
+          <QueryErrorState
+            title="Failed to load plugins"
+            error={error}
+            isRetrying={isFetching}
+            onRetry={() => void refetch()}
+          />
         ) : isLoading ? (
-          <div className="flex flex-col gap-3">
-            <Skeleton className="h-32 rounded-xl" />
-            <Skeleton className="h-32 rounded-xl" />
-            <Skeleton className="h-32 rounded-xl" />
-          </div>
+          <ListSkeletons />
         ) : plugins.length === 0 ? (
-          <Empty className="rounded-xl border border-dashed py-16">
-            <EmptyHeader>
-              <EmptyMedia
-                variant="icon"
-                className="rounded-full bg-muted text-muted-foreground"
-              >
-                <PuzzleIcon className="size-5" />
-              </EmptyMedia>
-              <EmptyTitle>No plugins installed</EmptyTitle>
-              <EmptyDescription>
-                Install a plugin package to add tools, model providers or chat
-                features to Nagare.
-              </EmptyDescription>
-            </EmptyHeader>
-          </Empty>
+          <EmptyState
+            icon={PuzzleIcon}
+            title="No plugins installed"
+            description="Install a plugin package to add tools, model providers or chat features to Nagare."
+          />
         ) : (
           <div className="flex flex-col gap-3">
             {plugins.map((plugin) => (
@@ -217,42 +173,23 @@ function RouteComponent() {
         }}
       />
 
-      <AlertDialog
+      <DeleteConfirmDialog
         open={uninstallTarget !== null}
         onOpenChange={(open) => {
           if (!open) setUninstallTarget(null);
         }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Uninstall this plugin?</AlertDialogTitle>
-            <AlertDialogDescription>
-              {uninstallTarget
-                ? `"${uninstallTarget.name || uninstallTarget.packageName}" will be stopped and removed. This cannot be undone.`
-                : "This plugin will be stopped and removed. This cannot be undone."}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={uninstallMutation.isPending}>
-              Cancel
-            </AlertDialogCancel>
-            <Button
-              variant="destructive"
-              disabled={uninstallMutation.isPending}
-              onClick={() => {
-                if (uninstallTarget)
-                  uninstallMutation.mutate(uninstallTarget.id);
-              }}
-            >
-              {uninstallMutation.isPending ? (
-                <Loader2Icon className="animate-spin" />
-              ) : (
-                "Uninstall"
-              )}
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        title="Uninstall this plugin?"
+        description={
+          uninstallTarget
+            ? `"${uninstallTarget.name || uninstallTarget.packageName}" will be stopped and removed. This cannot be undone.`
+            : "This plugin will be stopped and removed. This cannot be undone."
+        }
+        confirmLabel="Uninstall"
+        isPending={uninstallMutation.isPending}
+        onConfirm={() => {
+          if (uninstallTarget) uninstallMutation.mutate(uninstallTarget.id);
+        }}
+      />
     </div>
   );
 }

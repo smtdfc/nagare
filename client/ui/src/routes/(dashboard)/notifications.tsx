@@ -1,33 +1,23 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   BellIcon,
   CheckCheckIcon,
   Loader2Icon,
-  OctagonXIcon,
   RefreshCwIcon,
-  RotateCwIcon,
 } from "lucide-react";
 import type { Notification } from "@nagare-app/dtos";
 
 import { Button } from "@/components/ui/button";
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
 import { SidebarTrigger } from "@/components/ui/sidebar";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
-import { toast } from "@/components/ui/toast";
+import EmptyState from "@/components/empty-state";
+import ListSkeletons from "@/components/list-skeletons";
 import NotificationItem from "@/components/notification-item";
-import { getErrorMessage } from "@/lib/error";
+import QueryErrorState from "@/components/query-error-state";
+import { useNotificationMutations } from "@/hooks/use-notification-mutations";
 import { cn } from "@/lib/utils";
 import { useNotifications } from "@/queries/notification";
-import { NotificationService } from "@/services/notification";
 
 export const Route = createFileRoute("/(dashboard)/notifications")({
   component: RouteComponent,
@@ -37,7 +27,6 @@ export const Route = createFileRoute("/(dashboard)/notifications")({
 });
 
 function RouteComponent() {
-  const queryClient = useQueryClient();
   const [unreadOnly, setUnreadOnly] = useState(false);
 
   const {
@@ -48,33 +37,8 @@ function RouteComponent() {
     refetch,
   } = useNotifications({ limit: 50, unreadOnly });
 
-  const invalidate = () =>
-    queryClient.invalidateQueries({ queryKey: ["notifications"] });
-
-  const handleError = (error: unknown) =>
-    toast.add({
-      type: "error",
-      description: getErrorMessage(error),
-      priority: "high",
-    });
-
-  const markReadMutation = useMutation({
-    mutationFn: (id: string) => NotificationService.markRead(id),
-    onSuccess: invalidate,
-    onError: handleError,
-  });
-
-  const markAllReadMutation = useMutation({
-    mutationFn: () => NotificationService.markAllRead(),
-    onSuccess: invalidate,
-    onError: handleError,
-  });
-
-  const deleteMutation = useMutation({
-    mutationFn: (id: string) => NotificationService.delete(id),
-    onSuccess: invalidate,
-    onError: handleError,
-  });
+  const { markReadMutation, markAllReadMutation, deleteMutation } =
+    useNotificationMutations();
 
   const openNotification = (notification: Notification) => {
     if (!notification.is_read) {
@@ -135,47 +99,26 @@ function RouteComponent() {
           </div>
 
           {error ? (
-            <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed px-6 py-16 text-center">
-              <OctagonXIcon className="size-6 text-destructive" />
-              <p className="text-sm font-medium">Failed to load notifications</p>
-              <p className="max-w-md text-xs text-muted-foreground">
-                {getErrorMessage(error)}
-              </p>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={isFetching}
-                onClick={() => void refetch()}
-              >
-                <RotateCwIcon className={cn(isFetching && "animate-spin")} />
-                Retry
-              </Button>
-            </div>
+            <QueryErrorState
+              title="Failed to load notifications"
+              error={error}
+              isRetrying={isFetching}
+              onRetry={() => void refetch()}
+            />
           ) : isLoading ? (
-            <div className="flex flex-col gap-3">
-              <Skeleton className="h-20 rounded-xl" />
-              <Skeleton className="h-20 rounded-xl" />
-              <Skeleton className="h-20 rounded-xl" />
-            </div>
+            <ListSkeletons height="h-20" />
           ) : notifications.length === 0 ? (
-            <Empty className="rounded-xl border border-dashed py-16">
-              <EmptyHeader>
-                <EmptyMedia
-                  variant="icon"
-                  className="rounded-full bg-muted text-muted-foreground"
-                >
-                  <BellIcon className="size-5" />
-                </EmptyMedia>
-                <EmptyTitle>
-                  {unreadOnly ? "No unread notifications" : "No notifications yet"}
-                </EmptyTitle>
-                <EmptyDescription>
-                  {unreadOnly
-                    ? "You are all caught up. New activity will appear here."
-                    : "Cronjob runs, conversation failures and compaction results will appear here."}
-                </EmptyDescription>
-              </EmptyHeader>
-            </Empty>
+            <EmptyState
+              icon={BellIcon}
+              title={
+                unreadOnly ? "No unread notifications" : "No notifications yet"
+              }
+              description={
+                unreadOnly
+                  ? "You are all caught up. New activity will appear here."
+                  : "Cronjob runs, conversation failures and compaction results will appear here."
+              }
+            />
           ) : (
             <div className="flex flex-col rounded-xl border bg-card p-2 shadow-sm">
               {notifications.map((notification) => (

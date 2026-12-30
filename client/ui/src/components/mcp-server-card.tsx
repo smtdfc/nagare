@@ -18,7 +18,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useMcpTools } from "@/queries/mcp";
-import { cn } from "@/lib/utils";
+import StatusPill, { type StatusTone } from "@/components/status-pill";
 
 const policyLabels: Record<string, string> = {
   ask: "Ask",
@@ -26,24 +26,21 @@ const policyLabels: Record<string, string> = {
   deny: "Deny",
 };
 
+function statusTone(status: string): StatusTone {
+  if (status === "connected") return "success";
+  if (status === "error") return "destructive";
+  return "muted";
+}
+
 function StatusBadge({ status }: { status: string }) {
+  const labels: Record<string, string> = {
+    connected: "Connected",
+    error: "Error",
+  };
   return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium",
-        status === "connected"
-          ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-          : status === "error"
-            ? "bg-destructive/10 text-destructive"
-            : "bg-muted text-muted-foreground",
-      )}
-    >
-      {status === "connected"
-        ? "Connected"
-        : status === "error"
-          ? "Error"
-          : "Disconnected"}
-    </span>
+    <StatusPill tone={statusTone(status)}>
+      {labels[status] ?? "Disconnected"}
+    </StatusPill>
   );
 }
 
@@ -81,19 +78,18 @@ export default function McpServerCard({
             <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">
               {server.transport}
             </span>
-            <span
-              className={cn(
-                "rounded-full px-2 py-0.5 text-[11px] font-medium",
+            <StatusPill
+              tone={
                 server.approval_policy === "auto"
-                  ? "bg-amber-500/10 text-amber-600 dark:text-amber-400"
+                  ? "warning"
                   : server.approval_policy === "deny"
-                    ? "bg-destructive/10 text-destructive"
-                    : "bg-muted text-muted-foreground",
-              )}
+                    ? "destructive"
+                    : "muted"
+              }
             >
               {policyLabels[server.approval_policy] ??
                 server.approval_policy}
-            </span>
+            </StatusPill>
           </div>
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
             {endpoint ? (
