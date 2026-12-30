@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.1.0](https://github.com/nagare-agent/nagare/compare/v2.0.1...v2.1.0) (2026-12-30)
+
+
+### Features
+
+* **ui:** add cronjob trigger marker ([603f73c](https://github.com/nagare-agent/nagare/commit/603f73c4eaa51fe516d3b8d507d9181e4349968a))
+
+
+### Bug Fixes
+
+* **websocket:** resolve unauthorized access ([be2670f](https://github.com/nagare-agent/nagare/commit/be2670fa322b30d91cbaf5507d6692556b341504))
+
 ## [2.0.1](https://github.com/nagare-agent/nagare/compare/v2.0.0...v2.0.1) (2026-12-29)
 
 
