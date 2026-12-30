@@ -4,6 +4,9 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import Logo from "@/components/logo";
 import "./styles.css";
+document.addEventListener("contextmenu", (event) => {
+  event.preventDefault();
+});
 
 type CoreStatus =
   | { state: "checking" }
