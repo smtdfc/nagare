@@ -11,6 +11,7 @@ import (
 	"github.com/nagare-agent/nagare/v2/internal/domains"
 	apperrors "github.com/nagare-agent/nagare/v2/internal/errors"
 	"github.com/nagare-agent/nagare/v2/internal/transport/http/mappers"
+	"github.com/nagare-agent/nagare/v2/pkgs/logger"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -25,7 +26,7 @@ func newTestNotificationService(t *testing.T) (*NotificationService, *repositori
 	t.Cleanup(func() { _ = db.Close() })
 
 	repo := repositories.NewNotificationRepository(db)
-	return NewNotificationService(repo, mappers.NewNotificationMapper()), repo
+	return NewNotificationService(repo, mappers.NewNotificationMapper(), logger.NewLogger()), repo
 }
 
 func TestNotificationService_ListCountMarkRead(t *testing.T) {

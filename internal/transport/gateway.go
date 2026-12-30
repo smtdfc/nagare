@@ -11,8 +11,12 @@ type Gateway struct {
 }
 
 func (g *Gateway) Start() {
-	g.wsCoordinator.Start()
-	go g.httpServer.Listen()
+	if g.wsCoordinator != nil {
+		g.wsCoordinator.Start()
+	}
+	if g.httpServer != nil {
+		go g.httpServer.Listen()
+	}
 }
 
 // @Injectable

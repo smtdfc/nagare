@@ -9,11 +9,13 @@ import (
 	apperrors "github.com/nagare-agent/nagare/v2/internal/errors"
 	"github.com/nagare-agent/nagare/v2/internal/transport/http/mappers"
 	"github.com/nagare-agent/nagare/v2/pkgs/dtos/rest"
+	"github.com/nagare-agent/nagare/v2/pkgs/logger"
 )
 
 type NotificationService struct {
 	notificationRepo *repositories.NotificationRepository
 	mapper           *mappers.NotificationMapper
+	logger           *logger.Logger
 }
 
 func (s *NotificationService) List(ctx context.Context, limit, offset int, unreadOnly bool) (*rest.ListNotificationsResponse, error) {
@@ -23,6 +25,7 @@ func (s *NotificationService) List(ctx context.Context, limit, offset int, unrea
 		UnreadOnly: unreadOnly,
 	})
 	if err != nil {
+		s.warn("list notifications failed", "err", err, "limit", limit, "offset", offset, "unread_only", unreadOnly)
 		return nil, apperrors.ErrGetNotificationsFailed
 	}
 
@@ -32,6 +35,7 @@ func (s *NotificationService) List(ctx context.Context, limit, offset int, unrea
 func (s *NotificationService) UnreadCount(ctx context.Context) (*rest.UnreadNotificationCountResponse, error) {
 	count, err := s.notificationRepo.UnreadCount(ctx)
 	if err != nil {
+		s.warn("count unread notifications failed", "err", err)
 		return nil, apperrors.ErrGetNotificationsFailed
 	}
 
@@ -47,6 +51,7 @@ func (s *NotificationService) MarkRead(ctx context.Context, id string) error {
 		if errors.Is(err, repositories.ErrNotFound) {
 			return apperrors.ErrNotificationNotFound
 		}
+		s.warn("mark notification read failed", "err", err, "notification_id", id)
 		return apperrors.ErrGetNotificationsFailed
 	}
 
@@ -56,6 +61,7 @@ func (s *NotificationService) MarkRead(ctx context.Context, id string) error {
 func (s *NotificationService) MarkAllRead(ctx context.Context) (*rest.MarkAllNotificationsReadResponse, error) {
 	updated, err := s.notificationRepo.MarkAllRead(ctx)
 	if err != nil {
+		s.warn("mark all notifications read failed", "err", err)
 		return nil, apperrors.ErrGetNotificationsFailed
 	}
 
@@ -71,19 +77,28 @@ func (s *NotificationService) Delete(ctx context.Context, id string) error {
 		if errors.Is(err, repositories.ErrNotFound) {
 			return apperrors.ErrNotificationNotFound
 		}
+		s.warn("delete notification failed", "err", err, "notification_id", id)
 		return apperrors.ErrGetNotificationsFailed
 	}
 
 	return nil
 }
 
+func (s *NotificationService) warn(message string, args ...any) {
+	if s.logger != nil {
+		s.logger.Warn(message, args...)
+	}
+}
+
 // @Injectable
 func NewNotificationService(
 	notificationRepo *repositories.NotificationRepository,
 	mapper *mappers.NotificationMapper,
+	log *logger.Logger,
 ) *NotificationService {
 	return &NotificationService{
 		notificationRepo: notificationRepo,
 		mapper:           mapper,
+		logger:           log,
 	}
 }

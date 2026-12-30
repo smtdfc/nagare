@@ -10,12 +10,14 @@ import (
 	apperrors "github.com/nagare-agent/nagare/v2/internal/errors"
 	"github.com/nagare-agent/nagare/v2/internal/transport/http/mappers"
 	"github.com/nagare-agent/nagare/v2/pkgs/dtos/rest"
+	"github.com/nagare-agent/nagare/v2/pkgs/logger"
 )
 
 type UsageService struct {
 	usageRepo   *repositories.TokenUsageRepository
 	sessionRepo *repositories.SessionRepository
 	mapper      *mappers.UsageMapper
+	logger      *logger.Logger
 }
 
 var usageGroupByValues = map[string]bool{
@@ -69,6 +71,7 @@ func (s *UsageService) Summary(ctx context.Context, request *rest.GetUsageSummar
 		Kind:       request.Kind,
 	}, request.GroupBy)
 	if err != nil {
+		s.warn("query usage summary failed", "err", err, "group_by", request.GroupBy)
 		return nil, apperrors.ErrGetUsageFailed
 	}
 
@@ -84,15 +87,23 @@ func (s *UsageService) SessionUsage(ctx context.Context, sessionID string) (*res
 		if errors.Is(err, repositories.ErrNotFound) {
 			return nil, apperrors.ErrSessionNotFound
 		}
+		s.warn("load session for usage failed", "err", err, "session_id", sessionID)
 		return nil, apperrors.ErrGetUsageFailed
 	}
 
 	summary, err := s.usageRepo.SessionSummary(ctx, sessionID)
 	if err != nil {
+		s.warn("query session usage failed", "err", err, "session_id", sessionID)
 		return nil, apperrors.ErrGetUsageFailed
 	}
 
 	return s.mapper.ToSessionDto(summary), nil
+}
+
+func (s *UsageService) warn(message string, args ...any) {
+	if s.logger != nil {
+		s.logger.Warn(message, args...)
+	}
 }
 
 // @Injectable
@@ -100,10 +111,12 @@ func NewUsageService(
 	usageRepo *repositories.TokenUsageRepository,
 	sessionRepo *repositories.SessionRepository,
 	mapper *mappers.UsageMapper,
+	log *logger.Logger,
 ) *UsageService {
 	return &UsageService{
 		usageRepo:   usageRepo,
 		sessionRepo: sessionRepo,
 		mapper:      mapper,
+		logger:      log,
 	}
 }

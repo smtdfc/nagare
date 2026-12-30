@@ -8,16 +8,21 @@ import (
 	"github.com/nagare-agent/nagare/v2/internal/mcp"
 	"github.com/nagare-agent/nagare/v2/internal/transport/http/mappers"
 	"github.com/nagare-agent/nagare/v2/pkgs/dtos/rest"
+	"github.com/nagare-agent/nagare/v2/pkgs/logger"
 )
 
 type McpService struct {
 	mcpMgr *mcp.Manager
 	mapper *mappers.McpServerMapper
+	logger *logger.Logger
 }
 
 func (s *McpService) compose(ctx context.Context, entity *domains.McpServer) *rest.McpServer {
 	status, err := s.mcpMgr.Status(ctx, entity.ID)
 	if err != nil {
+		if s.logger != nil {
+			s.logger.Debug("compose mcp server status failed", "err", err, "server_id", entity.ID)
+		}
 		status = nil
 	}
 	return s.mapper.ToDto(entity, status)
@@ -185,6 +190,6 @@ func (s *McpService) RefreshTools(ctx context.Context, id string) (*rest.ListMcp
 }
 
 // @Injectable
-func NewMcpService(mcpMgr *mcp.Manager, mapper *mappers.McpServerMapper) *McpService {
-	return &McpService{mcpMgr: mcpMgr, mapper: mapper}
+func NewMcpService(mcpMgr *mcp.Manager, mapper *mappers.McpServerMapper, log *logger.Logger) *McpService {
+	return &McpService{mcpMgr: mcpMgr, mapper: mapper, logger: log}
 }

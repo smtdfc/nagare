@@ -3,8 +3,9 @@ package ws
 import (
 	"testing"
 
-	"github.com/olahol/melody"
 	dtos "github.com/nagare-agent/nagare/v2/pkgs/dtos/websocket"
+	"github.com/nagare-agent/nagare/v2/pkgs/logger"
+	"github.com/olahol/melody"
 	"github.com/stretchr/testify/require"
 )
 
@@ -13,7 +14,7 @@ import (
 // the handler.
 func TestCoordinator_Start_SkipsRegistrationWhenHandlerMissing(t *testing.T) {
 	m := melody.New()
-	coordinator := NewWebsocketCoordinator(m, nil)
+	coordinator := NewWebsocketCoordinator(m, nil, logger.NewLogger())
 
 	require.NotPanics(t, func() {
 		coordinator.Start()

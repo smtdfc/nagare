@@ -6,9 +6,10 @@ import (
 	"fmt"
 	"sync"
 
-	"github.com/olahol/melody"
 	dtos "github.com/nagare-agent/nagare/v2/pkgs/dtos/websocket"
 	"github.com/nagare-agent/nagare/v2/pkgs/helpers"
+	"github.com/nagare-agent/nagare/v2/pkgs/logger"
+	"github.com/olahol/melody"
 )
 
 type EventHandler func(s *melody.Session, w *Coordinator, payload *dtos.Payload[any])
@@ -18,6 +19,7 @@ type Coordinator struct {
 	melodyInstance *melody.Melody
 	rooms          map[string]map[*melody.Session]bool
 	handlers       map[dtos.Event]EventHandler
+	logger         *logger.Logger
 
 	conversationHandler *ConversationHandler
 }
@@ -106,7 +108,14 @@ func (w *Coordinator) parseMessage(msg []byte) (*dtos.Payload[any], error) {
 func (w *Coordinator) handleMessage(s *melody.Session, msg []byte) {
 	message, err := w.parseMessage(msg)
 	if err != nil {
-		_ = s.Close()
+		if w.logger != nil {
+			w.logger.Warn("parse websocket message failed", "err", err)
+		}
+		if s != nil {
+			if closeErr := s.Close(); closeErr != nil && w.logger != nil {
+				w.logger.Debug("close websocket session after parse failure failed", "err", closeErr)
+			}
+		}
 		return
 	}
 
@@ -116,6 +125,10 @@ func (w *Coordinator) handleMessage(s *melody.Session, msg []byte) {
 
 	if exists && handler != nil {
 		handler(s, w, message)
+		return
+	}
+	if w.logger != nil {
+		w.logger.Debug("no handler for websocket event", "event", message.Event)
 	}
 }
 
@@ -180,11 +193,12 @@ func (w *Coordinator) Start() {
 }
 
 // @Injectable
-func NewWebsocketCoordinator(melodyInstance *melody.Melody, conversationHandler *ConversationHandler) *Coordinator {
+func NewWebsocketCoordinator(melodyInstance *melody.Melody, conversationHandler *ConversationHandler, log *logger.Logger) *Coordinator {
 	return &Coordinator{
 		melodyInstance:      melodyInstance,
 		rooms:               make(map[string]map[*melody.Session]bool),
 		handlers:            make(map[dtos.Event]EventHandler),
+		logger:              &logger.Logger{Logger: log.Logger.With("module", "websocket")},
 		conversationHandler: conversationHandler,
 	}
 }

@@ -2,6 +2,8 @@ package ipc
 
 import (
 	"encoding/json"
+	"errors"
+	"io"
 	"log/slog"
 	"net"
 	"os"
@@ -68,6 +70,7 @@ func (h *IPCHost) Start() error {
 	path := h.socketPath()
 
 	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+		h.logger.Error("create ipc socket directory failed", "err", err, "path", filepath.Dir(path))
 		return err
 	}
 
@@ -94,7 +97,9 @@ func (h *IPCHost) Stop() error {
 	}
 
 	if h.listener != nil {
-		_ = h.listener.Close()
+		if err := h.listener.Close(); err != nil && !errors.Is(err, net.ErrClosed) {
+			h.logger.Warn("close ipc listener failed", "err", err)
+		}
 	}
 
 	h.mu.Lock()
@@ -105,7 +110,9 @@ func (h *IPCHost) Stop() error {
 	h.mu.Unlock()
 
 	for _, connection := range connections {
-		_ = connection.Close()
+		if err := connection.Close(); err != nil && !errors.Is(err, net.ErrClosed) {
+			h.logger.Warn("close ipc connection failed", "err", err, "connection_id", connection.ID())
+		}
 	}
 
 	return nil
@@ -119,7 +126,7 @@ func (h *IPCHost) acceptLoop() {
 			case <-h.stopChan:
 				return
 			default:
-				h.logger.Debug("ipc accept failed", "err", err)
+				h.logger.Error("ipc accept failed", "err", err)
 				return
 			}
 		}
@@ -136,7 +143,9 @@ func (h *IPCHost) handleConnection(conn net.Conn) {
 	h.mu.Unlock()
 
 	defer func() {
-		_ = connection.Close()
+		if err := connection.Close(); err != nil && !errors.Is(err, net.ErrClosed) {
+			h.logger.Debug("close ipc connection failed", "err", err, "connection_id", connection.ID())
+		}
 
 		h.mu.Lock()
 		delete(h.connections, connection.ID())
@@ -151,6 +160,11 @@ func (h *IPCHost) handleConnection(conn net.Conn) {
 	for {
 		raw, err := ipc.ReadMessage(conn)
 		if err != nil {
+			if errors.Is(err, io.EOF) || errors.Is(err, net.ErrClosed) || errors.Is(err, ErrConnectionClosed) {
+				h.logger.Debug("ipc connection closed", "connection_id", connection.ID())
+			} else {
+				h.logger.Warn("read ipc message failed", "err", err, "connection_id", connection.ID())
+			}
 			return
 		}
 

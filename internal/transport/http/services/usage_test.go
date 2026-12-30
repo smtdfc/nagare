@@ -13,6 +13,7 @@ import (
 	apperrors "github.com/nagare-agent/nagare/v2/internal/errors"
 	"github.com/nagare-agent/nagare/v2/internal/transport/http/mappers"
 	"github.com/nagare-agent/nagare/v2/pkgs/dtos/rest"
+	"github.com/nagare-agent/nagare/v2/pkgs/logger"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -28,7 +29,7 @@ func newTestUsageService(t *testing.T) (*UsageService, *repositories.TokenUsageR
 
 	usageRepo := repositories.NewTokenUsageRepository(db)
 	sessionRepo := repositories.NewSessionRepository(db)
-	return NewUsageService(usageRepo, sessionRepo, mappers.NewUsageMapper()), usageRepo, sessionRepo
+	return NewUsageService(usageRepo, sessionRepo, mappers.NewUsageMapper(), logger.NewLogger()), usageRepo, sessionRepo
 }
 
 func seedUsageSession(t *testing.T, sessions *repositories.SessionRepository) string {

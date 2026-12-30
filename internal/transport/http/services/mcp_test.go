@@ -30,7 +30,7 @@ func newTestMcpService(t *testing.T) (*McpService, *mcp.Manager) {
 
 	manager := mcp.NewManager(logger.NewLogger(), repositories.NewMcpServerRepository(db), tool.NewToolManager())
 	t.Cleanup(manager.Close)
-	return NewMcpService(manager, mappers.NewMcpServerMapper()), manager
+	return NewMcpService(manager, mappers.NewMcpServerMapper(), logger.NewLogger()), manager
 }
 
 func TestMcpService_CreateMasksSecretsAndUpdateKeepsThem(t *testing.T) {

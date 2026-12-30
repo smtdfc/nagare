@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"strings"
 
 	"github.com/nagare-agent/nagare/v2/internal/domains"
@@ -37,11 +38,13 @@ func NormalizeToolSchema(value any) (string, json.RawMessage) {
 
 	raw, err := json.Marshal(value)
 	if err != nil {
+		slog.Warn("marshal mcp tool schema failed", "err", err)
 		return fallbackToolSchema, json.RawMessage(fallbackToolSchema)
 	}
 
 	var object map[string]json.RawMessage
 	if err := json.Unmarshal(raw, &object); err != nil {
+		slog.Warn("decode mcp tool schema failed", "err", err)
 		return fallbackToolSchema, json.RawMessage(fallbackToolSchema)
 	}
 

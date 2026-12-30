@@ -30,9 +30,18 @@ type Server struct {
 }
 
 func (s *Server) Listen() {
+	if s == nil || s.FiberApp == nil {
+		return
+	}
+	if s.config == nil {
+		if s.logger != nil {
+			s.logger.Error("cannot start http server without configuration")
+		}
+		return
+	}
 	err := s.FiberApp.Listen(fmt.Sprintf("%s:%s", s.config.Host, s.config.Port))
-	if err != nil {
-		s.logger.Error("Failed to start server", "err", err)
+	if err != nil && s.logger != nil {
+		s.logger.Error("failed to start http server", "err", err, "host", s.config.Host, "port", s.config.Port)
 	}
 }
 
@@ -49,12 +58,19 @@ func handleError(ctx fiber.Ctx, err error) error {
 	case errors.As(err, &appErr):
 		code = appErr.Code
 		message = appErr.Message
+		if code >= fiber.StatusInternalServerError {
+			errorLogger.Error("request failed", "code", code, "message", message, "method", ctx.Method(), "path", ctx.Path(), "err", err)
+		}
 	case errors.As(err, &e):
 		code = e.Code
 		message = e.Message
+		if code >= fiber.StatusInternalServerError {
+			errorLogger.Error("request failed", "code", code, "message", message, "method", ctx.Method(), "path", ctx.Path(), "err", err)
+		}
 	case errors.Is(err, context.DeadlineExceeded):
 		code = fiber.StatusGatewayTimeout
 		message = "request timeout"
+		errorLogger.Error("request timed out", "method", ctx.Method(), "path", ctx.Path(), "err", err)
 	default:
 		errorLogger.Error("unhandled request error", "err", err, "method", ctx.Method(), "path", ctx.Path())
 	}

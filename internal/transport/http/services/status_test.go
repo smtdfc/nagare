@@ -4,12 +4,13 @@ import (
 	"context"
 	"testing"
 
+	"github.com/nagare-agent/nagare/v2/pkgs/logger"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
 func TestStatusService_StatusAndSampling(t *testing.T) {
-	service := NewStatusService()
+	service := NewStatusService(logger.NewLogger())
 	ctx := context.Background()
 
 	status, err := service.Status(ctx)

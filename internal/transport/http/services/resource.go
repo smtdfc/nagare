@@ -9,11 +9,13 @@ import (
 	"github.com/nagare-agent/nagare/v2/internal/resource"
 	"github.com/nagare-agent/nagare/v2/internal/transport/http/mappers"
 	"github.com/nagare-agent/nagare/v2/pkgs/dtos/rest"
+	"github.com/nagare-agent/nagare/v2/pkgs/logger"
 )
 
 type ResourceService struct {
 	resourceMgr *resource.Manager
 	mapper      *mappers.ResourceMapper
+	logger      *logger.Logger
 }
 
 func (s *ResourceService) Upload(ctx context.Context, reader io.Reader, originalName string) (*rest.UploadResourceResponse, error) {
@@ -22,6 +24,7 @@ func (s *ResourceService) Upload(ctx context.Context, reader io.Reader, original
 		if errors.Is(err, apperrors.ErrResourceInvalid) || errors.Is(err, apperrors.ErrResourceTooLarge) || errors.Is(err, apperrors.ErrResourceUnsupportedType) {
 			return nil, err
 		}
+		s.warn("save uploaded resource failed", "err", err, "original_name", originalName)
 		return nil, apperrors.ErrSaveResourceFailed
 	}
 
@@ -46,6 +49,7 @@ func (s *ResourceService) Content(ctx context.Context, id string) (*rest.Resourc
 		if errors.Is(err, apperrors.ErrResourceNotFound) || errors.Is(err, apperrors.ErrResourceInvalid) || errors.Is(err, apperrors.ErrResourceTooLarge) || errors.Is(err, apperrors.ErrResourceUnsupportedType) {
 			return nil, nil, err
 		}
+		s.warn("read resource content failed", "err", err, "resource_id", id)
 		return nil, nil, apperrors.ErrGetResourceFailed
 	}
 
@@ -56,10 +60,17 @@ func (s *ResourceService) Delete(ctx context.Context, id string) error {
 	return s.resourceMgr.Delete(ctx, id)
 }
 
+func (s *ResourceService) warn(message string, args ...any) {
+	if s.logger != nil {
+		s.logger.Warn(message, args...)
+	}
+}
+
 // @Injectable
-func NewResourceService(resourceMgr *resource.Manager, mapper *mappers.ResourceMapper) *ResourceService {
+func NewResourceService(resourceMgr *resource.Manager, mapper *mappers.ResourceMapper, log *logger.Logger) *ResourceService {
 	return &ResourceService{
 		resourceMgr: resourceMgr,
 		mapper:      mapper,
+		logger:      log,
 	}
 }

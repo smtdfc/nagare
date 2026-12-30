@@ -207,7 +207,9 @@ func (m *Manager) listAndApplyLocked(ctx context.Context, entry *session) error 
 
 func (m *Manager) disconnectLocked(entry *session) {
 	if entry.client != nil {
-		_ = entry.client.Close()
+		if err := entry.client.Close(); err != nil && m.logger != nil {
+			m.logger.Warn("close mcp client failed", "server_id", entry.serverID, "err", err)
+		}
 		entry.client = nil
 	}
 	helpers.KillCmd(entry.cmd)
@@ -251,7 +253,9 @@ func (m *Manager) connectLocked(ctx context.Context, entry *session) error {
 	}
 
 	if err := m.listAndApplyLocked(ctx, entry); err != nil {
-		_ = sess.Close()
+		if closeErr := sess.Close(); closeErr != nil && m.logger != nil {
+			m.logger.Warn("close mcp client after tool listing failed", "server_id", entry.serverID, "err", closeErr)
+		}
 		helpers.KillCmd(cmd)
 		entry.client = nil
 		entry.cmd = nil

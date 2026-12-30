@@ -171,7 +171,9 @@ func (c *PluginController) saveUploads(ctx fiber.Ctx) (string, string, func(), e
 	saved := []string{archivePath}
 	cleanup = func() {
 		for _, path := range saved {
-			_ = os.Remove(path)
+			if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+				c.logger.Warn("remove uploaded plugin file failed", "path", path, "err", err)
+			}
 		}
 	}
 

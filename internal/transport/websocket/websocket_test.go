@@ -31,7 +31,7 @@ import (
 )
 
 func newTestCoordinator() *Coordinator {
-	return NewWebsocketCoordinator(nil, nil)
+	return NewWebsocketCoordinator(nil, nil, logger.NewLogger())
 }
 
 func newTestWSMiddleware(t *testing.T) (*middlewares.AuthMiddleware, string) {
@@ -316,7 +316,7 @@ func TestProvideMelodyInstance_RegistersRoutes(t *testing.T) {
 	app := fiber.New()
 	server := &httptransport.Server{FiberApp: app}
 
-	instance := ProvideMelodyInstance(server, nil)
+	instance := ProvideMelodyInstance(server, nil, logger.NewLogger())
 
 	require.NotNil(t, instance)
 
@@ -331,7 +331,7 @@ func TestProvideMelodyInstance_RejectsUnauthenticatedUpgrade(t *testing.T) {
 	authMiddleware, _ := newTestWSMiddleware(t)
 	app := fiber.New()
 	server := &httptransport.Server{FiberApp: app}
-	ProvideMelodyInstance(server, authMiddleware)
+	ProvideMelodyInstance(server, authMiddleware, logger.NewLogger())
 
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	require.NoError(t, err)
@@ -349,7 +349,7 @@ func TestProvideMelodyInstance_RejectsInvalidToken(t *testing.T) {
 	authMiddleware, _ := newTestWSMiddleware(t)
 	app := fiber.New()
 	server := &httptransport.Server{FiberApp: app}
-	ProvideMelodyInstance(server, authMiddleware)
+	ProvideMelodyInstance(server, authMiddleware, logger.NewLogger())
 
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	require.NoError(t, err)
@@ -366,7 +366,7 @@ func TestProvideMelodyInstance_RejectsInvalidToken(t *testing.T) {
 func TestProvideMelodyInstance_RejectsWhenAuthMiddlewareMissing(t *testing.T) {
 	app := fiber.New()
 	server := &httptransport.Server{FiberApp: app}
-	ProvideMelodyInstance(server, nil)
+	ProvideMelodyInstance(server, nil, logger.NewLogger())
 
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	require.NoError(t, err)
@@ -433,7 +433,7 @@ func TestCoordinator_Start_RegistersConversationHandler(t *testing.T) {
 	m := melody.New()
 	t.Cleanup(func() { _ = m.Close() })
 
-	coordinator := NewWebsocketCoordinator(m, handler)
+	coordinator := NewWebsocketCoordinator(m, handler, logger.NewLogger())
 	coordinator.Start()
 
 	coordinator.mu.RLock()
@@ -467,8 +467,8 @@ func TestBroadcastToRoom_DeliversChunksIncrementally(t *testing.T) {
 	app := fiber.New()
 	app.Use(compress.New())
 	server := &httptransport.Server{FiberApp: app}
-	instance := ProvideMelodyInstance(server, authMiddleware)
-	coordinator := NewWebsocketCoordinator(instance, nil)
+	instance := ProvideMelodyInstance(server, authMiddleware, logger.NewLogger())
+	coordinator := NewWebsocketCoordinator(instance, nil, logger.NewLogger())
 
 	sessions := make(chan *melody.Session, 1)
 	instance.HandleConnect(func(s *melody.Session) { sessions <- s })

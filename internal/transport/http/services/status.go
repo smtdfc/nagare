@@ -10,6 +10,7 @@ import (
 
 	apperrors "github.com/nagare-agent/nagare/v2/internal/errors"
 	"github.com/nagare-agent/nagare/v2/pkgs/dtos/rest"
+	"github.com/nagare-agent/nagare/v2/pkgs/logger"
 )
 
 const (
@@ -25,6 +26,7 @@ type StatusService struct {
 	mu           sync.Mutex
 	lastSampleAt time.Time
 	samples      []rest.StatusSample
+	logger       *logger.Logger
 }
 
 func (s *StatusService) sampleLocked(now time.Time) {
@@ -32,10 +34,17 @@ func (s *StatusService) sampleLocked(now time.Time) {
 		return
 	}
 
-	cpuPercent, _ := s.proc.Percent(0)
+	cpuPercent, err := s.proc.Percent(0)
+	if err != nil && s.logger != nil {
+		s.logger.Debug("read status cpu percent failed", "err", err)
+	}
 
 	var rss uint64
-	if info, err := s.proc.MemoryInfo(); err == nil && info != nil {
+	if info, err := s.proc.MemoryInfo(); err != nil {
+		if s.logger != nil {
+			s.logger.Debug("read status memory info failed", "err", err)
+		}
+	} else if info != nil {
 		rss = info.RSS
 	}
 
@@ -79,20 +88,27 @@ func (s *StatusService) Status(_ context.Context) (*rest.SystemStatusResponse, e
 }
 
 // @Injectable
-func NewStatusService() *StatusService {
+func NewStatusService(log *logger.Logger) *StatusService {
 	proc, err := process.NewProcess(int32(os.Getpid()))
 	if err != nil {
+		if log != nil {
+			log.Warn("look up current process for status failed", "err", err)
+		}
 		return &StatusService{
 			startedAt: time.Now(),
 			samples:   make([]rest.StatusSample, 0, statusMaxSamples),
+			logger:    log,
 		}
 	}
 
-	_, _ = proc.Percent(0)
+	if _, err := proc.Percent(0); err != nil && log != nil {
+		log.Debug("prime status cpu percent failed", "err", err)
+	}
 
 	return &StatusService{
 		proc:      proc,
 		startedAt: time.Now(),
 		samples:   make([]rest.StatusSample, 0, statusMaxSamples),
+		logger:    log,
 	}
 }
