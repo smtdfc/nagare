@@ -2,10 +2,15 @@ package middlewares
 
 import (
 	"net/http/httptest"
+	"net/url"
 	"testing"
 
 	"github.com/gofiber/fiber/v3"
+	"github.com/nagare-agent/nagare/v2/internal/auth"
+	"github.com/nagare-agent/nagare/v2/internal/configuration"
+	"github.com/nagare-agent/nagare/v2/internal/security"
 	"github.com/nagare-agent/nagare/v2/pkgs/dtos/rest"
+	"github.com/nagare-agent/nagare/v2/pkgs/logger"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -91,4 +96,58 @@ func TestAuthMiddleware_NilMiddlewarePassesThrough(t *testing.T) {
 	resp, err := app.Test(httptest.NewRequest(fiber.MethodGet, "/protected", nil))
 	require.NoError(t, err)
 	assert.Equal(t, fiber.StatusOK, resp.StatusCode)
+}
+
+func TestAuthMiddleware_HandleWebSocket_AcceptsQueryToken(t *testing.T) {
+	m, token := newTestAuthMiddleware(t)
+	app := fiber.New()
+	app.Get("/ws", m.HandleWebSocket, func(c fiber.Ctx) error { return c.SendString("ok") })
+
+	resp, err := app.Test(httptest.NewRequest(fiber.MethodGet, "/ws?token="+url.QueryEscape(token), nil))
+	require.NoError(t, err)
+	assert.Equal(t, fiber.StatusOK, resp.StatusCode)
+}
+
+func TestAuthMiddleware_HandleWebSocket_AcceptsBearerHeader(t *testing.T) {
+	m, token := newTestAuthMiddleware(t)
+	app := fiber.New()
+	app.Get("/ws", m.HandleWebSocket, func(c fiber.Ctx) error { return c.SendString("ok") })
+
+	req := httptest.NewRequest(fiber.MethodGet, "/ws", nil)
+	req.Header.Set(fiber.HeaderAuthorization, "Bearer "+token)
+	resp, err := app.Test(req)
+	require.NoError(t, err)
+	assert.Equal(t, fiber.StatusOK, resp.StatusCode)
+}
+
+func TestAuthMiddleware_HandleWebSocket_RejectsMissingOrInvalidToken(t *testing.T) {
+	m, _ := newTestAuthMiddleware(t)
+	app := fiber.New()
+	app.Get("/ws", m.HandleWebSocket, func(c fiber.Ctx) error { return c.SendString("ok") })
+
+	for _, path := range []string{"/ws", "/ws?token=invalid"} {
+		resp, err := app.Test(httptest.NewRequest(fiber.MethodGet, path, nil))
+		require.NoError(t, err)
+		assert.Equal(t, fiber.StatusUnauthorized, resp.StatusCode)
+	}
+}
+
+func TestAuthMiddleware_HandleWebSocket_NilMiddlewareRejects(t *testing.T) {
+	app := fiber.New()
+	var m *AuthMiddleware
+	app.Get("/ws", m.HandleWebSocket, func(c fiber.Ctx) error { return c.SendString("ok") })
+
+	resp, err := app.Test(httptest.NewRequest(fiber.MethodGet, "/ws", nil))
+	require.NoError(t, err)
+	assert.Equal(t, fiber.StatusUnauthorized, resp.StatusCode)
+}
+
+func newTestAuthMiddleware(t *testing.T) (*AuthMiddleware, string) {
+	t.Helper()
+	keyMgr := security.NewKeyManager(&configuration.Configuration{DataDir: t.TempDir()})
+	authMgr, err := auth.NewAuthenticationManager(keyMgr, logger.NewLogger())
+	require.NoError(t, err)
+	token, err := authMgr.GenerateToken()
+	require.NoError(t, err)
+	return NewAuthMiddleware(authMgr), token
 }

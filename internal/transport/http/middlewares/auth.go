@@ -23,11 +23,27 @@ func (m *AuthMiddleware) Handle(ctx fiber.Ctx) error {
 	}
 
 	token := bearerToken(ctx.Get(fiber.HeaderAuthorization))
-	if token == "" || m.authMgr == nil || m.authMgr.Verify(token) != nil {
+	if !m.verifyToken(token) {
 		return utils.ResponseError(ctx, apperrors.ErrUnauthorized.Message, apperrors.ErrUnauthorized.Code)
 	}
 
 	return ctx.Next()
+}
+
+func (m *AuthMiddleware) HandleWebSocket(ctx fiber.Ctx) error {
+	token := bearerToken(ctx.Get(fiber.HeaderAuthorization))
+	if token == "" {
+		token = strings.TrimSpace(ctx.Query("token"))
+	}
+	if !m.verifyToken(token) {
+		return utils.ResponseError(ctx, apperrors.ErrUnauthorized.Message, apperrors.ErrUnauthorized.Code)
+	}
+
+	return ctx.Next()
+}
+
+func (m *AuthMiddleware) verifyToken(token string) bool {
+	return m != nil && m.authMgr != nil && token != "" && m.authMgr.Verify(token) == nil
 }
 
 func bearerToken(header string) string {

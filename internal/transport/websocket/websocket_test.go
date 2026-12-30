@@ -3,29 +3,45 @@ package ws
 import (
 	"encoding/json"
 	"net"
+	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"testing"
 	"time"
 
 	"github.com/gofiber/fiber/v3"
 	"github.com/gofiber/fiber/v3/middleware/compress"
 	"github.com/gorilla/websocket"
-	"github.com/olahol/melody"
+	"github.com/nagare-agent/nagare/v2/internal/auth"
+	"github.com/nagare-agent/nagare/v2/internal/configuration"
 	"github.com/nagare-agent/nagare/v2/internal/conversation"
 	"github.com/nagare-agent/nagare/v2/internal/datastore/database"
 	"github.com/nagare-agent/nagare/v2/internal/datastore/database/repositories"
 	"github.com/nagare-agent/nagare/v2/internal/datastore/filesystem"
 	"github.com/nagare-agent/nagare/v2/internal/domains"
+	"github.com/nagare-agent/nagare/v2/internal/security"
 	httptransport "github.com/nagare-agent/nagare/v2/internal/transport/http"
+	"github.com/nagare-agent/nagare/v2/internal/transport/http/middlewares"
 	dtos "github.com/nagare-agent/nagare/v2/pkgs/dtos/websocket"
 	"github.com/nagare-agent/nagare/v2/pkgs/logger"
 	"github.com/nagare-agent/nagare/v2/pkgs/message"
+	"github.com/olahol/melody"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
 func newTestCoordinator() *Coordinator {
 	return NewWebsocketCoordinator(nil, nil)
+}
+
+func newTestWSMiddleware(t *testing.T) (*middlewares.AuthMiddleware, string) {
+	t.Helper()
+	keyMgr := security.NewKeyManager(&configuration.Configuration{DataDir: t.TempDir()})
+	authMgr, err := auth.NewAuthenticationManager(keyMgr, logger.NewLogger())
+	require.NoError(t, err)
+	token, err := authMgr.GenerateToken()
+	require.NoError(t, err)
+	return middlewares.NewAuthMiddleware(authMgr), token
 }
 
 func TestNewWebsocketCoordinator_InitializesState(t *testing.T) {
@@ -300,7 +316,7 @@ func TestProvideMelodyInstance_RegistersRoutes(t *testing.T) {
 	app := fiber.New()
 	server := &httptransport.Server{FiberApp: app}
 
-	instance := ProvideMelodyInstance(server)
+	instance := ProvideMelodyInstance(server, nil)
 
 	require.NotNil(t, instance)
 
@@ -309,6 +325,59 @@ func TestProvideMelodyInstance_RegistersRoutes(t *testing.T) {
 	require.NoError(t, err)
 	defer func() { _ = response.Body.Close() }()
 	assert.Equal(t, fiber.StatusUpgradeRequired, response.StatusCode)
+}
+
+func TestProvideMelodyInstance_RejectsUnauthenticatedUpgrade(t *testing.T) {
+	authMiddleware, _ := newTestWSMiddleware(t)
+	app := fiber.New()
+	server := &httptransport.Server{FiberApp: app}
+	ProvideMelodyInstance(server, authMiddleware)
+
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	go func() { _ = app.Listener(ln) }()
+	t.Cleanup(func() { _ = app.Shutdown() })
+
+	_, resp, err := websocket.DefaultDialer.Dial("ws://"+ln.Addr().String()+"/ws", nil)
+	require.Error(t, err)
+	require.NotNil(t, resp)
+	defer func() { _ = resp.Body.Close() }()
+	assert.Equal(t, http.StatusUnauthorized, resp.StatusCode)
+}
+
+func TestProvideMelodyInstance_RejectsInvalidToken(t *testing.T) {
+	authMiddleware, _ := newTestWSMiddleware(t)
+	app := fiber.New()
+	server := &httptransport.Server{FiberApp: app}
+	ProvideMelodyInstance(server, authMiddleware)
+
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	go func() { _ = app.Listener(ln) }()
+	t.Cleanup(func() { _ = app.Shutdown() })
+
+	_, resp, err := websocket.DefaultDialer.Dial("ws://"+ln.Addr().String()+"/ws?token=invalid", nil)
+	require.Error(t, err)
+	require.NotNil(t, resp)
+	defer func() { _ = resp.Body.Close() }()
+	assert.Equal(t, http.StatusUnauthorized, resp.StatusCode)
+}
+
+func TestProvideMelodyInstance_RejectsWhenAuthMiddlewareMissing(t *testing.T) {
+	app := fiber.New()
+	server := &httptransport.Server{FiberApp: app}
+	ProvideMelodyInstance(server, nil)
+
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	go func() { _ = app.Listener(ln) }()
+	t.Cleanup(func() { _ = app.Shutdown() })
+
+	_, resp, err := websocket.DefaultDialer.Dial("ws://"+ln.Addr().String()+"/ws", nil)
+	require.Error(t, err)
+	require.NotNil(t, resp)
+	defer func() { _ = resp.Body.Close() }()
+	assert.Equal(t, http.StatusUnauthorized, resp.StatusCode)
 }
 
 func TestConversationHandler_OnListen_ReturnsErrorForMissingSession(t *testing.T) {
@@ -394,10 +463,11 @@ func TestBuildConversationRoomName(t *testing.T) {
 }
 
 func TestBroadcastToRoom_DeliversChunksIncrementally(t *testing.T) {
+	authMiddleware, token := newTestWSMiddleware(t)
 	app := fiber.New()
 	app.Use(compress.New())
 	server := &httptransport.Server{FiberApp: app}
-	instance := ProvideMelodyInstance(server)
+	instance := ProvideMelodyInstance(server, authMiddleware)
 	coordinator := NewWebsocketCoordinator(instance, nil)
 
 	sessions := make(chan *melody.Session, 1)
@@ -408,7 +478,8 @@ func TestBroadcastToRoom_DeliversChunksIncrementally(t *testing.T) {
 	go func() { _ = app.Listener(ln) }()
 	t.Cleanup(func() { _ = app.Shutdown() })
 
-	client, resp, err := websocket.DefaultDialer.Dial("ws://"+ln.Addr().String()+"/ws", nil)
+	wsURL := "ws://" + ln.Addr().String() + "/ws?token=" + url.QueryEscape(token)
+	client, resp, err := websocket.DefaultDialer.Dial(wsURL, nil)
 	require.NoError(t, err)
 	if resp != nil {
 		_ = resp.Body.Close()

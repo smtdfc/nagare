@@ -1,5 +1,6 @@
 import type { Event as AppEvent, Payload } from "@nagare-app/dtos";
 import { WebsocketApiError } from "../errors/api";
+import { getAuthToken } from "./auth";
 import { getCurrentGateway } from "./gateway";
 
 type WebSocketEventListener = (data: any) => void;
@@ -257,11 +258,27 @@ export class WebSocketHelper {
 
 let instancePromise: Promise<WebSocketHelper> | null = null;
 
+function buildWebSocketUrl(gatewayUrl: string, token: string | null): string {
+  const url = new URL("/ws", gatewayUrl || window.location.origin);
+  if (url.protocol === "http:") {
+    url.protocol = "ws:";
+  } else if (url.protocol === "https:") {
+    url.protocol = "wss:";
+  }
+  if (token) {
+    url.searchParams.set("token", token);
+  }
+  return url.toString();
+}
+
 export async function getWebsocketInstance() {
   if (!instancePromise) {
     instancePromise = (async () => {
-      const gatewayUrl = await getCurrentGateway();
-      const ws = new WebSocketHelper(`${gatewayUrl}/ws`);
+      const [gatewayUrl, token] = await Promise.all([
+        getCurrentGateway(),
+        getAuthToken(),
+      ]);
+      const ws = new WebSocketHelper(buildWebSocketUrl(gatewayUrl, token));
       await ws.connect();
       return ws;
     })();

@@ -6,21 +6,21 @@ import (
 	"github.com/gofiber/contrib/v3/websocket"
 	"github.com/gofiber/fiber/v3"
 	"github.com/gofiber/fiber/v3/middleware/adaptor"
-	"github.com/olahol/melody"
 	"github.com/nagare-agent/nagare/v2/internal/transport/http"
+	"github.com/nagare-agent/nagare/v2/internal/transport/http/middlewares"
+	"github.com/olahol/melody"
 )
 
 // @Injectable
-func ProvideMelodyInstance(server *http.Server) *melody.Melody {
+func ProvideMelodyInstance(server *http.Server, authMiddleware *middlewares.AuthMiddleware) *melody.Melody {
 	instance := melody.New()
 	server.FiberApp.Use("/ws", func(c fiber.Ctx) error {
 		// IsWebSocketUpgrade returns true if the client
 		// requested upgrade to the WebSocket protocol.
-		if websocket.IsWebSocketUpgrade(c) {
-			c.Locals("allowed", true)
-			return c.Next()
+		if !websocket.IsWebSocketUpgrade(c) {
+			return fiber.ErrUpgradeRequired
 		}
-		return fiber.ErrUpgradeRequired
+		return authMiddleware.HandleWebSocket(c)
 	})
 
 	server.FiberApp.Get("/ws", adaptor.HTTPHandlerFunc(func(w stdhttp.ResponseWriter, r *stdhttp.Request) {
