@@ -50,7 +50,7 @@ func validNotificationLevel(level string) bool {
 
 func (h *PluginHost) handleSendNotification(connection ipcContract.Connection, event ipcContract.Event) {
 	fail := func(cause string) {
-		_ = send(connection, contracts.SendNotificationFailedEvent, &contracts.SendNotificationFailedEventPayload{Cause: cause}, event.RequestID)
+		h.sendEvent(connection, contracts.SendNotificationFailedEvent, &contracts.SendNotificationFailedEventPayload{Cause: cause}, event.RequestID)
 	}
 
 	pluginConn, ok := h.requireScope(connection, domains.NotificationFeature)
@@ -61,6 +61,7 @@ func (h *PluginHost) handleSendNotification(connection ipcContract.Connection, e
 
 	data, err := getPayloadData[contracts.SendNotificationEventPayload](event.Data)
 	if err != nil {
+		h.logPayloadParseError(connection, event, err)
 		fail("failed to parse payload")
 		return
 	}
@@ -88,5 +89,5 @@ func (h *PluginHost) handleSendNotification(connection ipcContract.Connection, e
 		Sender: pluginConn.pluginName,
 	})
 
-	_ = send(connection, contracts.SendNotificationSuccessEvent, &contracts.SendNotificationSuccessEventPayload{}, event.RequestID)
+	h.sendEvent(connection, contracts.SendNotificationSuccessEvent, &contracts.SendNotificationSuccessEventPayload{}, event.RequestID)
 }

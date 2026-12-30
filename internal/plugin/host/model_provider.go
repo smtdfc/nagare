@@ -10,13 +10,16 @@ import (
 
 func (h *PluginHost) handleGetModelProviders(connection ipcContract.Connection, event ipcContract.Event) {
 	if _, ok := h.requireScope(connection, domains.ModelProviderFeature); !ok {
-		_ = send(connection, contracts.GetModelProvidersFailedEvent, &contracts.GetModelProvidersFailedEventPayload{Cause: "plugin not supported this feature"}, event.RequestID)
+		h.sendEvent(connection, contracts.GetModelProvidersFailedEvent, &contracts.GetModelProvidersFailedEventPayload{Cause: "plugin not supported this feature"}, event.RequestID)
 		return
 	}
 
 	providers, err := h.modelProviderMgr.ListProviders(context.Background())
 	if err != nil {
-		_ = send(connection, contracts.GetModelProvidersFailedEvent, &contracts.GetModelProvidersFailedEventPayload{Cause: err.Error()}, event.RequestID)
+		if h.logger != nil {
+			h.logger.Warn("list model providers for plugin failed", "connection_id", connection.ID(), "err", err)
+		}
+		h.sendEvent(connection, contracts.GetModelProvidersFailedEvent, &contracts.GetModelProvidersFailedEventPayload{Cause: err.Error()}, event.RequestID)
 		return
 	}
 
@@ -25,7 +28,7 @@ func (h *PluginHost) handleGetModelProviders(connection ipcContract.Connection, 
 		providerMap[provider.ID] = provider.Name
 	}
 
-	_ = send(connection, contracts.GetModelProvidersSuccessEvent, &contracts.GetModelProvidersSuccessEventPayload{
+	h.sendEvent(connection, contracts.GetModelProvidersSuccessEvent, &contracts.GetModelProvidersSuccessEventPayload{
 		List: providerMap,
 	}, event.RequestID)
 }

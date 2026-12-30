@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io/fs"
+	"log/slog"
 	"os"
 	"path/filepath"
 )
@@ -33,7 +34,7 @@ func readJSONMap(path string) (map[string]json.RawMessage, error) {
 
 // writeJSONAtomic writes values as JSON via a temp file in the same
 // directory: set permissions, write, sync, then rename over the target.
-func writeJSONAtomic(path string, values map[string]json.RawMessage, perm os.FileMode) error {
+func writeJSONAtomic(log *slog.Logger, path string, values map[string]json.RawMessage, perm os.FileMode) error {
 	if values == nil {
 		values = map[string]json.RawMessage{}
 	}
@@ -53,9 +54,13 @@ func writeJSONAtomic(path string, values map[string]json.RawMessage, perm os.Fil
 	tmpName := tmp.Name()
 	renamed := false
 	defer func() {
-		_ = tmp.Close()
+		if err := tmp.Close(); err != nil && log != nil {
+			log.Debug("close plugin settings temp file failed", "path", tmpName, "err", err)
+		}
 		if !renamed {
-			_ = os.Remove(tmpName)
+			if err := os.Remove(tmpName); err != nil && !errors.Is(err, fs.ErrNotExist) && log != nil {
+				log.Warn("remove plugin settings temp file failed", "path", tmpName, "err", err)
+			}
 		}
 	}()
 
@@ -77,9 +82,17 @@ func writeJSONAtomic(path string, values map[string]json.RawMessage, perm os.Fil
 	renamed = true
 
 	// Best-effort directory sync so the rename itself is durable.
-	if dirFile, err := os.Open(dir); err == nil {
-		_ = dirFile.Sync()
-		_ = dirFile.Close()
+	if dirFile, err := os.Open(dir); err != nil {
+		if log != nil {
+			log.Debug("open plugin settings directory for sync failed", "path", dir, "err", err)
+		}
+	} else {
+		if err := dirFile.Sync(); err != nil && log != nil {
+			log.Debug("sync plugin settings directory failed", "path", dir, "err", err)
+		}
+		if err := dirFile.Close(); err != nil && log != nil {
+			log.Debug("close plugin settings directory failed", "path", dir, "err", err)
+		}
 	}
 	return nil
 }

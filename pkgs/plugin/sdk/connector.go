@@ -3,6 +3,7 @@ package sdk
 import (
 	"context"
 	"encoding/json"
+	"log/slog"
 	"net"
 	"sync"
 
@@ -14,13 +15,19 @@ type Connector struct {
 	conn     net.Conn
 	mu       sync.Mutex
 	onEvent  func(*contracts.Payload[any])
+	logger   *slog.Logger
 	done     chan struct{}
 	doneOnce sync.Once
 }
 
-func NewConnector(onEvent func(*contracts.Payload[any])) *Connector {
+func NewConnector(onEvent func(*contracts.Payload[any]), log ...*slog.Logger) *Connector {
+	var logger *slog.Logger
+	if len(log) > 0 {
+		logger = log[0]
+	}
 	return &Connector{
 		onEvent: onEvent,
+		logger:  logger,
 		done:    make(chan struct{}),
 	}
 }
@@ -38,19 +45,27 @@ func (c *Connector) Connect(ctx context.Context, path string) error {
 
 func (c *Connector) listenLoop() {
 	defer func() {
-		_ = c.Close()
+		if err := c.Close(); err != nil && c.logger != nil {
+			c.logger.Debug("close plugin connector failed", "err", err)
+		}
 		c.doneOnce.Do(func() { close(c.done) })
 	}()
 
 	for {
 		msg, err := ipc.ReadMessage(c.conn)
 		if err != nil {
+			if c.logger != nil {
+				c.logger.Warn("read plugin event failed", "err", err)
+			}
 			break
 		}
 
 		if c.onEvent != nil {
 			var payload contracts.Payload[any]
 			if err := json.Unmarshal(msg, &payload); err != nil {
+				if c.logger != nil {
+					c.logger.Warn("decode plugin event failed", "err", err)
+				}
 				continue
 			}
 			c.onEvent(&payload)

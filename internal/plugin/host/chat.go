@@ -15,75 +15,90 @@ import (
 func (h *PluginHost) handlePrepareChatChannel(connection ipcContract.Connection, event ipcContract.Event) {
 	pluginConn, ok := h.requireScope(connection, domains.ChatFeature)
 	if !ok {
-		_ = send(connection, contracts.PrepareChatChannelFailedEvent, &contracts.PrepareChatChannelFailedEventPayload{Cause: "plugin not supported this feature"}, event.RequestID)
+		h.sendEvent(connection, contracts.PrepareChatChannelFailedEvent, &contracts.PrepareChatChannelFailedEventPayload{Cause: "plugin not supported this feature"}, event.RequestID)
 		return
 	}
 
 	data, err := getPayloadData[contracts.PrepareChatChannelEventPayload](event.Data)
 	if err != nil {
-		_ = send(connection, contracts.PrepareChatChannelFailedEvent, &contracts.PrepareChatChannelFailedEventPayload{Cause: "failed to parse payload"}, event.RequestID)
+		h.logPayloadParseError(connection, event, err)
+		h.sendEvent(connection, contracts.PrepareChatChannelFailedEvent, &contracts.PrepareChatChannelFailedEventPayload{Cause: "failed to parse payload"}, event.RequestID)
 		return
 	}
 
 	if _, err := h.sessionMgr.PreparePluginSession(context.Background(), data.ChannelID, pluginConn.pluginID); err != nil {
-		_ = send(connection, contracts.PrepareChatChannelFailedEvent, &contracts.PrepareChatChannelFailedEventPayload{ChannelID: data.ChannelID, Cause: err.Error()}, event.RequestID)
+		if h.logger != nil {
+			h.logger.Warn("prepare plugin chat channel failed", "plugin_id", pluginConn.pluginID, "channel_id", data.ChannelID, "err", err)
+		}
+		h.sendEvent(connection, contracts.PrepareChatChannelFailedEvent, &contracts.PrepareChatChannelFailedEventPayload{ChannelID: data.ChannelID, Cause: err.Error()}, event.RequestID)
 		return
 	}
 
-	_ = send(connection, contracts.PrepareChatChannelSuccessEvent, &contracts.PrepareChatChannelSuccessEventPayload{ChannelID: data.ChannelID}, event.RequestID)
+	h.sendEvent(connection, contracts.PrepareChatChannelSuccessEvent, &contracts.PrepareChatChannelSuccessEventPayload{ChannelID: data.ChannelID}, event.RequestID)
 }
 
 func (h *PluginHost) handleRegisterChatListener(connection ipcContract.Connection, event ipcContract.Event) {
 	pluginConn, ok := h.requireScope(connection, domains.ChatFeature)
 	if !ok {
-		_ = send(connection, contracts.RegisterChatListenerFailedEvent, &contracts.RegisterChaListenerFailedEventPayload{Cause: "plugin not supported this feature"}, event.RequestID)
+		h.sendEvent(connection, contracts.RegisterChatListenerFailedEvent, &contracts.RegisterChaListenerFailedEventPayload{Cause: "plugin not supported this feature"}, event.RequestID)
 		return
 	}
 
 	data, err := getPayloadData[contracts.RegisterChatListenerEventPayload](event.Data)
 	if err != nil {
-		_ = send(connection, contracts.RegisterChatListenerFailedEvent, &contracts.RegisterChaListenerFailedEventPayload{Cause: "failed to parse payload"}, event.RequestID)
+		h.logPayloadParseError(connection, event, err)
+		h.sendEvent(connection, contracts.RegisterChatListenerFailedEvent, &contracts.RegisterChaListenerFailedEventPayload{Cause: "failed to parse payload"}, event.RequestID)
 		return
 	}
 
 	if _, err := h.sessionMgr.GetSession(context.Background(), data.SessionID); err != nil {
-		_ = send(connection, contracts.RegisterChatListenerFailedEvent, &contracts.RegisterChaListenerFailedEventPayload{Cause: err.Error()}, event.RequestID)
+		if h.logger != nil {
+			h.logger.Warn("resolve chat listener session failed", "plugin_id", pluginConn.pluginID, "session_id", data.SessionID, "err", err)
+		}
+		h.sendEvent(connection, contracts.RegisterChatListenerFailedEvent, &contracts.RegisterChaListenerFailedEventPayload{Cause: err.Error()}, event.RequestID)
 		return
 	}
 
 	h.mu.Lock()
 	if _, exists := h.chatListeners[data.SessionID]; exists {
 		h.mu.Unlock()
-		_ = send(connection, contracts.RegisterChatListenerFailedEvent, &contracts.RegisterChaListenerFailedEventPayload{Cause: apperrors.ErrMultipleChatListeners.Error()}, event.RequestID)
+		h.sendEvent(connection, contracts.RegisterChatListenerFailedEvent, &contracts.RegisterChaListenerFailedEventPayload{Cause: apperrors.ErrMultipleChatListeners.Error()}, event.RequestID)
 		return
 	}
 	h.chatListeners[data.SessionID] = pluginConn
 	h.mu.Unlock()
 
-	_ = send(connection, contracts.RegisterChatListenerSuccessEvent, &contracts.RegisterChaListenerSuccessEventPayload{}, event.RequestID)
+	h.sendEvent(connection, contracts.RegisterChatListenerSuccessEvent, &contracts.RegisterChaListenerSuccessEventPayload{}, event.RequestID)
 }
 
 func (h *PluginHost) handleSendChatMessage(connection ipcContract.Connection, event ipcContract.Event) {
 	pluginConn, ok := h.requireScope(connection, domains.ChatFeature)
 	if !ok {
-		_ = send(connection, contracts.SendChatMessageFailedEvent, &contracts.SendChatMessageFailedEventPayload{Cause: "plugin not supported this feature"}, event.RequestID)
+		h.sendEvent(connection, contracts.SendChatMessageFailedEvent, &contracts.SendChatMessageFailedEventPayload{Cause: "plugin not supported this feature"}, event.RequestID)
 		return
 	}
 
 	data, err := getPayloadData[contracts.SendChatMessageEventPayload](event.Data)
 	if err != nil {
-		_ = send(connection, contracts.SendChatMessageFailedEvent, &contracts.SendChatMessageFailedEventPayload{Cause: "failed to parse payload"}, event.RequestID)
+		h.logPayloadParseError(connection, event, err)
+		h.sendEvent(connection, contracts.SendChatMessageFailedEvent, &contracts.SendChatMessageFailedEventPayload{Cause: "failed to parse payload"}, event.RequestID)
 		return
 	}
 
 	session, err := h.sessionMgr.GetPluginSessionByChannel(context.Background(), data.ChannelID, pluginConn.pluginID)
 	if err != nil {
-		_ = send(connection, contracts.SendChatMessageFailedEvent, &contracts.SendChatMessageFailedEventPayload{Cause: err.Error()}, event.RequestID)
+		if h.logger != nil {
+			h.logger.Warn("resolve plugin chat session failed", "plugin_id", pluginConn.pluginID, "channel_id", data.ChannelID, "err", err)
+		}
+		h.sendEvent(connection, contracts.SendChatMessageFailedEvent, &contracts.SendChatMessageFailedEventPayload{Cause: err.Error()}, event.RequestID)
 		return
 	}
 
 	if err := h.sessionMgr.EnsureChannelAllowsMessages(context.Background(), session.ID); err != nil {
-		_ = send(connection, contracts.SendChatMessageFailedEvent, &contracts.SendChatMessageFailedEventPayload{Cause: err.Error()}, event.RequestID)
+		if h.logger != nil {
+			h.logger.Warn("plugin chat channel disallows messages", "plugin_id", pluginConn.pluginID, "channel_id", data.ChannelID, "session_id", session.ID, "err", err)
+		}
+		h.sendEvent(connection, contracts.SendChatMessageFailedEvent, &contracts.SendChatMessageFailedEventPayload{Cause: err.Error()}, event.RequestID)
 		return
 	}
 
@@ -97,50 +112,63 @@ func (h *PluginHost) handleSendChatMessage(connection ipcContract.Connection, ev
 		},
 	})
 	if err != nil {
-		_ = send(connection, contracts.SendChatMessageFailedEvent, &contracts.SendChatMessageFailedEventPayload{Cause: err.Error()}, event.RequestID)
+		if h.logger != nil {
+			h.logger.Warn("publish plugin chat message failed", "plugin_id", pluginConn.pluginID, "channel_id", data.ChannelID, "session_id", session.ID, "err", err)
+		}
+		h.sendEvent(connection, contracts.SendChatMessageFailedEvent, &contracts.SendChatMessageFailedEventPayload{Cause: err.Error()}, event.RequestID)
 		return
 	}
 
-	_ = send(connection, contracts.SendChatMessageSuccessEvent, &contracts.SendChatMessageSuccessEventPayload{ChannelID: data.ChannelID}, event.RequestID)
+	h.sendEvent(connection, contracts.SendChatMessageSuccessEvent, &contracts.SendChatMessageSuccessEventPayload{ChannelID: data.ChannelID}, event.RequestID)
 }
 
 func (h *PluginHost) handleResetChatChannel(connection ipcContract.Connection, event ipcContract.Event) {
 	pluginConn, ok := h.requireScope(connection, domains.ChatFeature)
 	if !ok {
-		_ = send(connection, contracts.ResetChatChannelFailedEvent, &contracts.ResetChatChannelFailedEventPayload{Cause: "plugin not supported this feature"}, event.RequestID)
+		h.sendEvent(connection, contracts.ResetChatChannelFailedEvent, &contracts.ResetChatChannelFailedEventPayload{Cause: "plugin not supported this feature"}, event.RequestID)
 		return
 	}
 
 	data, err := getPayloadData[contracts.ResetChatChannelEventPayload](event.Data)
 	if err != nil {
-		_ = send(connection, contracts.ResetChatChannelFailedEvent, &contracts.ResetChatChannelFailedEventPayload{Cause: "failed to parse payload"}, event.RequestID)
+		h.logPayloadParseError(connection, event, err)
+		h.sendEvent(connection, contracts.ResetChatChannelFailedEvent, &contracts.ResetChatChannelFailedEventPayload{Cause: "failed to parse payload"}, event.RequestID)
 		return
 	}
 
 	if err := h.sessionMgr.ResetChatChannel(context.Background(), data.ChannelID, pluginConn.pluginID); err != nil {
-		_ = send(connection, contracts.ResetChatChannelFailedEvent, &contracts.ResetChatChannelFailedEventPayload{Cause: err.Error()}, event.RequestID)
+		if h.logger != nil {
+			h.logger.Warn("reset plugin chat channel failed", "plugin_id", pluginConn.pluginID, "channel_id", data.ChannelID, "err", err)
+		}
+		h.sendEvent(connection, contracts.ResetChatChannelFailedEvent, &contracts.ResetChatChannelFailedEventPayload{Cause: err.Error()}, event.RequestID)
 		return
 	}
 
-	_ = send(connection, contracts.ResetChatChannelSuccessEvent, &contracts.ResetChatChannelSuccessEventPayload{ChannelID: data.ChannelID}, event.RequestID)
+	h.sendEvent(connection, contracts.ResetChatChannelSuccessEvent, &contracts.ResetChatChannelSuccessEventPayload{ChannelID: data.ChannelID}, event.RequestID)
 }
 
 func (h *PluginHost) handleSubmitToolApproval(connection ipcContract.Connection, event ipcContract.Event) {
 	pluginConn, ok := h.requireScope(connection, domains.ChatFeature)
 	if !ok {
-		_ = send(connection, contracts.SubmitToolApprovalFailedEvent, &contracts.SubmitToolApprovalFailedEventPayload{Cause: "plugin not supported this feature"}, event.RequestID)
+		h.sendEvent(connection, contracts.SubmitToolApprovalFailedEvent, &contracts.SubmitToolApprovalFailedEventPayload{Cause: "plugin not supported this feature"}, event.RequestID)
 		return
 	}
 
 	data, err := getPayloadData[contracts.SubmitToolApprovalEventPayload](event.Data)
 	if err != nil || data.ChannelID == "" || data.ApprovalRequestID == "" {
-		_ = send(connection, contracts.SubmitToolApprovalFailedEvent, &contracts.SubmitToolApprovalFailedEventPayload{Cause: "invalid approval payload"}, event.RequestID)
+		if err != nil {
+			h.logPayloadParseError(connection, event, err)
+		}
+		h.sendEvent(connection, contracts.SubmitToolApprovalFailedEvent, &contracts.SubmitToolApprovalFailedEventPayload{Cause: "invalid approval payload"}, event.RequestID)
 		return
 	}
 
 	session, err := h.sessionMgr.GetPluginSessionByChannel(context.Background(), data.ChannelID, pluginConn.pluginID)
 	if err != nil {
-		_ = send(connection, contracts.SubmitToolApprovalFailedEvent, &contracts.SubmitToolApprovalFailedEventPayload{Cause: err.Error()}, event.RequestID)
+		if h.logger != nil {
+			h.logger.Warn("resolve plugin session for approval failed", "plugin_id", pluginConn.pluginID, "channel_id", data.ChannelID, "err", err)
+		}
+		h.sendEvent(connection, contracts.SubmitToolApprovalFailedEvent, &contracts.SubmitToolApprovalFailedEventPayload{Cause: err.Error()}, event.RequestID)
 		return
 	}
 
@@ -149,9 +177,12 @@ func (h *PluginHost) handleSubmitToolApproval(connection ipcContract.Connection,
 		Approved:  data.Accept,
 	})
 	if err != nil {
-		_ = send(connection, contracts.SubmitToolApprovalFailedEvent, &contracts.SubmitToolApprovalFailedEventPayload{Cause: err.Error()}, event.RequestID)
+		if h.logger != nil {
+			h.logger.Warn("submit plugin tool approval failed", "plugin_id", pluginConn.pluginID, "channel_id", data.ChannelID, "session_id", session.ID, "approval_request_id", data.ApprovalRequestID, "err", err)
+		}
+		h.sendEvent(connection, contracts.SubmitToolApprovalFailedEvent, &contracts.SubmitToolApprovalFailedEventPayload{Cause: err.Error()}, event.RequestID)
 		return
 	}
 
-	_ = send(connection, contracts.SubmitToolApprovalSuccessEvent, &contracts.SubmitToolApprovalSuccessEventPayload{}, event.RequestID)
+	h.sendEvent(connection, contracts.SubmitToolApprovalSuccessEvent, &contracts.SubmitToolApprovalSuccessEventPayload{}, event.RequestID)
 }

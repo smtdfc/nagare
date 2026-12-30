@@ -55,6 +55,7 @@ func (m *Manager) pluginByID(ctx context.Context, id string) (*domains.Plugin, e
 		if errors.Is(err, repositories.ErrNotFound) {
 			return nil, apperrors.ErrPluginNotFound
 		}
+		m.logger.Warn("load plugin for settings failed", "plugin_id", id, "err", err)
 		return nil, apperrors.ErrPluginSettingsInvalid
 	}
 	return plugin, nil
@@ -68,7 +69,7 @@ func (m *Manager) loadPluginAndSchema(
 	if err != nil {
 		return nil, nil, err
 	}
-	schema, err := loadInstalledSchema(plugin)
+	schema, err := loadInstalledSchema(m.logger, plugin)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -246,10 +247,16 @@ func (m *Manager) UpdateSettings(
 		switch secret.Action {
 		case "set":
 			trimmed := strings.TrimSpace(secret.Value)
-			encoded, _ := json.Marshal(trimmed)
+			encoded, err := json.Marshal(trimmed)
+			if err != nil {
+				m.logger.Error("encode plugin secret failed", "package_name", plugin.PackageName, "key", key, "err", err)
+				return nil, apperrors.ErrPluginSettingsWriteFailed
+			}
 			old := ""
 			if raw, ok := storedSecrets[key]; ok {
-				_ = json.Unmarshal(raw, &old)
+				if err := json.Unmarshal(raw, &old); err != nil {
+					m.logger.Warn("decode existing plugin secret failed", "package_name", plugin.PackageName, "key", key, "err", err)
+				}
 			}
 			if old != trimmed {
 				storedSecrets[key] = encoded
@@ -271,11 +278,11 @@ func (m *Manager) UpdateSettings(
 	}
 
 	configPath, secretsPath := configPaths(plugin)
-	if err := writeJSONAtomic(configPath, effectiveConfig, 0o644); err != nil {
+	if err := writeJSONAtomic(m.logger, configPath, effectiveConfig, 0o644); err != nil {
 		m.logger.Error("write plugin config failed", "package_name", plugin.PackageName, "err", err)
 		return nil, apperrors.ErrPluginSettingsWriteFailed
 	}
-	if err := writeJSONAtomic(secretsPath, storedSecrets, 0o600); err != nil {
+	if err := writeJSONAtomic(m.logger, secretsPath, storedSecrets, 0o600); err != nil {
 		m.logger.Error("write plugin secrets failed", "package_name", plugin.PackageName, "err", err)
 		return nil, apperrors.ErrPluginSettingsWriteFailed
 	}
@@ -286,13 +293,15 @@ func (m *Manager) UpdateSettings(
 	eventChangedKeys := append(append([]string(nil), changedKeys...), changedSecrets...)
 	sort.Strings(eventChangedKeys)
 	if m.eventBus != nil {
-		_ = m.eventBus.Publish(eventbus.PluginConfigUpdatedEvent, eventbus.PluginConfigUpdatedEventPayload{
+		if err := m.eventBus.Publish(eventbus.PluginConfigUpdatedEvent, eventbus.PluginConfigUpdatedEventPayload{
 			PluginID:          plugin.ID,
 			Version:           schema.Version,
 			ChangedKeys:       eventChangedKeys,
 			DeletedSecretKeys: deletedSecrets,
 			RestartRequired:   restartRequired,
-		})
+		}); err != nil {
+			m.logger.Warn("publish plugin config updated event failed", "package_name", plugin.PackageName, "plugin_id", plugin.ID, "err", err)
+		}
 	}
 
 	settings := m.buildSettings(plugin, schema, effectiveConfig, storedSecrets)
@@ -359,7 +368,7 @@ func (m *Manager) EnsureDefaults(ctx context.Context, plugin *domains.Plugin) er
 	if plugin == nil {
 		return nil
 	}
-	schema, err := loadInstalledSchema(plugin)
+	schema, err := loadInstalledSchema(m.logger, plugin)
 	if err != nil {
 		if errors.Is(err, apperrors.ErrPluginSettingsNotFound) {
 			return nil
@@ -390,7 +399,7 @@ func (m *Manager) EnsureDefaults(ctx context.Context, plugin *domains.Plugin) er
 	if !changed {
 		return nil
 	}
-	if err := writeJSONAtomic(configPath, configValues, 0o644); err != nil {
+	if err := writeJSONAtomic(m.logger, configPath, configValues, 0o644); err != nil {
 		m.logger.Warn("write plugin config defaults failed", "package_name", plugin.PackageName, "err", err)
 	}
 	return nil

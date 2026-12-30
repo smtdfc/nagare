@@ -72,13 +72,19 @@ func sendAndWait[S any, F any, P any](
 	case resp := <-respChan:
 		if resp.Event == failedEvent {
 			result.IsSuccess = false
-			failPayload, _ := GetData[F](resp)
+			failPayload, err := GetData[F](resp)
+			if err != nil {
+				p.Logger.Warn("failed to parse failed event payload", "event", resp.Event, "request_id", resp.RequestID, "error", err)
+			}
 			result.Error = failPayload
 			return result, nil
 		}
 		if successEvent != "" && resp.Event == successEvent {
 			result.IsSuccess = true
-			successPayload, _ := GetData[S](resp)
+			successPayload, err := GetData[S](resp)
+			if err != nil {
+				p.Logger.Warn("failed to parse success event payload", "event", resp.Event, "request_id", resp.RequestID, "error", err)
+			}
 			result.Data = successPayload
 			return result, nil
 		}

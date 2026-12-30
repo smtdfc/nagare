@@ -29,6 +29,28 @@ func send(connection ipcContract.Connection, event contracts.Event, data any, re
 	return connection.Send(string(event), data, requestID)
 }
 
+func (h *PluginHost) sendEvent(connection ipcContract.Connection, event contracts.Event, data any, requestID string) {
+	if err := send(connection, event, data, requestID); err != nil && h.logger != nil {
+		h.logger.Warn("send plugin event failed",
+			"event", event,
+			"connection_id", connection.ID(),
+			"request_id", requestID,
+			"err", err,
+		)
+	}
+}
+
+func (h *PluginHost) logPayloadParseError(connection ipcContract.Connection, event ipcContract.Event, err error) {
+	if h.logger != nil {
+		h.logger.Warn("parse plugin event payload failed",
+			"event", event.Name,
+			"connection_id", connection.ID(),
+			"request_id", event.RequestID,
+			"err", err,
+		)
+	}
+}
+
 func marshalMessage(value any) (string, error) {
 	raw, err := json.Marshal(value)
 	if err != nil {

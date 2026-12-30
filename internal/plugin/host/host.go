@@ -2,6 +2,7 @@ package host
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"strings"
 	"sync"
@@ -140,11 +141,17 @@ func (h *PluginHost) subscribeToolCalls() {
 	subscription, err := h.eventBus.Subscribe(eventbus.PluginToolCallEvent, func(payload any) {
 		call, ok := payload.(eventbus.PluginToolCallEventPayload)
 		if !ok {
+			if h.logger != nil {
+				h.logger.Warn("invalid plugin tool call event payload", "type", fmt.Sprintf("%T", payload))
+			}
 			return
 		}
 
 		connection := h.pluginConnection(call.PluginID)
 		if connection == nil {
+			if h.logger != nil {
+				h.logger.Warn("plugin tool call target is not connected", "plugin_id", call.PluginID, "request_id", call.RequestID, "tool", call.Name)
+			}
 			h.publishToolResult(call.RequestID, "", "plugin is not connected")
 			return
 		}
@@ -154,6 +161,9 @@ func (h *PluginHost) subscribeToolCalls() {
 			Args: call.Args,
 		}, call.RequestID)
 		if err != nil {
+			if h.logger != nil {
+				h.logger.Warn("forward plugin tool call failed", "plugin_id", call.PluginID, "request_id", call.RequestID, "tool", call.Name, "err", err)
+			}
 			h.publishToolResult(call.RequestID, "", err.Error())
 		}
 	})
@@ -169,6 +179,9 @@ func (h *PluginHost) subscribeConfigUpdates() {
 	subscription, err := h.eventBus.Subscribe(eventbus.PluginConfigUpdatedEvent, func(payload any) {
 		update, ok := payload.(eventbus.PluginConfigUpdatedEventPayload)
 		if !ok {
+			if h.logger != nil {
+				h.logger.Warn("invalid plugin config updated event payload", "type", fmt.Sprintf("%T", payload))
+			}
 			return
 		}
 
@@ -196,26 +209,34 @@ func (h *PluginHost) subscribeConfigUpdates() {
 }
 
 func (h *PluginHost) publishToolResult(requestID, result, failure string) {
-	_ = h.eventBus.Publish(eventbus.PluginToolCallResultEvent, eventbus.PluginToolCallResultEventPayload{
+	if err := h.eventBus.Publish(eventbus.PluginToolCallResultEvent, eventbus.PluginToolCallResultEventPayload{
 		RequestID: requestID,
 		Result:    result,
 		Error:     failure,
-	})
+	}); err != nil && h.logger != nil {
+		h.logger.Warn("publish plugin tool result failed", "request_id", requestID, "err", err)
+	}
 }
 
 func (h *PluginHost) consumePluginChunks(ctx context.Context) {
 	h.pluginQueue.Consume(ctx, func(chunk queues.PluginConversationChunk) {
 		connection := h.chatConnection(chunk.PluginID, chunk.SessionID)
 		if connection == nil {
+			if h.logger != nil {
+				h.logger.Debug("no plugin connection for conversation chunk", "plugin_id", chunk.PluginID, "session_id", chunk.SessionID, "invoke_id", chunk.InvokeID)
+			}
 			return
 		}
 
 		messageJSON, err := marshalMessage(chunk.Chunk)
 		if err != nil {
+			if h.logger != nil {
+				h.logger.Warn("marshal plugin conversation chunk failed", "plugin_id", chunk.PluginID, "session_id", chunk.SessionID, "invoke_id", chunk.InvokeID, "err", err)
+			}
 			return
 		}
 
-		_ = send(connection.connection, contracts.ReceivedChatMessageEvent, contracts.ReceivedChatMessageEventPayload{
+		h.sendEvent(connection.connection, contracts.ReceivedChatMessageEvent, contracts.ReceivedChatMessageEventPayload{
 			ChannelID: chunk.ChannelID,
 			Message:   messageJSON,
 		}, chunk.InvokeID)

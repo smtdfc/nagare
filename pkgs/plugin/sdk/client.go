@@ -197,6 +197,6 @@ func NewPlugin() *PluginClient {
 
 	p.ConfigDir = os.Getenv("NAGARE_PLUGIN_CONFIG_DIR")
 	p.DataDir = os.Getenv("NAGARE_PLUGIN_DATA_DIR")
-	p.connector = NewConnector(p.handleEvent)
+	p.connector = NewConnector(p.handleEvent, p.Logger)
 	return p
 }

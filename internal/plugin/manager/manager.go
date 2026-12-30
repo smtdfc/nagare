@@ -16,10 +16,10 @@ import (
 	"sync"
 
 	"github.com/google/uuid"
-	"github.com/shirou/gopsutil/v4/process"
 	"github.com/nagare-agent/nagare/v2/internal/datastore/database/repositories"
 	"github.com/nagare-agent/nagare/v2/internal/domains"
 	apperrors "github.com/nagare-agent/nagare/v2/internal/errors"
+	"github.com/shirou/gopsutil/v4/process"
 
 	"github.com/nagare-agent/nagare/v2/internal/plugin/resource"
 	"github.com/nagare-agent/nagare/v2/internal/plugin/settings"
@@ -91,6 +91,7 @@ func (p *PluginManager) enrichConfigSchema(plg *domains.Plugin) {
 	}
 	meta, err := loadMetadata(filepath.Join(paths.PluginDir, plg.PackageName, "metadata.json"))
 	if err != nil {
+		p.logger.Warn("load plugin metadata for config schema failed", "package_name", plg.PackageName, "err", err)
 		return
 	}
 	plg.ConfigSchema = meta.ConfigSchema
@@ -186,24 +187,31 @@ func (p *PluginManager) StopPlugin(ctx context.Context, plg *domains.Plugin) err
 			return nil
 		}
 
+		p.logger.Warn("read plugin pid file failed", "package_name", plg.PackageName, "path", pidPath, "err", err)
 		p.setLastStatus(ctx, plg, domains.StatusFailed)
 		return apperrors.ErrStopPluginFailed
 	}
 
 	var pid int
 	if _, err := fmt.Sscanf(string(data), "%d", &pid); err != nil {
-		_ = os.Remove(pidPath)
+		p.logger.Warn("parse plugin pid file failed", "package_name", plg.PackageName, "path", pidPath, "err", err)
+		if removeErr := os.Remove(pidPath); removeErr != nil && !os.IsNotExist(removeErr) {
+			p.logger.Warn("remove invalid plugin pid file failed", "package_name", plg.PackageName, "path", pidPath, "err", removeErr)
+		}
 		p.setLastStatus(ctx, plg, domains.StatusFailed)
 		return apperrors.ErrStopPluginFailed
 	}
 
-	if process, err := os.FindProcess(pid); err == nil {
-		if err := process.Kill(); err != nil {
-			p.logger.Warn("kill plugin process failed", "err", err, "pid", pid, "package_name", plg.PackageName)
-		}
+	process, err := os.FindProcess(pid)
+	if err != nil {
+		p.logger.Warn("find plugin process failed", "err", err, "pid", pid, "package_name", plg.PackageName)
+	} else if err := process.Kill(); err != nil {
+		p.logger.Warn("kill plugin process failed", "err", err, "pid", pid, "package_name", plg.PackageName)
 	}
 
-	_ = os.Remove(pidPath)
+	if err := os.Remove(pidPath); err != nil && !os.IsNotExist(err) {
+		p.logger.Warn("remove plugin pid file failed", "package_name", plg.PackageName, "path", pidPath, "err", err)
+	}
 
 	p.mu.Lock()
 	delete(p.connectCodes, plg.PackageName)
@@ -374,8 +382,10 @@ func (p *PluginManager) stageArchive(pluginPath, signaturePath string) (*stagedA
 
 	if _, err := os.Stat(pluginPath); err != nil {
 		if errors.Is(err, os.ErrNotExist) {
+			p.logger.Warn("plugin archive not found", "archive", pluginPath)
 			return nil, cleanup, apperrors.ErrPluginNotFound
 		}
+		p.logger.Error("stat plugin archive failed", "err", err, "archive", pluginPath)
 		return nil, cleanup, apperrors.ErrInstallPluginFailed
 	}
 
@@ -387,9 +397,14 @@ func (p *PluginManager) stageArchive(pluginPath, signaturePath string) (*stagedA
 
 	tempDir := filepath.Join(paths.TempDir, uuid.NewString())
 	if err := os.MkdirAll(tempDir, 0775); err != nil {
+		p.logger.Error("create plugin temp directory failed", "err", err, "path", tempDir)
 		return nil, cleanup, apperrors.ErrInstallPluginFailed
 	}
-	cleanup = func() { _ = os.RemoveAll(tempDir) }
+	cleanup = func() {
+		if err := os.RemoveAll(tempDir); err != nil && !errors.Is(err, os.ErrNotExist) {
+			p.logger.Warn("remove plugin temp directory failed", "err", err, "path", tempDir)
+		}
+	}
 
 	if err := unpackPlugin(pluginPath, tempDir); err != nil {
 		p.logger.Error("unpack plugin failed", "err", err, "archive", pluginPath)
@@ -416,6 +431,7 @@ func (p *PluginManager) stageArchive(pluginPath, signaturePath string) (*stagedA
 
 	binaryRelPath, ok := pluginMetadata.Bin[runtime.GOOS]
 	if !ok {
+		p.logger.Warn("plugin archive has no binary for this platform", "package_name", pluginMetadata.PackageName, "os", runtime.GOOS, "archive", pluginPath)
 		return nil, cleanup, apperrors.ErrPluginBinaryMissing
 	}
 
@@ -477,6 +493,7 @@ func (p *PluginManager) install(ctx context.Context, pluginPath, signaturePath s
 	pluginDir := filepath.Join(paths.PluginDir, staged.metadata.PackageName)
 	destBinary, err := installDestination(pluginDir, staged.binaryRelPath)
 	if err != nil {
+		p.logger.Error("resolve plugin install destination failed", "err", err, "package_name", staged.metadata.PackageName, "binary", staged.binaryRelPath)
 		return nil, err
 	}
 
@@ -485,6 +502,7 @@ func (p *PluginManager) install(ctx context.Context, pluginPath, signaturePath s
 		return nil, apperrors.ErrInstallPluginFailed
 	}
 	if err := os.Chmod(destBinary, 0755); err != nil {
+		p.logger.Error("chmod plugin binary failed", "err", err, "package_name", staged.metadata.PackageName, "path", destBinary)
 		return nil, apperrors.ErrInstallPluginFailed
 	}
 	if err := p.verifyInstalledBinary(destBinary, staged.binaryChecksum); err != nil {
@@ -506,6 +524,7 @@ func (p *PluginManager) install(ctx context.Context, pluginPath, signaturePath s
 
 	existing, err := p.pluginRepo.GetByPackageName(ctx, staged.metadata.PackageName)
 	if err != nil && !errors.Is(err, repositories.ErrNotFound) {
+		p.logger.Error("look up installed plugin failed", "err", err, "package_name", staged.metadata.PackageName)
 		return nil, apperrors.ErrInstallPluginFailed
 	}
 	if errors.Is(err, repositories.ErrNotFound) {
@@ -523,6 +542,7 @@ func (p *PluginManager) install(ctx context.Context, pluginPath, signaturePath s
 
 	stored, err := p.pluginRepo.GetByPackageName(ctx, staged.metadata.PackageName)
 	if err != nil {
+		p.logger.Error("reload installed plugin failed", "err", err, "package_name", staged.metadata.PackageName)
 		return nil, apperrors.ErrInstallPluginFailed
 	}
 	p.enrichConfigSchema(stored)
@@ -559,6 +579,7 @@ func (p *PluginManager) update(ctx context.Context, pluginPath, signaturePath st
 		return nil, apperrors.ErrPluginNotFound
 	}
 	if err != nil {
+		p.logger.Error("look up plugin for update failed", "err", err, "package_name", staged.metadata.PackageName)
 		return nil, apperrors.ErrUpdatePluginFailed
 	}
 
@@ -569,13 +590,16 @@ func (p *PluginManager) update(ctx context.Context, pluginPath, signaturePath st
 	pluginDir := filepath.Join(paths.PluginDir, staged.metadata.PackageName)
 	destBinary, err := installDestination(pluginDir, staged.binaryRelPath)
 	if err != nil {
+		p.logger.Error("resolve plugin update destination failed", "err", err, "package_name", existing.PackageName, "binary", staged.binaryRelPath)
 		return nil, apperrors.ErrUpdatePluginFailed
 	}
 
 	if err := os.RemoveAll(pluginDir); err != nil {
+		p.logger.Error("remove old plugin directory failed", "err", err, "package_name", existing.PackageName, "path", pluginDir)
 		return nil, apperrors.ErrUpdatePluginFailed
 	}
 	if err := os.MkdirAll(pluginDir, 0775); err != nil {
+		p.logger.Error("create plugin directory failed", "err", err, "package_name", existing.PackageName, "path", pluginDir)
 		return nil, apperrors.ErrUpdatePluginFailed
 	}
 	if err := helpers.CopyDir(staged.tempDir, pluginDir); err != nil {
@@ -583,6 +607,7 @@ func (p *PluginManager) update(ctx context.Context, pluginPath, signaturePath st
 		return nil, apperrors.ErrUpdatePluginFailed
 	}
 	if err := os.Chmod(destBinary, 0755); err != nil {
+		p.logger.Error("chmod plugin binary failed", "err", err, "package_name", existing.PackageName, "path", destBinary)
 		return nil, apperrors.ErrUpdatePluginFailed
 	}
 	if err := p.verifyInstalledBinary(destBinary, staged.binaryChecksum); err != nil {
@@ -599,6 +624,7 @@ func (p *PluginManager) update(ctx context.Context, pluginPath, signaturePath st
 	existing.IsActive = true
 
 	if err := p.pluginRepo.Update(ctx, existing); err != nil {
+		p.logger.Error("persist updated plugin failed", "err", err, "package_name", existing.PackageName)
 		return nil, apperrors.ErrUpdatePluginFailed
 	}
 	p.enrichConfigSchema(existing)
@@ -618,6 +644,7 @@ func (p *PluginManager) update(ctx context.Context, pluginPath, signaturePath st
 func (p *PluginManager) verifyInstalledBinary(destBinary, expectedChecksum string) error {
 	actual, err := security.ComputeFileChecksum(destBinary)
 	if err != nil {
+		p.logger.Error("compute installed plugin checksum failed", "err", err, "path", destBinary)
 		return apperrors.ErrInstallPluginFailed
 	}
 	if subtle.ConstantTimeCompare([]byte(expectedChecksum), []byte(actual)) != 1 {
@@ -642,6 +669,7 @@ func (p *PluginManager) Uninstall(ctx context.Context, id string) error {
 	}
 
 	if err := p.pluginRepo.Delete(ctx, plg.ID); err != nil {
+		p.logger.Error("delete plugin record failed", "err", err, "package_name", plg.PackageName, "plugin_id", plg.ID)
 		return apperrors.ErrUninstallPluginFailed
 	}
 
@@ -677,6 +705,7 @@ func (p *PluginManager) Activate(ctx context.Context, id string) error {
 
 	plg.IsActive = true
 	if err := p.pluginRepo.Update(ctx, plg); err != nil {
+		p.logger.Error("persist plugin activation failed", "err", err, "package_name", plg.PackageName, "plugin_id", plg.ID)
 		return apperrors.ErrActivatePluginFailed
 	}
 
@@ -702,6 +731,7 @@ func (p *PluginManager) Deactivate(ctx context.Context, id string) error {
 
 	plg.IsActive = false
 	if err := p.pluginRepo.Update(ctx, plg); err != nil {
+		p.logger.Error("persist plugin deactivation failed", "err", err, "package_name", plg.PackageName, "plugin_id", plg.ID)
 		return apperrors.ErrDeactivatePluginFailed
 	}
 
@@ -728,22 +758,31 @@ func (p *PluginManager) GetPluginStatus(ctx context.Context, id string) (*domain
 		if errors.Is(err, os.ErrNotExist) {
 			return status, nil
 		}
+		p.logger.Warn("read plugin pid file for status failed", "err", err, "package_name", plg.PackageName)
 		return nil, apperrors.ErrGetPluginStatusFailed
 	}
 
 	pidValue, err := strconv.ParseInt(strings.TrimSpace(string(data)), 10, 32)
 	if err != nil {
+		p.logger.Warn("parse plugin pid for status failed", "err", err, "package_name", plg.PackageName)
 		return nil, apperrors.ErrGetPluginStatusFailed
 	}
 
 	proc, err := process.NewProcess(int32(pidValue))
 	if err != nil {
+		p.logger.Warn("look up plugin process for status failed", "err", err, "package_name", plg.PackageName, "pid", pidValue)
 		return nil, apperrors.ErrGetPluginStatusFailed
 	}
 
 	status.PID = strconv.FormatInt(pidValue, 10)
-	status.CPUPercent, _ = proc.CPUPercent()
-	if memoryInfo, err := proc.MemoryInfo(); err == nil && memoryInfo != nil {
+	if cpuPercent, err := proc.CPUPercent(); err != nil {
+		p.logger.Debug("read plugin cpu percent failed", "err", err, "package_name", plg.PackageName, "pid", pidValue)
+	} else {
+		status.CPUPercent = cpuPercent
+	}
+	if memoryInfo, err := proc.MemoryInfo(); err != nil {
+		p.logger.Debug("read plugin memory info failed", "err", err, "package_name", plg.PackageName, "pid", pidValue)
+	} else if memoryInfo != nil {
 		status.MemoryUsage = float64(memoryInfo.RSS) / (1024 * 1024)
 	}
 
