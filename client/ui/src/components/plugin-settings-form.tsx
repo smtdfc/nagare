@@ -16,19 +16,28 @@ import { Textarea } from "@/components/ui/textarea";
 
 type FormValues = Record<string, unknown>;
 
-function initialTextValue(field: PluginConfigField, values: FormValues): string {
+function initialTextValue(
+  field: PluginConfigField,
+  values: FormValues,
+): string {
   const raw = field.key in values ? values[field.key] : field.default;
   if (typeof raw === "string") return raw;
   if (typeof raw === "number") return String(raw);
   return "";
 }
 
-function initialBoolValue(field: PluginConfigField, values: FormValues): boolean {
+function initialBoolValue(
+  field: PluginConfigField,
+  values: FormValues,
+): boolean {
   const raw = field.key in values ? values[field.key] : field.default;
   return raw === true;
 }
 
-function initialArrayValue(field: PluginConfigField, values: FormValues): string[] {
+function initialArrayValue(
+  field: PluginConfigField,
+  values: FormValues,
+): string[] {
   const raw = field.key in values ? values[field.key] : field.default;
   if (!Array.isArray(raw)) return [];
   return raw.map((item) => String(item));
@@ -38,7 +47,10 @@ function runeLength(value: string): number {
   return [...value].length;
 }
 
-function validateStringConstraints(field: PluginConfigField, value: string): string | undefined {
+function validateStringConstraints(
+  field: PluginConfigField,
+  value: string,
+): string | undefined {
   const length = runeLength(value);
   if (field.min_length != null && length < field.min_length) {
     return `Must be at least ${field.min_length} characters.`;
@@ -79,7 +91,9 @@ export default function PluginSettingsForm({
   const [arrayValues, setArrayValues] = useState<Record<string, string[]>>({});
   const [arrayDrafts, setArrayDrafts] = useState<Record<string, string>>({});
   const [secretInputs, setSecretInputs] = useState<Record<string, string>>({});
-  const [clearedSecrets, setClearedSecrets] = useState<Record<string, boolean>>({});
+  const [clearedSecrets, setClearedSecrets] = useState<Record<string, boolean>>(
+    {},
+  );
   const [showRaw, setShowRaw] = useState(false);
 
   const resetFrom = (source: FormValues) => {
@@ -90,7 +104,10 @@ export default function PluginSettingsForm({
       if (field.secret) continue;
       if (field.type === "boolean") {
         bools[field.key] = initialBoolValue(field, source);
-      } else if (field.type === "string_array" || field.type === "number_array") {
+      } else if (
+        field.type === "string_array" ||
+        field.type === "number_array"
+      ) {
         arrays[field.key] = initialArrayValue(field, source);
       } else {
         texts[field.key] = initialTextValue(field, source);
@@ -111,7 +128,11 @@ export default function PluginSettingsForm({
 
   const validateField = (field: PluginConfigField): string | undefined => {
     if (field.secret) {
-      if (field.required && !secretStatus[field.key]?.is_set && !secretInputs[field.key]?.trim()) {
+      if (
+        field.required &&
+        !secretStatus[field.key]?.is_set &&
+        !secretInputs[field.key]?.trim()
+      ) {
         return "This secret is required.";
       }
       return undefined;
@@ -132,8 +153,10 @@ export default function PluginSettingsForm({
             return `"${item}" is not a whole number.`;
           }
           const numeric = Number(item);
-          if (field.min != null && numeric < field.min) return `Must be at least ${field.min}.`;
-          if (field.max != null && numeric > field.max) return `Must be at most ${field.max}.`;
+          if (field.min != null && numeric < field.min)
+            return `Must be at least ${field.min}.`;
+          if (field.max != null && numeric > field.max)
+            return `Must be at most ${field.max}.`;
         } else {
           const error = validateStringConstraints(field, item);
           if (error) return error;
@@ -149,8 +172,10 @@ export default function PluginSettingsForm({
       }
       const numeric = Number(text);
       if (!Number.isFinite(numeric)) return "Must be a number.";
-      if (field.min != null && numeric < field.min) return `Must be at least ${field.min}.`;
-      if (field.max != null && numeric > field.max) return `Must be at most ${field.max}.`;
+      if (field.min != null && numeric < field.min)
+        return `Must be at least ${field.min}.`;
+      if (field.max != null && numeric > field.max)
+        return `Must be at most ${field.max}.`;
       return undefined;
     }
 
@@ -183,7 +208,9 @@ export default function PluginSettingsForm({
       if (field.type === "boolean") {
         out[field.key] = boolValues[field.key] ?? false;
       } else if (field.type === "number_array") {
-        out[field.key] = (arrayValues[field.key] ?? []).map((item) => Number(item.trim()));
+        out[field.key] = (arrayValues[field.key] ?? []).map((item) =>
+          Number(item.trim()),
+        );
       } else if (field.type === "string_array") {
         out[field.key] = [...(arrayValues[field.key] ?? [])];
       } else if (field.type === "number") {
@@ -222,7 +249,10 @@ export default function PluginSettingsForm({
     if (!draft) return;
     setArrayValues((current) => {
       const items = current[field.key] ?? [];
-      return { ...current, [field.key]: items.includes(draft) ? items : [...items, draft] };
+      return {
+        ...current,
+        [field.key]: items.includes(draft) ? items : [...items, draft],
+      };
     });
     setArrayDrafts((current) => ({ ...current, [field.key]: "" }));
   };
@@ -230,7 +260,9 @@ export default function PluginSettingsForm({
   const renderField = (field: PluginConfigField) => {
     const id = `plugin-setting-${field.key}`;
     const error = errors[field.key];
-    const errorText = error ? <p className="text-xs text-destructive">{error}</p> : null;
+    const errorText = error ? (
+      <p className="text-xs text-destructive">{error}</p>
+    ) : null;
 
     if (field.secret) {
       const isSet = secretStatus[field.key]?.is_set ?? false;
@@ -256,19 +288,27 @@ export default function PluginSettingsForm({
             disabled={isSaving || cleared}
             className="font-mono text-xs"
             onChange={(event) =>
-              setSecretInputs((current) => ({ ...current, [field.key]: event.target.value }))
+              setSecretInputs((current) => ({
+                ...current,
+                [field.key]: event.target.value,
+              }))
             }
           />
           {cleared ? (
             <div className="flex items-center gap-2">
-              <p className="text-xs text-muted-foreground">Will be removed on save</p>
+              <p className="text-xs text-muted-foreground">
+                Will be removed on save
+              </p>
               <Button
                 type="button"
                 size="sm"
                 variant="ghost"
                 disabled={isSaving}
                 onClick={() =>
-                  setClearedSecrets((current) => ({ ...current, [field.key]: false }))
+                  setClearedSecrets((current) => ({
+                    ...current,
+                    [field.key]: false,
+                  }))
                 }
               >
                 Undo
@@ -279,10 +319,13 @@ export default function PluginSettingsForm({
               type="button"
               size="sm"
               variant="ghost"
-              className="w-fit px-0 text-destructive hover:text-destructive"
+              className="w-fit text-destructive hover:text-destructive"
               disabled={isSaving}
               onClick={() => {
-                setClearedSecrets((current) => ({ ...current, [field.key]: true }));
+                setClearedSecrets((current) => ({
+                  ...current,
+                  [field.key]: true,
+                }));
                 setSecretInputs((current) => ({ ...current, [field.key]: "" }));
               }}
             >
@@ -375,7 +418,10 @@ export default function PluginSettingsForm({
               disabled={isSaving}
               className="flex-1 font-mono text-xs"
               onChange={(event) =>
-                setArrayDrafts((current) => ({ ...current, [field.key]: event.target.value }))
+                setArrayDrafts((current) => ({
+                  ...current,
+                  [field.key]: event.target.value,
+                }))
               }
               onKeyDown={(event) => {
                 if (event.key === "Enter") {
@@ -415,7 +461,10 @@ export default function PluginSettingsForm({
           disabled={isSaving}
           className="font-mono text-xs"
           onChange={(event) =>
-            setTextValues((current) => ({ ...current, [field.key]: event.target.value }))
+            setTextValues((current) => ({
+              ...current,
+              [field.key]: event.target.value,
+            }))
           }
         />
         {errorText}
@@ -430,7 +479,9 @@ export default function PluginSettingsForm({
           <div className="flex flex-col gap-0.5">
             <h4 className="text-sm font-medium">{section.title}</h4>
             {section.description ? (
-              <p className="text-xs text-muted-foreground">{section.description}</p>
+              <p className="text-xs text-muted-foreground">
+                {section.description}
+              </p>
             ) : null}
           </div>
           {section.fields.map(renderField)}

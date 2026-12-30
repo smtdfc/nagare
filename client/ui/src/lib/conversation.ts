@@ -1,5 +1,9 @@
 import { ConversationMessage } from "@/types/conversation-message";
-import { FileMessage, TextMessage } from "@nagare-app/message";
+import {
+  CronJobTriggerMessage,
+  FileMessage,
+  TextMessage,
+} from "@nagare-app/message";
 
 export function isTextMessage(
   message: ConversationMessage,
@@ -19,4 +23,10 @@ export function isFileMessage(
 
 export function isUserFileMessage(message: ConversationMessage): boolean {
   return isFileMessage(message) && message.role === "user";
+}
+
+export function isCronJobTriggerMessage(
+  message: ConversationMessage,
+): message is CronJobTriggerMessage {
+  return message.type == "CronJobTrigger";
 }

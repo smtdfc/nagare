@@ -63,7 +63,7 @@ function RouteComponent() {
         <div className="flex flex-col gap-1">
           <h3 className="text-lg font-semibold tracking-tight">Status</h3>
           <p className="text-xs text-muted-foreground">
-            Live CPU and memory usage of the Nagare core process.
+            Live CPU and memory usage of the Nagare process.
           </p>
         </div>
 

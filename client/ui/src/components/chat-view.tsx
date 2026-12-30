@@ -1,6 +1,7 @@
 import { memo, useEffect, useRef } from "react";
 import { Loader2Icon } from "lucide-react";
 import {
+  isCronJobTriggerMessage,
   isFileMessage,
   isTextMessage,
   isUserFileMessage,
@@ -18,6 +19,7 @@ import {
   MessageScrollerItem,
   MessageScrollerViewport,
 } from "./ui/message-scroller";
+import { ChatCronjobTriggerMessage } from "./chat-cronjob-trigger";
 
 type ChatViewProps = {
   messages: ConversationMessage[];
@@ -99,6 +101,7 @@ export const ChatView = memo(function ChatView({
       >
         <MessageScrollerContent className="gap-3 px-8 pt-0 pb-10">
           {messages.map((message, index) => {
+            console.log(message);
             if (message.type === "ToolPromote") {
               return null;
             }
@@ -115,6 +118,11 @@ export const ChatView = memo(function ChatView({
               return <ChatUserTextMessage key={message.id} message={message} />;
             }
 
+            if (isCronJobTriggerMessage(message)) {
+              return (
+                <ChatCronjobTriggerMessage key={message.id} message={message} />
+              );
+            }
             if (
               message.type === "ToolCallResult" &&
               toolCalls.has(message.call_id)

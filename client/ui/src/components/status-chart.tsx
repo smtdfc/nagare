@@ -84,10 +84,7 @@ export default function StatusChart({ samples }: { samples: StatusSample[] }) {
     return () => observer.disconnect();
   }, []);
 
-  const visible = useMemo(
-    () => downsample(samples, MAX_POINTS),
-    [samples],
-  );
+  const visible = useMemo(() => downsample(samples, MAX_POINTS), [samples]);
 
   const width = Math.max(MIN_WIDTH, containerWidth);
   const peakCPU = visible.reduce(
@@ -154,7 +151,7 @@ export default function StatusChart({ samples }: { samples: StatusSample[] }) {
             preserveAspectRatio="none"
             className="block"
             role="img"
-            aria-label="Nagare Core CPU and memory over time"
+            aria-label="Nagare CPU and memory over time"
           >
             {[0, 0.25, 0.5, 0.75, 1].map((ratio) => {
               const y = PLOT_BOTTOM - ratio * PLOT_HEIGHT;

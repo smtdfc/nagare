@@ -52,7 +52,7 @@ export function RequireAuth({ children }: { children: React.ReactNode }) {
       <div className="flex min-h-svh items-center justify-center">
         <div className="flex flex-col items-center gap-3 text-muted-foreground">
           <div className="h-4 w-4 animate-spin rounded-full border-2 border-emerald-500/25 border-t-emerald-500" />
-          <p className="text-sm">Waiting for Nagare Core…</p>
+          <p className="text-sm">Waiting for Nagare Gateway...</p>
         </div>
       </div>
     );

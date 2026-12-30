@@ -88,7 +88,7 @@ function SplashScreen() {
             </svg>
             <div className="min-w-0">
               <p className="text-sm font-medium text-foreground">
-                Unable to start Nagare Core
+                Unable to start Nagare
               </p>
               <p
                 className="mt-0.5 line-clamp-2 text-xs text-muted-foreground"
