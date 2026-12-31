@@ -117,14 +117,7 @@ func (m *McpServerRepository) Update(ctx context.Context, entity *domains.McpSer
 		return err
 	}
 
-	affected, err := result.RowsAffected()
-	if err != nil {
-		return err
-	}
-	if affected == 0 {
-		return ErrNotFound
-	}
-	return nil
+	return ensureAffected(result)
 }
 
 func (m *McpServerRepository) Delete(ctx context.Context, id string) error {
@@ -133,14 +126,7 @@ func (m *McpServerRepository) Delete(ctx context.Context, id string) error {
 		return err
 	}
 
-	affected, err := result.RowsAffected()
-	if err != nil {
-		return err
-	}
-	if affected == 0 {
-		return ErrNotFound
-	}
-	return nil
+	return ensureAffected(result)
 }
 
 // @Injectable

@@ -122,14 +122,7 @@ func (m *ModelProviderRepository) Update(ctx context.Context, entity *domains.Mo
 		return err
 	}
 
-	affected, err := result.RowsAffected()
-	if err != nil {
-		return err
-	}
-	if affected == 0 {
-		return ErrNotFound
-	}
-	return nil
+	return ensureAffected(result)
 }
 
 func (m *ModelProviderRepository) Delete(ctx context.Context, id string) error {
@@ -138,14 +131,7 @@ func (m *ModelProviderRepository) Delete(ctx context.Context, id string) error {
 		return err
 	}
 
-	affected, err := result.RowsAffected()
-	if err != nil {
-		return err
-	}
-	if affected == 0 {
-		return ErrNotFound
-	}
-	return nil
+	return ensureAffected(result)
 }
 
 // @Injectable

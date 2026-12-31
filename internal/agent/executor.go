@@ -8,8 +8,6 @@ import (
 	"github.com/nagare-agent/nagare/v2/internal/execution"
 	messageutils "github.com/nagare-agent/nagare/v2/internal/messageutils"
 	modelprovider "github.com/nagare-agent/nagare/v2/internal/modelprovider/adapters"
-	"github.com/nagare-agent/nagare/v2/internal/tool/base"
-	"github.com/nagare-agent/nagare/v2/internal/tool/builtins"
 	"github.com/nagare-agent/nagare/v2/pkgs/logger"
 	"github.com/nagare-agent/nagare/v2/pkgs/message"
 )
@@ -108,30 +106,6 @@ func (e *Executor) handleMessage(stream messageutils.MessageChannel) {
 	}
 }
 
-func (e *Executor) toolPromotionEnabled() bool {
-	return e.config != nil && e.config.EnableToolPromotion
-}
-
-func (e *Executor) collectTools() []base.ITool[any, any] {
-	if e.ctx.ToolMgr == nil {
-		return nil
-	}
-
-	var promoted []string
-	if e.toolPromotionEnabled() {
-		promoted = make([]string, 0)
-		for _, msg := range e.state.Capture() {
-			promote, ok := msg.(*message.ToolPromoteMessage)
-			if !ok {
-				continue
-			}
-			promoted = append(promoted, promote.Tools...)
-		}
-	}
-
-	return e.ctx.ToolMgr.GetRegistry().GetAvailableTools(promoted)
-}
-
 func (e *Executor) startTurn() error {
 	if e.state.loopCount >= maxIteration {
 		return apperrors.ErrAgentLoopMaxIterations
@@ -158,55 +132,6 @@ func (e *Executor) startTurn() error {
 	e.handleMessage(stream)
 	e.state.loopCount++
 	return nil
-}
-
-func (e *Executor) invokeWithRetry(inputs []message.Message) (messageutils.MessageChannel, error) {
-	var lastErr error
-	for attempt := 0; attempt < maxInvokeAttempts; attempt++ {
-		stream, err := e.adapter.Invoke(e.ctx, inputs, &modelprovider.InvokeConfig{
-			Model:           e.config.Model,
-			Tools:           e.collectTools(),
-			MaxOutputTokens: e.config.MaxOutputTokens,
-		})
-		if err == nil {
-			return stream, nil
-		}
-		lastErr = err
-		if attempt == maxInvokeAttempts-1 || !isRetryableInvokeError(err) {
-			break
-		}
-		backoff := time.Duration(1<<attempt) * time.Second
-		e.logger.Warn("provider invoke failed, retrying", "error", err, "attempt", attempt+1, "backoff", backoff)
-		select {
-		case <-e.ctx.Done():
-			return nil, e.ctx.Err()
-		case <-time.After(backoff):
-		}
-	}
-	return nil, lastErr
-}
-
-func isRetryableInvokeError(err error) bool {
-	if err == nil {
-		return false
-	}
-	message := strings.ToLower(err.Error())
-	for _, marker := range []string{
-		"429", "500", "502", "503", "504",
-		"timeout", "timed out", "connection", "temporarily unavailable",
-		"eof", "reset by peer", "tls handshake",
-	} {
-		if strings.Contains(message, marker) {
-			return true
-		}
-	}
-	return false
-}
-
-func isToolCallParseFailure(message string) bool {
-	lowered := strings.ToLower(message)
-	return strings.Contains(lowered, "tool_use_failed") ||
-		strings.Contains(lowered, "parse tool call arguments")
 }
 
 func (e *Executor) nextTurn() bool {
@@ -279,53 +204,6 @@ func (e *Executor) Start() error {
 	)
 
 	return nil
-}
-
-func (e *Executor) executeTools() {
-	if e.ctx.ToolMgr != nil {
-		toolMgr := e.ctx.ToolMgr
-		for _, call := range e.state.ToolCalls {
-			select {
-			case <-e.ctx.Done():
-				e.logger.Info("tool execution canceled", "reason", e.ctx.Err(), "call_id", call.CallID, "tool_name", call.Name)
-				return
-			default:
-				e.logger.Info("calling tool", "call_id", call.CallID, "tool_name", call.Name)
-				isSuccess := true
-				result, err := toolMgr.Call(e.ctx, &call)
-				if err != nil {
-					e.logger.Info("tool error", "reason", err, "call_id", call.CallID, "tool_name", call.Name)
-					result = err.Error()
-					isSuccess = false
-				}
-
-				toolResultMessage := message.NewToolCallResultMessage(
-					call.CallID,
-					call.Name,
-					result,
-					!isSuccess,
-				)
-
-				e.outputChan <- toolResultMessage
-				e.state.AppendMessages([]message.Message{toolResultMessage})
-
-				if call.Name == "search_tool" && isSuccess && e.toolPromotionEnabled() {
-					e.promoteTools(result)
-				}
-			}
-		}
-	}
-}
-
-func (e *Executor) promoteTools(result string) {
-	names := builtins.ParseSearchToolResult(result)
-	if len(names) == 0 {
-		return
-	}
-
-	promote := message.NewToolPromoteMessage(names)
-	e.state.AppendMessages([]message.Message{promote})
-	e.outputChan <- promote
 }
 
 func (e *Executor) WithChannel(channel messageutils.MessageChannel) *Executor {

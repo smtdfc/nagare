@@ -71,15 +71,7 @@ func (r *InvocationRepository) Finalize(ctx context.Context, id, status, errorTe
 		return err
 	}
 
-	affected, err := result.RowsAffected()
-	if err != nil {
-		return err
-	}
-	if affected == 0 {
-		return ErrNotFound
-	}
-
-	return nil
+	return ensureAffected(result)
 }
 
 func (r *InvocationRepository) GetActiveBySession(ctx context.Context, sessionID string) (*domains.Invocation, error) {

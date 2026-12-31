@@ -1,0 +1,267 @@
+package repositories
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"sort"
+
+	"github.com/nagare-agent/nagare/v2/internal/datastore/database/models"
+	"github.com/nagare-agent/nagare/v2/internal/domains"
+	"github.com/nagare-agent/nagare/v2/pkgs/message"
+	"github.com/uptrace/bun"
+)
+
+const historyPageSize = 50
+
+func (m *SessionRepository) loadSessionWithMessages(
+	ctx context.Context,
+	id string,
+	sessionType domains.SessionType,
+) (*models.Session, []*models.Message, error) {
+	var model models.Session
+	query := m.db.NewSelect().Model(&model).
+		Relation("Messages", func(q *bun.SelectQuery) *bun.SelectQuery {
+			return q.Where("archived_at IS NULL").OrderExpr("created_at ASC, seq ASC, id ASC")
+		}).
+		Where("id = ?", id)
+	if sessionType != "" {
+		query = query.Where("type = ?", m.mapTypeToModel(sessionType))
+	}
+
+	if err := query.Scan(ctx); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, nil, ErrNotFound
+		}
+		return nil, nil, err
+	}
+
+	return &model, model.Messages, nil
+}
+
+func (m *SessionRepository) GetByIDWithMessages(
+	ctx context.Context,
+	id string,
+	cursor *string,
+	sessionType domains.SessionType,
+) (*domains.Session, []message.Message, error) {
+	model, rows, err := m.loadSessionWithMessages(ctx, id, sessionType)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	if cursor != nil {
+		index := -1
+		for i, row := range rows {
+			if row.ID == *cursor {
+				index = i
+				break
+			}
+		}
+		if index == -1 {
+			return nil, nil, ErrMessageCursorNotFound
+		}
+		rows = rows[:index]
+	}
+
+	if len(rows) > historyPageSize {
+		rows = rows[len(rows)-historyPageSize:]
+	}
+
+	messages, err := DecodeMessages(rows)
+	if err != nil {
+		return nil, nil, err
+	}
+	return m.mapToDomain(model), messages, nil
+}
+
+func (m *SessionRepository) GetAllMessages(
+	ctx context.Context,
+	id string,
+	sessionType domains.SessionType,
+) (*domains.Session, []message.Message, error) {
+	model, rows, err := m.loadSessionWithMessages(ctx, id, sessionType)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	messages, err := DecodeMessages(rows)
+	if err != nil {
+		return nil, nil, err
+	}
+	return m.mapToDomain(model), messages, nil
+}
+
+func (m *SessionRepository) GetRecentMessages(ctx context.Context, sessionID string, limit int) ([]message.Message, error) {
+	if limit <= 0 {
+		return nil, nil
+	}
+
+	var recent []*models.Message
+	err := m.db.NewSelect().
+		Model(&recent).
+		Where("session = ?", sessionID).
+		Where("archived_at IS NULL").
+		Where("type IN (?, ?, ?, ?, ?)",
+			string(message.Text),
+			string(message.File),
+			string(message.ToolCall),
+			string(message.ToolCallResult),
+			string(message.CronJobTrigger)).
+		OrderExpr("created_at DESC").
+		Limit(int64(limit)).
+		Scan(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	var promoted []*models.Message
+	err = m.db.NewSelect().
+		Model(&promoted).
+		Where("session = ?", sessionID).
+		Where("archived_at IS NULL").
+		Where("type = ?", string(message.ToolPromote)).
+		Scan(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	return DecodeMessages(mergeMessageRows(recent, promoted))
+}
+
+func (m *SessionRepository) GetChatSnapshot(ctx context.Context, sessionID string, afterSeq *int64) ([]message.Message, *domains.Invocation, error) {
+	active, activeErr := m.activeInvocation(ctx, sessionID)
+	if activeErr != nil && !errors.Is(activeErr, ErrNotFound) {
+		return nil, nil, activeErr
+	}
+	if errors.Is(activeErr, ErrNotFound) {
+		active = nil
+	}
+
+	if afterSeq != nil {
+		target := active
+		if target == nil {
+			latest, err := m.latestInvocation(ctx, sessionID)
+			if err != nil {
+				if errors.Is(err, ErrNotFound) {
+					return []message.Message{}, nil, nil
+				}
+				return nil, nil, err
+			}
+			target = latest
+		}
+
+		var rows []*models.Message
+		err := m.db.NewSelect().
+			Model(&rows).
+			Where("session = ?", sessionID).
+			Where("archived_at IS NULL").
+			Where("invoke_id = ?", target.ID).
+			Where("seq > ?", *afterSeq).
+			OrderExpr("seq ASC").
+			Scan(ctx)
+		if err != nil {
+			return nil, nil, err
+		}
+
+		messages, err := DecodeMessages(rows)
+		if err != nil {
+			return nil, nil, err
+		}
+		return messages, active, nil
+	}
+
+	var recent []*models.Message
+	err := m.db.NewSelect().
+		Model(&recent).
+		Where("session = ?", sessionID).
+		Where("archived_at IS NULL").
+		OrderExpr("created_at DESC, seq DESC, id DESC").
+		Limit(int64(historyPageSize)).
+		Scan(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	for i, j := 0, len(recent)-1; i < j; i, j = i+1, j-1 {
+		recent[i], recent[j] = recent[j], recent[i]
+	}
+
+	messages, err := DecodeMessages(recent)
+	if err != nil {
+		return nil, nil, err
+	}
+	return messages, active, nil
+}
+
+func (m *SessionRepository) activeInvocation(ctx context.Context, sessionID string) (*domains.Invocation, error) {
+	var model models.Invocation
+	err := m.db.NewSelect().
+		Model(&model).
+		Where("session = ?", sessionID).
+		Where("status = ?", domains.InvocationStatusRunning).
+		OrderExpr("created_at DESC, id DESC").
+		Limit(1).
+		Scan(ctx)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, ErrNotFound
+		}
+		return nil, err
+	}
+	return mapInvocationToDomain(&model), nil
+}
+
+func (m *SessionRepository) latestInvocation(ctx context.Context, sessionID string) (*domains.Invocation, error) {
+	var model models.Invocation
+	err := m.db.NewSelect().
+		Model(&model).
+		Where("session = ?", sessionID).
+		OrderExpr("created_at DESC, id DESC").
+		Limit(1).
+		Scan(ctx)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, ErrNotFound
+		}
+		return nil, err
+	}
+	return mapInvocationToDomain(&model), nil
+}
+
+func mergeMessageRows(groups ...[]*models.Message) []*models.Message {
+	total := 0
+	for _, group := range groups {
+		total += len(group)
+	}
+
+	seen := make(map[string]struct{}, total)
+	rows := make([]*models.Message, 0, total)
+	for _, group := range groups {
+		for _, row := range group {
+			if _, ok := seen[row.ID]; ok {
+				continue
+			}
+			seen[row.ID] = struct{}{}
+			rows = append(rows, row)
+		}
+	}
+
+	sort.Slice(rows, func(i, j int) bool {
+		if rows[i].CreatedAt.Equal(rows[j].CreatedAt) {
+			seqI, seqJ := int64(0), int64(0)
+			if rows[i].Seq != nil {
+				seqI = *rows[i].Seq
+			}
+			if rows[j].Seq != nil {
+				seqJ = *rows[j].Seq
+			}
+			if seqI != seqJ {
+				return seqI < seqJ
+			}
+			return rows[i].ID < rows[j].ID
+		}
+		return rows[i].CreatedAt.Before(rows[j].CreatedAt)
+	})
+	return rows
+}

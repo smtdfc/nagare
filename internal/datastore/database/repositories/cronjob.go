@@ -119,15 +119,7 @@ func (m *CronJobRepository) Update(ctx context.Context, entity *domains.CronJob)
 		return err
 	}
 
-	affected, err := result.RowsAffected()
-	if err != nil {
-		return err
-	}
-	if affected == 0 {
-		return ErrNotFound
-	}
-
-	return nil
+	return ensureAffected(result)
 }
 
 func (m *CronJobRepository) Delete(ctx context.Context, id string) error {
@@ -136,15 +128,7 @@ func (m *CronJobRepository) Delete(ctx context.Context, id string) error {
 		return err
 	}
 
-	affected, err := result.RowsAffected()
-	if err != nil {
-		return err
-	}
-	if affected == 0 {
-		return ErrNotFound
-	}
-
-	return nil
+	return ensureAffected(result)
 }
 
 // @Injectable

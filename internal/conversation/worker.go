@@ -256,49 +256,6 @@ func (w *Worker) handleSendConversationEvent(ctx context.Context, _ string, data
 	}
 }
 
-func toDomainTokenUsage(msg *message.TokenUsageMessage, sessionID, invokeID, providerID, kind string) *domains.TokenUsage {
-	if sessionID == "" {
-		sessionID = msg.SessionID
-	}
-	if invokeID == "" {
-		invokeID = msg.InvokeID
-	}
-
-	return &domains.TokenUsage{
-		SessionID:        sessionID,
-		InvokeID:         invokeID,
-		ProviderID:       providerID,
-		Model:            msg.Usage.Model,
-		Kind:             kind,
-		Status:           msg.Usage.Status,
-		InputTokens:      msg.Usage.InputTokens,
-		CachedTokens:     msg.Usage.CachedTokens,
-		CacheWriteTokens: msg.Usage.CacheWriteTokens,
-		OutputTokens:     msg.Usage.OutputTokens,
-		ReasoningTokens:  msg.Usage.ReasoningTokens,
-		TotalTokens:      msg.Usage.TotalTokens,
-	}
-}
-
-func collectDomainUsage(messages []*message.TokenUsageMessage, sessionID, invokeID, providerID, kind string) []*domains.TokenUsage {
-	usages := make([]*domains.TokenUsage, 0, len(messages))
-	for _, msg := range messages {
-		usages = append(usages, toDomainTokenUsage(msg, sessionID, invokeID, providerID, kind))
-	}
-
-	return usages
-}
-
-func (w *Worker) recordTokenUsage(ctx context.Context, usages []*domains.TokenUsage) {
-	if w.tokenUsageRepo == nil || len(usages) == 0 {
-		return
-	}
-
-	if err := w.tokenUsageRepo.CreateBatch(ctx, usages); err != nil {
-		w.logger.Warn("record token usage failed", "err", err)
-	}
-}
-
 func (w *Worker) buildSystemPrompt(_ context.Context, enableToolPromotion bool) (string, error) {
 	categories := w.toolMgr.GetRegistry().AvailableCategories()
 	return prompt.BuildSystemPromptWithPromotion(formatPromptCategories(categories), enableToolPromotion)
@@ -316,45 +273,36 @@ func formatPromptCategories(categories []string) string {
 	return strings.Join(lines, "\n")
 }
 
-func (w *Worker) Do() {
-	_, err := w.eventBus.Subscribe(eventbus.SendConversationMessageEvent, func(payload any) {
+func subscribeEvent[T any](w *Worker, event string, handler func(context.Context, *T)) error {
+	_, err := w.eventBus.Subscribe(event, func(payload any) {
 		envelope, ok := payload.(eventbus.Payload)
 		if !ok {
-			w.logger.Error("invalid send-conversation payload", "type", payload)
+			w.logger.Error("invalid event payload", "event", event, "type", payload)
 			return
 		}
 
-		data, err := eventbus.DecodePayload[eventbus.SendConversationMessage](envelope)
+		data, err := eventbus.DecodePayload[T](envelope)
 		if err != nil {
-			w.logger.Error("decode send-conversation payload failed", "err", err)
+			w.logger.Error("decode event payload failed", "event", event, "err", err)
 			return
 		}
 
-		go w.handleSendConversationEvent(context.Background(), "", &data)
+		go handler(context.Background(), &data)
 	})
-	if err != nil {
+	return err
+}
+
+func (w *Worker) Do() {
+	if err := subscribeEvent(w, eventbus.SendConversationMessageEvent, func(ctx context.Context, data *eventbus.SendConversationMessage) {
+		w.handleSendConversationEvent(ctx, "", data)
+	}); err != nil {
 		w.logger.Error("subscribe failed", "err", err)
 		return
 	}
 
 	w.logger.Info("subscribed", "event", eventbus.SendConversationMessageEvent)
 
-	_, err = w.eventBus.Subscribe(eventbus.CompactConversationEvent, func(payload any) {
-		envelope, ok := payload.(eventbus.Payload)
-		if !ok {
-			w.logger.Error("invalid compact-conversation payload", "type", payload)
-			return
-		}
-
-		data, err := eventbus.DecodePayload[eventbus.CompactConversation](envelope)
-		if err != nil {
-			w.logger.Error("decode compact-conversation payload failed", "err", err)
-			return
-		}
-
-		go w.handleCompactConversationEvent(context.Background(), &data)
-	})
-	if err != nil {
+	if err := subscribeEvent(w, eventbus.CompactConversationEvent, w.handleCompactConversationEvent); err != nil {
 		w.logger.Error("subscribe compact failed", "err", err)
 		return
 	}

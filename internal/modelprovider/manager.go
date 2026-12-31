@@ -24,21 +24,27 @@ func (m *Manager) logError(message string, args ...any) {
 	m.logger.Error(message, args...)
 }
 
-// normalizeModels trims, drops empties and de-duplicates model IDs,
-// preserving first-seen order.
-func normalizeModels(models []string) []string {
-	normalized := make([]string, 0, len(models))
-	seen := make(map[string]struct{}, len(models))
-	for _, model := range models {
-		model = strings.TrimSpace(model)
-		if model == "" {
-			continue
+// normalizeModels trims, drops empties and de-duplicates model IDs across
+// groups, preserving first-seen order.
+func normalizeModels(groups ...[]string) []string {
+	total := 0
+	for _, group := range groups {
+		total += len(group)
+	}
+	normalized := make([]string, 0, total)
+	seen := make(map[string]struct{}, total)
+	for _, group := range groups {
+		for _, model := range group {
+			model = strings.TrimSpace(model)
+			if model == "" {
+				continue
+			}
+			if _, dup := seen[model]; dup {
+				continue
+			}
+			seen[model] = struct{}{}
+			normalized = append(normalized, model)
 		}
-		if _, dup := seen[model]; dup {
-			continue
-		}
-		seen[model] = struct{}{}
-		normalized = append(normalized, model)
 	}
 	return normalized
 }
@@ -162,20 +168,7 @@ func (m *Manager) GetModels(ctx context.Context, id string) ([]string, error) {
 		return nil, err
 	}
 
-	merged := make([]string, 0, len(fetched)+len(manual))
-	seen := make(map[string]struct{}, len(fetched)+len(manual))
-	for _, model := range append(fetched, manual...) {
-		model = strings.TrimSpace(model)
-		if model == "" {
-			continue
-		}
-		if _, dup := seen[model]; dup {
-			continue
-		}
-		seen[model] = struct{}{}
-		merged = append(merged, model)
-	}
-	return merged, nil
+	return normalizeModels(fetched, manual), nil
 }
 
 // @Injectable
