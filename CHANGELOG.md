@@ -1,5 +1,15 @@
 # Changelog
 
+## [2.2.0](https://github.com/nagare-agent/nagare/compare/v2.1.0...v2.2.0) (2027-01-01)
+
+
+### Features
+
+* **channels:** manage session model, deletion, and plugin names ([c3c0f1b](https://github.com/nagare-agent/nagare/commit/c3c0f1be7c806b2f6f7dbb5ad9fa252eb77b53d5))
+* **plugin:** log swallowed errors across host and lifecycle ([b643dbc](https://github.com/nagare-agent/nagare/commit/b643dbc3a87f1bc1cfd0e36b9241df8a63e4c4e2))
+* **runtime:** log swallowed errors in runtime services ([00eb403](https://github.com/nagare-agent/nagare/commit/00eb40346284d832b19c3e0e085b0c92e44d9ec1))
+* **transport:** log swallowed errors in websocket ipc http and mcp ([3c5c439](https://github.com/nagare-agent/nagare/commit/3c5c439c16078ae08134d666790f3ebb4b49bbb9))
+
 ## [2.1.0](https://github.com/nagare-agent/nagare/compare/v2.0.1...v2.1.0) (2026-12-30)
 
 
